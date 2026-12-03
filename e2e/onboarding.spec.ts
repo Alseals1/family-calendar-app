@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES, FAMILY_COPY } from "../src/lib/copy";
+import { AUTH_COPY, COLOR_NAMES, FAMILY_COPY, NAV_COPY } from "../src/lib/copy";
 import { createFamily } from "./helpers/family";
 import { logIn, registerAndConfirm, TEST_NAME } from "./helpers/users";
 
@@ -33,6 +33,11 @@ test("a user with a family skips onboarding, also after logging in again", async
   await page.goto("/onboarding");
   await expect(page).toHaveURL(/\/calendar$/);
 
+  await page
+    .getByRole("navigation", { name: NAV_COPY.mainLabel })
+    .getByRole("link", { name: NAV_COPY.settings })
+    .click();
+  await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("button", { name: AUTH_COPY.logoutLabel }).click();
   await expect(page).toHaveURL(/\/login$/);
   await logIn(page, email, password);
