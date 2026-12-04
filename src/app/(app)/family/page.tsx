@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { InviteForm } from "@/components/family/invite-form";
+import { InviteLinkProvider } from "@/components/family/invite-link-context";
 import { ChildrenSection } from "@/components/family/children-section";
 import { LeaveFamily } from "@/components/family/leave-family";
 import { MemberList } from "@/components/family/member-list";
@@ -36,20 +37,22 @@ export default async function FamilyPage() {
         <MemberList members={family.members} viewerIsOwner={family.viewerIsOwner} />
       </section>
       <ChildrenSection familyId={family.id} childProfiles={family.children} />
-      <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
-        <h2 id="invite-heading" className="text-sm font-medium text-muted-foreground">
-          {INVITE_COPY.inviteHeading}
-        </h2>
-        {hasRoom ? (
-          <>
-            <p className="text-sm text-muted-foreground">{INVITE_COPY.inviteIntro}</p>
-            <InviteForm />
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">{INVITE_COPY.familyFull}</p>
-        )}
-      </section>
-      {invitations.length > 0 ? <PendingInvitations invitations={invitations} /> : null}
+      <InviteLinkProvider>
+        <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
+          <h2 id="invite-heading" className="text-sm font-medium text-muted-foreground">
+            {INVITE_COPY.inviteHeading}
+          </h2>
+          {hasRoom ? (
+            <>
+              <p className="text-sm text-muted-foreground">{INVITE_COPY.inviteIntro}</p>
+              <InviteForm />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{INVITE_COPY.familyFull}</p>
+          )}
+        </section>
+        {invitations.length > 0 ? <PendingInvitations invitations={invitations} /> : null}
+      </InviteLinkProvider>
       <LeaveFamily
         viewerIsOwner={family.viewerIsOwner}
         adultCount={family.members.length}

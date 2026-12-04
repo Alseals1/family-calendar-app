@@ -6,6 +6,7 @@ import { revokeInvitation } from "@/lib/family/actions";
 import type { PendingInvitation } from "@/lib/family/queries";
 import { INVITE_COPY } from "@/lib/copy";
 import { Button } from "@/components/ui/button";
+import { useInviteLink } from "./invite-link-context";
 
 type Step = "idle" | "confirm" | "failed" | "revoked";
 
@@ -14,11 +15,15 @@ export function PendingInvitationRow({ invitation }: { invitation: PendingInvita
   const labelId = useId();
   const [step, setStep] = useState<Step>("idle");
   const [pending, startTransition] = useTransition();
+  const { revoked } = useInviteLink();
 
   function confirm() {
     startTransition(async () => {
       const { ok } = await revokeInvitation(invitation.id);
-      if (ok) toast.success(INVITE_COPY.revokedToast);
+      if (ok) {
+        toast.success(INVITE_COPY.revokedToast);
+        revoked(invitation.email);
+      }
       setStep(ok ? "revoked" : "failed");
     });
   }
