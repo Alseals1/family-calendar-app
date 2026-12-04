@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CALENDAR_PATH, FAMILY_PATH } from "@/lib/auth/redirects";
+import { CALENDAR_PATH } from "@/lib/auth/redirects";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { FAMILY_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
@@ -64,6 +63,7 @@ export async function acceptInvitation(
   });
   if (error) return { status: "error", formError: invitationErrorMessage(error), ...values };
 
-  revalidatePath(FAMILY_PATH);
+  // No revalidatePath: it would re-render this invite page as "already in a family" and
+  // unmount the form before it can toast and navigate. /calendar and /family are dynamic.
   return { status: "accepted" };
 }
