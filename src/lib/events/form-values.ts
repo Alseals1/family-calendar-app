@@ -112,6 +112,40 @@ function allDayWhen(event: CalendarEvent, timeZone: string, now: Date): When {
   return { ...fromAllDayRange(event.start_time, event.end_time), startTime: start.time, endTime: end.time };
 }
 
+const MINUTE_MS = 60_000;
+
+/** Wall-clock minutes for a local date and time, or NaN when either is unreadable. */
+function wallMinutes(date: string, time: string): number {
+  return Date.parse(`${date}T${time}:00Z`) / MINUTE_MS;
+}
+
+function fromWallMinutes(minutes: number): { date: DateKey; time: string } {
+  const iso = new Date(minutes * MINUTE_MS).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+/**
+ * Change the start date or time and move the end by the same amount, so the event keeps its length
+ * (the one-hour default of EVT-7 survives a new start). An all-day event moves its end date by the
+ * same number of days. If the old or new start cannot be read (a half-typed date), the end stays put.
+ */
+export function moveStart(
+  values: EventFormValues,
+  change: Partial<Pick<EventFormValues, "startDate" | "startTime">>,
+): EventFormValues {
+  const next = { ...values, ...change };
+  if (values.isAllDay) {
+    const days = dayNumber(next.startDate) - dayNumber(values.startDate);
+    if (!Number.isFinite(days) || !Number.isFinite(dayNumber(values.endDate))) return next;
+    return { ...next, endDate: addDays(values.endDate, days) };
+  }
+  const shift = wallMinutes(next.startDate, next.startTime) - wallMinutes(values.startDate, values.startTime);
+  const end = wallMinutes(values.endDate, values.endTime);
+  if (!Number.isFinite(shift) || !Number.isFinite(end)) return next;
+  const moved = fromWallMinutes(end + shift);
+  return { ...next, endDate: moved.date, endTime: moved.time };
+}
+
 /** A conversion that fails becomes an empty string, which the schema reports as `timeInvalid`. */
 function attempt(convert: () => string): string {
   try {

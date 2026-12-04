@@ -39,16 +39,17 @@ export function ResponsiveDialog({ open, onClose, title, description, children, 
         onClose();
       }}
       onClick={(event) => {
-        // A click on the element itself (not its content) lands on the backdrop.
+        // The element has no padding of its own (the content wrapper has it), so a click that lands on
+        // the element itself is a click on the backdrop.
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-background p-4 text-foreground backdrop:bg-foreground/50",
-        "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-xl sm:p-6",
+        "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-background p-0 text-foreground backdrop:bg-foreground/50",
+        "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-xl",
       )}
     >
       {open ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="break-words text-lg font-semibold">
               {title}

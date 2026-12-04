@@ -1,7 +1,7 @@
 import { FieldError } from "@/components/auth/field-error";
 import { TextField } from "@/components/auth/text-field";
 import { EVENT_COPY } from "@/lib/copy";
-import type { EventFormErrors, EventFormValues } from "@/lib/events/form-values";
+import { moveStart, type EventFormErrors, type EventFormValues } from "@/lib/events/form-values";
 
 type DateTimeFieldsProps = {
   values: EventFormValues;
@@ -9,7 +9,10 @@ type DateTimeFieldsProps = {
   onChange: (patch: Partial<EventFormValues>) => void;
 };
 
-/** Start and end date and time, plus All day. The time inputs leave the page when All day is on. */
+/**
+ * Start and end date and time, plus All day. The time inputs leave the page when All day is on.
+ * Changing the start moves the end with it, so the event keeps its length.
+ */
 export function DateTimeFields({ values, errors, onChange }: DateTimeFieldsProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -30,8 +33,8 @@ export function DateTimeFields({ values, errors, onChange }: DateTimeFieldsProps
         time={values.startTime}
         isAllDay={values.isAllDay}
         error={errors.startTime}
-        onDate={(startDate) => onChange({ startDate })}
-        onTime={(startTime) => onChange({ startTime })}
+        onDate={(startDate) => onChange(moveStart(values, { startDate }))}
+        onTime={(startTime) => onChange(moveStart(values, { startTime }))}
       />
       <Row
         prefix="end"

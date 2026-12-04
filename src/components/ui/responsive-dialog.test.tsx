@@ -79,7 +79,7 @@ describe("ResponsiveDialog", () => {
     );
     const dialog = screen.getByRole("dialog");
     // The padding lives on the content wrapper, so the element has none of its own to click.
-    expect(dialog.className).not.toMatch(/(^|\s)(sm:)?p[xytblr]?-\d/);
+    expect(dialog.className).not.toMatch(/(^|\s)(sm:)?p[xytblr]?-[1-9]/);
     const wrapper = dialog.firstElementChild as HTMLElement;
     expect(wrapper.className).toMatch(/(^|\s)p-4(\s|$)/);
     expect(wrapper.className).toMatch(/sm:p-6/);
