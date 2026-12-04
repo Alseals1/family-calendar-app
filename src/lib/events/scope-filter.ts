@@ -37,3 +37,16 @@ export function applyMemberFilter(
       (event.calendar_type === "personal" && selectedAdults.has(event.created_by)),
   );
 }
+
+/**
+ * What the calendar draws: the scope first (CAL-4), then the member filter (CAL-5). Display only:
+ * row level security has already limited `events` to what the viewer may see.
+ */
+export function shownEvents(
+  events: CalendarEvent[],
+  filters: { scope: CalendarScope; memberIds: string[] },
+  members: FilterMember[],
+  me: string,
+): CalendarEvent[] {
+  return applyMemberFilter(applyScope(events, filters.scope, me), filters.memberIds, members);
+}

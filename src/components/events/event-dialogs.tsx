@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { EVENT_COPY } from "@/lib/copy";
+import type { CalendarScope } from "@/lib/events/defaults";
 import { eventFormValuesFrom, newEventFormValues } from "@/lib/events/form-values";
 import type { AssignableMember } from "@/lib/events/members";
 import { canChangeVisibility, canEditEvent } from "@/lib/events/permissions";
@@ -16,6 +17,8 @@ type EventDialogsProps = {
   events: CalendarEvent[];
   members: AssignableMember[];
   userId: string;
+  /** The calendar the person is looking at: Family Calendar starts a new event at Family visibility. */
+  scope: CalendarScope;
   timeZone: string;
   /** When the open dialog was opened: the defaults for a new event are "now", so take it at open. */
   openedAt: Date;
@@ -23,7 +26,7 @@ type EventDialogsProps = {
 };
 
 /** The create, edit, details and delete dialogs of an event, driven by `useEventDialogs`. */
-export function EventDialogs({ dialogs, events, members, userId, timeZone, openedAt, onOpenEdit }: EventDialogsProps) {
+export function EventDialogs({ dialogs, events, members, userId, scope, timeZone, openedAt, onOpenEdit }: EventDialogsProps) {
   const state = dialogs.state;
   const selected =
     state.kind === "details" || state.kind === "edit" || state.kind === "delete"
@@ -38,7 +41,7 @@ export function EventDialogs({ dialogs, events, members, userId, timeZone, opene
           initialValues={newEventFormValues({
             now: openedAt,
             timeZone,
-            scope: "my",
+            scope,
             date: state.kind === "create" ? state.date : undefined,
           })}
           canChangeVisibility

@@ -69,7 +69,9 @@ test("B sees only what the scopes allow, and an event made private disappears fo
 
     // B: filtering by Mia shows only Mia's event, and survives a switch to Month.
     await pickScope(spouse, CALENDAR_COPY.scopes.all);
-    await chip(spouse, "Mia").check({ force: true });
+    // The URL drives the checkbox, which catches up a moment after the click: click, then wait.
+    await chip(spouse, "Mia").click({ force: true });
+    await expect(chip(spouse, "Mia")).toBeChecked();
     await expect(spouse).toHaveURL(/members=/);
     await expect(event(spouse, TITLES.mia)).toBeVisible();
     await expect(event(spouse, TITLES.unassigned)).toHaveCount(0);
