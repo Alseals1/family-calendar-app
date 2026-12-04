@@ -63,7 +63,7 @@ test("switch Month → Week → Agenda", async ({ page }) => {
   await createFamily(page, { familyName: "The Okafors", colorName: COLOR_NAMES.green });
 
   // An all-day event on today keeps the test independent of the clock time.
-  await page.getByRole("button", { name: EVENT_COPY.newEventButton }).click();
+  await page.getByRole("button", { name: EVENT_COPY.newEventButton, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: EVENT_COPY.createTitle });
   await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Field trip");
   await dialog.getByLabel(EVENT_COPY.allDayLabel).check();
