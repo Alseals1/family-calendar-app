@@ -6,14 +6,25 @@ import { CALENDAR_PATH, FAMILY_PATH, invitePath } from "@/lib/auth/redirects";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
-import type { AcceptFormState, FamilyFormState, InviteFormState, RevokeResult } from "./form-state";
+import { isFamilyAvatarPath } from "./avatar-path";
+import type {
+  AcceptFormState,
+  ChildResult,
+  FamilyFormState,
+  InviteFormState,
+  RevokeResult,
+} from "./form-state";
 import { invitationErrorMessage } from "./invitation-outcome";
+import { AVATAR_BUCKET } from "./limits";
 import { createFamilyOutcome } from "./outcome";
 import {
   acceptInvitationSchema,
+  childSchema,
   createFamilySchema,
   inviteSchema,
+  memberIdSchema,
   revokeInvitationSchema,
+  updateChildSchema,
 } from "./schemas";
 
 function text(formData: FormData, name: string): string {
@@ -115,6 +126,133 @@ export async function revokeInvitation(id: string): Promise<RevokeResult> {
     .select("id");
   if (error || !data?.length) return { ok: false };
 
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** The caller's family id, from their own adult row (RLS). Null when signed out or in no family. */
+async function callerFamilyId(supabase: Supabase): Promise<string | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase
+    .from("family_members")
+    .select("family_id")
+    .eq("user_id", user.id)
+    .eq("member_type", "adult")
+    .maybeSingle();
+  return data?.family_id ?? null;
+}
+
+/** Best effort: a photo that cannot be removed is private, small and in the family's own folder. */
+async function removePhoto(supabase: Supabase, path: string | null | undefined, familyId: string) {
+  if (!path || !isFamilyAvatarPath(path, familyId)) return;
+  try {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+  } catch {
+    // Ignored on purpose: see above.
+  }
+}
+
+const PATH_NOT_YOURS: ChildResult = {
+  ok: false,
+  fieldErrors: { avatarPath: FAMILY_COPY.photoUploadFailed },
+};
+
+/**
+ * Adds a child profile (any adult; RLS family_members_insert_child). The browser has already
+ * uploaded the photo, if any, to the private bucket; here the path must be one of this
+ * family's own, so a child can never point at another family's file.
+ */
+export async function createChild(input: unknown): Promise<ChildResult> {
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed) };
+
+  const supabase = await createClient();
+  const familyId = await callerFamilyId(supabase);
+  if (!familyId) return { ok: false, formError: FAMILY_COPY.childSaveFailed };
+  const { name, color, avatarPath } = parsed.data;
+  if (avatarPath !== undefined && !isFamilyAvatarPath(avatarPath, familyId)) return PATH_NOT_YOURS;
+
+  const { error } = await supabase.from("family_members").insert({
+    family_id: familyId,
+    user_id: null,
+    member_type: "child",
+    member_name: name,
+    calendar_color: color,
+    avatar_url: avatarPath ?? null,
+  });
+  if (error) return { ok: false, formError: FAMILY_COPY.childSaveFailed };
+
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
+}
+
+/** Edits a child's name, color and, when `avatarPath` is given, photo (the old photo is removed). */
+export async function updateChild(input: unknown): Promise<ChildResult> {
+  const parsed = updateChildSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed) };
+
+  const supabase = await createClient();
+  const familyId = await callerFamilyId(supabase);
+  if (!familyId) return { ok: false, formError: FAMILY_COPY.childSaveFailed };
+  const { id, name, color, avatarPath } = parsed.data;
+  if (avatarPath !== undefined && !isFamilyAvatarPath(avatarPath, familyId)) return PATH_NOT_YOURS;
+
+  const { data: before } = await supabase
+    .from("family_members")
+    .select("avatar_url")
+    .eq("id", id)
+    .eq("member_type", "child")
+    .maybeSingle();
+
+  const { data, error } = await supabase
+    .from("family_members")
+    .update({
+      member_name: name,
+      calendar_color: color,
+      ...(avatarPath !== undefined ? { avatar_url: avatarPath } : {}),
+    })
+    .eq("id", id)
+    .eq("member_type", "child")
+    .select("id");
+  if (error || !data?.length) return { ok: false, formError: FAMILY_COPY.childSaveFailed };
+
+  if (avatarPath !== undefined && before?.avatar_url !== avatarPath) {
+    await removePhoto(supabase, before?.avatar_url, familyId);
+  }
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
+}
+
+/** Deletes a child (RLS family_members_delete_child) and, best effort, their photo. */
+export async function deleteChild(id: string): Promise<RevokeResult> {
+  const parsed = memberIdSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false };
+
+  const supabase = await createClient();
+  const familyId = await callerFamilyId(supabase);
+  if (!familyId) return { ok: false };
+
+  const { data: before } = await supabase
+    .from("family_members")
+    .select("avatar_url")
+    .eq("id", parsed.data.id)
+    .eq("member_type", "child")
+    .maybeSingle();
+
+  const { data, error } = await supabase
+    .from("family_members")
+    .delete()
+    .eq("id", parsed.data.id)
+    .eq("member_type", "child")
+    .select("id");
+  if (error || !data?.length) return { ok: false };
+
+  await removePhoto(supabase, before?.avatar_url, familyId);
   revalidatePath(FAMILY_PATH);
   return { ok: true };
 }

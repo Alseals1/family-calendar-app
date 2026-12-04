@@ -4,8 +4,8 @@ import { FAMILY_COPY } from "@/lib/copy";
 import { MemberList } from "./member-list";
 
 const members = [
-  { id: "1", name: "Alex", color: "#2563eb", isOwner: true },
-  { id: "2", name: "Sam", color: "#16a34a", isOwner: false },
+  { id: "1", name: "Alex", color: "#2563eb", isOwner: true, avatarUrl: null },
+  { id: "2", name: "Sam Rose", color: "#16a34a", isOwner: false, avatarUrl: "https://example.test/sam.png" },
 ];
 
 describe("MemberList", () => {
@@ -19,5 +19,14 @@ describe("MemberList", () => {
     const [alex, sam] = screen.getAllByRole("listitem");
     expect(within(alex).getByText(FAMILY_COPY.ownerLabel)).toBeInTheDocument();
     expect(within(sam).queryByText(FAMILY_COPY.ownerLabel)).not.toBeInTheDocument();
+  });
+
+  it("shows initials on the color for an adult with no photo, and the photo when there is one (MEM-4)", () => {
+    const { container } = render(<MemberList members={members} />);
+    const [alex, sam] = screen.getAllByRole("listitem");
+    expect(within(alex).getByText("A")).toBeInTheDocument();
+    expect(alex.querySelector("img")).toBeNull();
+    expect(sam.querySelector("img")).toHaveAttribute("src", "https://example.test/sam.png");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 });
