@@ -1,12 +1,15 @@
 import { useMemo, useReducer } from "react";
+import type { DateKey } from "@/lib/dates/all-day";
 
 export type EventDialogState =
   | { kind: "closed" }
-  | { kind: "create" }
+  | { kind: "create"; date?: DateKey }
+  | { kind: "day"; date: DateKey }
   | { kind: "details" | "edit" | "delete"; eventId: string };
 
 type Action =
-  | { type: "create" }
+  | { type: "create"; date?: DateKey }
+  | { type: "day"; date: DateKey }
   | { type: "details" | "edit" | "delete"; eventId: string }
   | { type: "close" }
   | { type: "back" };
@@ -14,7 +17,9 @@ type Action =
 function reducer(state: EventDialogState, action: Action): EventDialogState {
   switch (action.type) {
     case "create":
-      return { kind: "create" };
+      return action.date ? { kind: "create", date: action.date } : { kind: "create" };
+    case "day":
+      return { kind: "day", date: action.date };
     case "details":
     case "edit":
     case "delete":
@@ -22,19 +27,20 @@ function reducer(state: EventDialogState, action: Action): EventDialogState {
     case "close":
       return { kind: "closed" };
     case "back":
-      // From edit or delete, return to that event's details; anywhere else there is nothing to return to.
+      // From edit or delete, return to that event's details; anywhere else (create, the day list) there is nothing to return to.
       return state.kind === "edit" || state.kind === "delete"
         ? { kind: "details", eventId: state.eventId }
         : { kind: "closed" };
   }
 }
 
-/** Which event dialog is open. Shared by the list now and the calendar views in T13. */
+/** Which event dialog is open. Shared by the calendar views. */
 export function useEventDialogs() {
   const [state, dispatch] = useReducer(reducer, { kind: "closed" });
   const actions = useMemo(
     () => ({
-      openCreate: () => dispatch({ type: "create" }),
+      openCreate: (date?: DateKey) => dispatch({ type: "create", date }),
+      openDay: (date: DateKey) => dispatch({ type: "day", date }),
       openDetails: (eventId: string) => dispatch({ type: "details", eventId }),
       openEdit: (eventId: string) => dispatch({ type: "edit", eventId }),
       openDelete: (eventId: string) => dispatch({ type: "delete", eventId }),

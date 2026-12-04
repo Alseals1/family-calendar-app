@@ -195,9 +195,16 @@ export const EVENT_COPY = {
   deleted: "Event deleted",
   allDay: "All day",
   noMembers: "No one assigned",
-  upcomingHeading: "Upcoming",
-  noEventsTitle: "No events yet",
-  noEventsBody: "No upcoming events. Add one with New event.",
+} as const;
+
+export const CALENDAR_COPY = {
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
+  today: "Today",
+  newEventOn: (day: string) => `New event on ${day}`,
+  moreEvents: (n: number) => `+${n} more`,
+  moreEventsLabel: (n: number, day: string) => `${n} more events on ${day}`,
+  eventLabel: (title: string, when: string) => `${title}, ${when}`,
 } as const;
 
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.

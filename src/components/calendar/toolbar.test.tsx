@@ -6,8 +6,16 @@ import { CalendarToolbar } from "./toolbar";
 
 // A plain anchor stands in for next/link, which needs the App Router in a browser.
 vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
-    <a href={href} {...rest}>
+  default: ({ href, children, onClick, ...rest }: { href: string; children: ReactNode; onClick?: () => void }) => (
+    <a
+      href={href}
+      onClick={(event) => {
+        // jsdom cannot navigate, so keep the click in the page.
+        event.preventDefault();
+        onClick?.();
+      }}
+      {...rest}
+    >
       {children}
     </a>
   ),

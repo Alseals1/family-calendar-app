@@ -5,10 +5,11 @@ import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
 // T12: create, view, edit and delete events. Runs at 1280x800 (a dialog) and 390x844 (a sheet).
-// The list on /calendar is temporary: T13 replaces it with the calendar views.
+// Events are drawn as chips on the month grid (T13); a chip opens the details dialog.
 
 async function openNewEvent(page: Page) {
-  await page.getByRole("button", { name: EVENT_COPY.newEventButton }).click();
+  // Exact: each day on the grid is a button named "New event on <day>".
+  await page.getByRole("button", { name: EVENT_COPY.newEventButton, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: EVENT_COPY.createTitle });
   await expect(dialog).toBeVisible();
   return dialog;

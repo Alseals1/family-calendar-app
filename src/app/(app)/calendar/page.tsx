@@ -1,16 +1,18 @@
 import { redirect } from "next/navigation";
-import { CalendarEvents } from "@/components/events/calendar-events";
+import { CalendarScreen } from "@/components/calendar/calendar-screen";
 import { hasFamily } from "@/lib/auth/family";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
+import { DEFAULT_WEEK_STARTS_ON, parseMonthKey } from "@/lib/calendar/month-grid";
 import { listEventsInRange } from "@/lib/events/queries";
 import { listAssignableMembers } from "@/lib/events/members";
-import { upcomingWindow } from "@/lib/events/window";
+import { monthLoadRange } from "@/lib/events/window";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Temporary: T13 replaces the upcoming list with the calendar views and their own date range.
-export default async function CalendarPage() {
+export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
+  const month = parseMonthKey((await searchParams).month);
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -21,7 +23,15 @@ export default async function CalendarPage() {
 
   const members = await listAssignableMembers(supabase);
 
-  const events = await listEventsInRange(supabase, upcomingWindow());
+  const events = await listEventsInRange(supabase, monthLoadRange(month));
 
-  return <CalendarEvents events={events} members={members} userId={user.id} />;
+  return (
+    <CalendarScreen
+      month={month}
+      weekStartsOn={DEFAULT_WEEK_STARTS_ON}
+      events={events}
+      members={members}
+      userId={user.id}
+    />
+  );
 }
