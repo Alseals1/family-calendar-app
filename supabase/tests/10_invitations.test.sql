@@ -41,6 +41,18 @@ insert into public.family_invitations (family_id, invited_email, invited_by, inv
   ('00000000-0000-0000-0000-0000000000f2', 'jordan@example.test', '00000000-0000-0000-0000-0000000000a2',
    encode(sha256(convert_to(current_setting('t.full'), 'UTF8')), 'hex'), 'pending', now() + interval '1 day');
 
+-- Decoys: unrelated rows like the ones E2E and integration runs leave on the shared stack.
+-- Assertions run as postgres must ignore them.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000de0a1', 'decoy@example.test', '{"full_name":"Decoy Example"}');
+insert into public.families (id, name, created_by) values
+  ('00000000-0000-0000-0000-0000000de0f1', 'Decoy Family', '00000000-0000-0000-0000-0000000de0a1');
+insert into public.family_members (id, family_id, user_id, member_name, member_type, calendar_color) values
+  ('00000000-0000-0000-0000-0000000de0b1', '00000000-0000-0000-0000-0000000de0f1', '00000000-0000-0000-0000-0000000de0a1', 'Decoy', 'adult', '#0d0d0d');
+insert into public.family_invitations (id, family_id, invited_email, invited_by, invitation_token_hash, status, expires_at) values
+  ('00000000-0000-0000-0000-0000000de0d1', '00000000-0000-0000-0000-0000000de0f1', 'sam@example.test', '00000000-0000-0000-0000-0000000de0a1', repeat('7', 64), 'pending',
+   now() + interval '1 day');
+
 -- ---------------------------------------------------------------------------
 -- Shape and privileges
 -- ---------------------------------------------------------------------------
