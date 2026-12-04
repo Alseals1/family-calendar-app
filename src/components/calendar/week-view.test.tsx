@@ -132,6 +132,51 @@ describe("WeekView on a wide screen", () => {
     expect(eventButton("Beta").style.left).toBe("50%");
   });
 
+  describe("scroll position", () => {
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+    const writes = vi.fn();
+
+    beforeEach(() => {
+      writes.mockClear();
+      Object.defineProperty(Element.prototype, "scrollTop", {
+        configurable: true,
+        get: () => 0,
+        set: (value: number) => writes(value),
+      });
+    });
+    afterEach(() => {
+      if (original) Object.defineProperty(Element.prototype, "scrollTop", original);
+    });
+
+    const weekProps = (date: string) => ({
+      date,
+      today: "2026-12-03",
+      timeZone: CHICAGO,
+      weekStartsOn: 0 as const,
+      members: MEMBERS,
+      events: [],
+      selectedDate: null,
+      onSelectDate: vi.fn(),
+      onOpenEvent: vi.fn(),
+    });
+
+    it("scrolls to the start hour on first render only, not on a re-render of the same week", () => {
+      const { rerender } = render(<WeekView {...weekProps("2026-12-03")} />);
+      const first = writes.mock.calls.length;
+      expect(first).toBeGreaterThan(0);
+      rerender(<WeekView {...weekProps("2026-12-03")} selectedDate="2026-12-01" />);
+      rerender(<WeekView {...weekProps("2026-12-03")} selectedDate="2026-12-02" />);
+      expect(writes.mock.calls.length).toBe(first);
+    });
+
+    it("scrolls again when the week changes", () => {
+      const { rerender } = render(<WeekView {...weekProps("2026-12-03")} />);
+      const first = writes.mock.calls.length;
+      rerender(<WeekView {...weekProps("2026-12-10")} />);
+      expect(writes.mock.calls.length).toBeGreaterThan(first);
+    });
+  });
+
   it("opens an event from its block", () => {
     const { onOpenEvent } = show({ events: [timed("dentist", "2026-12-03", "10:00", "11:00", "Dentist")] });
     fireEvent.click(eventButton("Dentist"));

@@ -72,6 +72,12 @@ describe("formatDayTime", () => {
     expect(formatDayTime(event, "Asia/Tokyo")).toBe("Thu, Dec 3, 11:00 PM – Fri, Dec 4, 12:30 AM");
   });
 
+  it("treats an event that ends at local midnight as within one day", () => {
+    // 11 PM to 12 AM the next day in Chicago (CST, UTC-6).
+    const event = makeEvent({ id: "t", start_time: "2026-12-04T05:00:00.000Z", end_time: "2026-12-04T06:00:00.000Z" });
+    expect(formatDayTime(event, "America/Chicago")).toBe("11:00 PM – 12:00 AM");
+  });
+
   it("uses the start and end with their days for a multi-day timed event", () => {
     const event = makeEvent({ id: "t", start_time: "2026-12-03T14:00:00.000Z", end_time: "2026-12-04T15:00:00.000Z" });
     expect(formatDayTime(event, "America/Chicago")).toBe("Thu, Dec 3, 8:00 AM – Fri, Dec 4, 9:00 AM");
