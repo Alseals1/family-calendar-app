@@ -1,5 +1,5 @@
 import type { MonthKey } from "@/lib/calendar/month-grid";
-import { addDays, rangeDays, weekStart } from "@/lib/calendar/week";
+import { addDays, weekStart } from "@/lib/calendar/week";
 import type { DateKey } from "@/lib/dates/all-day";
 import { AGENDA_DAYS, type DateRange, type WeekStartsOn } from "@/lib/dates/ranges";
 

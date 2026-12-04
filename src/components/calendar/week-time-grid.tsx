@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { hourLabel } from "@/lib/calendar/labels";
+import { HOUR_HEIGHT, initialScrollHour, layoutDay, type TimedBlock } from "@/lib/calendar/day-layout";
+import { readableTextColor } from "@/lib/colors/contrast";
+import { CALENDAR_COPY } from "@/lib/copy";
+import type { DateKey } from "@/lib/dates/all-day";
+import { eventColor } from "@/lib/events/color";
+import { formatEventTime } from "@/lib/events/format";
+import type { FilterMember } from "@/lib/events/scope-filter";
+import type { CalendarEvent } from "@/lib/events/schema";
+import { WEEK_GRID_COLUMNS } from "./week-columns";
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const DAY_MINUTES = 1440;
+const percent = (value: number) => `${(value / DAY_MINUTES) * 100}%`;
+
+type WeekTimeGridProps = {
+  week: DateKey[];
+  /** Timed events that stay within one day. */
+  events: CalendarEvent[];
+  members: FilterMember[];
+  timeZone: string;
+  onOpenEvent: (eventId: string) => void;
+};
+
+function Block({
+  block,
+  members,
+  timeZone,
+  onOpenEvent,
+}: { block: TimedBlock } & Pick<WeekTimeGridProps, "members" | "timeZone" | "onOpenEvent">) {
+  const { event, startMinutes, endMinutes, column, columns } = block;
+  const background = eventColor(event, members);
+  return (
+    <button
+      type="button"
+      onClick={() => onOpenEvent(event.id)}
+      aria-label={CALENDAR_COPY.eventLabel(event.title, formatEventTime(event, timeZone))}
+      style={{
+        top: percent(startMinutes),
+        height: percent(endMinutes - startMinutes),
+        left: `${(column / columns) * 100}%`,
+        width: `${100 / columns}%`,
+        backgroundColor: background,
+        color: readableTextColor(background),
+      }}
+      className="absolute z-10 overflow-hidden rounded-md border border-background px-1 text-left text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {event.title}
+    </button>
+  );
+}
+
+/** The 24-hour grid: hour labels and 7 day columns. It scrolls inside itself to 7 AM, or an earlier event. */
+export function WeekTimeGrid({ week, events, members, timeZone, onOpenEvent }: WeekTimeGridProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const blocksPerDay = week.map((date) => layoutDay(events, date, timeZone));
+  const scrollHour = initialScrollHour(blocksPerDay);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (element) element.scrollTop = (scrollHour / HOURS.length) * element.scrollHeight;
+  }, [scrollHour, week]);
+
+  return (
+    <div ref={scroller} className="max-h-[60vh] overflow-y-auto [scrollbar-gutter:stable]">
+      <div className="grid" style={{ gridTemplateColumns: WEEK_GRID_COLUMNS }}>
+        <div aria-hidden="true">
+          {HOURS.map((hour) => (
+            <div key={hour} style={{ height: HOUR_HEIGHT }} className="pr-1 text-right text-xs text-muted-foreground">
+              {hourLabel(hour)}
+            </div>
+          ))}
+        </div>
+        {week.map((date, col) => (
+          <div
+            key={date}
+            data-day-column={date}
+            style={{ height: `calc(${HOUR_HEIGHT} * ${HOURS.length})` }}
+            className="relative border-l border-border"
+          >
+            {HOURS.map((hour) => (
+              <div
+                key={hour}
+                aria-hidden="true"
+                style={{ height: HOUR_HEIGHT }}
+                className={hour === 0 ? "" : "border-t border-border"}
+              />
+            ))}
+            {blocksPerDay[col].map((block) => (
+              <Block key={block.event.id} block={block} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
