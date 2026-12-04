@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const runId = randomBytes(4).toString("hex");
 
 export type TestClient = SupabaseClient<Database>;
-export type TestUser = { id: string; client: TestClient };
+export type TestUser = { id: string; email: string; client: TestClient };
 export type Families = { f1: string; f2: string; k1: string; invitation: string };
 
 function url(): string {
@@ -49,7 +49,7 @@ export async function createUser(label: string): Promise<TestUser> {
   const signedIn = await client.auth.signInWithPassword({ email, password });
   if (signedIn.error) throw signedIn.error;
   if (!signedIn.data.session) throw new Error(`Sign-in for ${label} returned no session`);
-  return { id, client };
+  return { id, email, client };
 }
 
 function sqlUuid(id: string): string {
