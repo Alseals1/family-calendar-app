@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { InviteForm } from "@/components/family/invite-form";
+import { ChildrenSection } from "@/components/family/children-section";
 import { MemberList } from "@/components/family/member-list";
 import { PendingInvitations } from "@/components/family/pending-invitations";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Adults and invitations (T08). T09 adds children and removal.
+// Adults, children and invitations (T08, T09).
 export default async function FamilyPage() {
   const supabase = await createClient();
   const {
@@ -19,7 +20,7 @@ export default async function FamilyPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect(LOGIN_PATH);
 
-  const family = await getMyFamily(supabase);
+  const family = await getMyFamily(supabase, user.id);
   if (!family) redirect(ONBOARDING_PATH);
   const invitations = await getPendingInvitations(supabase, family.id);
   const hasRoom = family.members.length < MAX_ADULTS;
@@ -33,6 +34,7 @@ export default async function FamilyPage() {
         </h2>
         <MemberList members={family.members} />
       </section>
+      <ChildrenSection familyId={family.id} childProfiles={family.children} />
       <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
         <h2 id="invite-heading" className="text-sm font-medium text-muted-foreground">
           {INVITE_COPY.inviteHeading}
