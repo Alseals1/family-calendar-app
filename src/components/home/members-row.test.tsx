@@ -12,7 +12,7 @@ const kids: ChildView[] = [{ id: "c1", name: "Mia", color: "#16a34a", avatarUrl:
 
 describe("MembersRow", () => {
   it("lists the adults, then the children, each by name", () => {
-    render(<MembersRow adults={adults} children={kids} />);
+    render(<MembersRow adults={adults} kids={kids} />);
     const section = screen.getByRole("region", { name: HOME_COPY.membersHeading });
     const items = within(section).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
@@ -23,7 +23,7 @@ describe("MembersRow", () => {
   });
 
   it("draws each avatar as decoration, with the name written beside it", () => {
-    const { container } = render(<MembersRow adults={adults} children={kids} />);
+    const { container } = render(<MembersRow adults={adults} kids={kids} />);
     const avatars = container.querySelectorAll("[data-avatar]");
     expect(avatars).toHaveLength(3);
     avatars.forEach((a) => expect(a).toHaveAttribute("aria-hidden", "true"));

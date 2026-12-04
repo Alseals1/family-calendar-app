@@ -1,14 +1,35 @@
-import { House } from "lucide-react";
-import { EmptyState } from "@/components/layout/empty-state";
-import { PageHeader } from "@/components/layout/page-header";
-import { NAV_COPY, SHELL_COPY } from "@/lib/copy";
+import { redirect } from "next/navigation";
+import { HomeScreen } from "@/components/home/home-screen";
+import { MembersRow } from "@/components/home/members-row";
+import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
+import { listAssignableMembers } from "@/lib/events/members";
+import { listEventsInRange } from "@/lib/events/queries";
+import { homeLoadRange } from "@/lib/events/window";
+import { getMyFamily } from "@/lib/family/queries";
+import { createClient } from "@/lib/supabase/server";
 
-// Stub: T16 builds Home.
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect(LOGIN_PATH);
+
+  const [family, members, events] = await Promise.all([
+    getMyFamily(supabase, user.id),
+    listAssignableMembers(supabase),
+    listEventsInRange(supabase, homeLoadRange()),
+  ]);
+  if (!family) redirect(ONBOARDING_PATH);
+
   return (
-    <>
-      <PageHeader title={NAV_COPY.home} />
-      <EmptyState icon={House} title={SHELL_COPY.comingSoonTitle} body={SHELL_COPY.homeEmptyBody} />
-    </>
+    <HomeScreen
+      events={events}
+      members={members}
+      userId={user.id}
+      membersRow={<MembersRow adults={family.members} kids={family.children} />}
+    />
   );
 }
