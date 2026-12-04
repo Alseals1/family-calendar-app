@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { makeEvent } from "./fixtures";
+import { formatEventTime, formatEventWhen } from "./format";
+
+const allDay = (start: string, end: string) =>
+  makeEvent({ id: "a", is_all_day: true, start_time: start, end_time: end });
+
+describe("formatEventWhen", () => {
+  it.each(["America/Los_Angeles", "Pacific/Auckland", "UTC"])(
+    "shows a one-day all-day event on its stored date in %s",
+    (zone) => {
+      const event = allDay("2026-12-03T00:00:00.000Z", "2026-12-04T00:00:00.000Z");
+      expect(formatEventWhen(event, zone)).toBe("Thu, Dec 3, 2026 · All day");
+    },
+  );
+
+  it.each(["America/Los_Angeles", "Pacific/Auckland"])(
+    "shows a multi-day all-day range with the inclusive end date in %s",
+    (zone) => {
+      const event = allDay("2026-12-03T00:00:00.000Z", "2026-12-06T00:00:00.000Z");
+      expect(formatEventWhen(event, zone)).toBe("Thu, Dec 3 – Sat, Dec 5, 2026 · All day");
+    },
+  );
+
+  it("shows a timed event on one day with start and end times", () => {
+    const event = makeEvent({
+      id: "t",
+      start_time: "2026-12-03T14:00:00.000Z",
+      end_time: "2026-12-03T15:00:00.000Z",
+    });
+    expect(formatEventWhen(event, "America/New_York")).toBe("Thu, Dec 3, 2026 · 9:00 AM – 10:00 AM");
+    expect(formatEventWhen(event, "UTC")).toBe("Thu, Dec 3, 2026 · 2:00 PM – 3:00 PM");
+  });
+
+  it("shows both days when a timed event crosses midnight", () => {
+    const event = makeEvent({
+      id: "t",
+      start_time: "2026-12-03T21:00:00.000Z",
+      end_time: "2026-12-04T01:00:00.000Z",
+    });
+    expect(formatEventWhen(event, "UTC")).toBe("Thu, Dec 3, 9:00 PM – Fri, Dec 4, 1:00 AM");
+  });
+});
+
+describe("formatEventTime", () => {
+  it("is short enough for a list row", () => {
+    const timed = makeEvent({
+      id: "t",
+      start_time: "2026-12-03T14:00:00.000Z",
+      end_time: "2026-12-03T15:00:00.000Z",
+    });
+    expect(formatEventTime(timed, "America/New_York")).toBe("Thu, Dec 3 · 9:00 AM");
+    expect(formatEventTime(allDay("2026-12-03T00:00:00.000Z", "2026-12-04T00:00:00.000Z"), "Pacific/Auckland")).toBe(
+      "Thu, Dec 3 · All day",
+    );
+  });
+});
