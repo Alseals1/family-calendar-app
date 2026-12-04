@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { APP_NAME, COLOR_NAMES, EVENT_COPY, HOME_COPY } from "../src/lib/copy";
 import { createFamily } from "./helpers/family";
-import { openNewEvent } from "./helpers/events";
 import { registerAndConfirm, TEST_NAME } from "./helpers/users";
 
 test("a signed-out visit to the home page goes to /login", async ({ page }) => {
@@ -35,7 +34,10 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: HOME_COPY.emptyTitle })).toBeVisible();
 
     const title = `Home check ${Date.now()}`;
-    const dialog = await openNewEvent(page);
+    // The empty state has a "New event" button too; the header's comes first in the page.
+    await page.getByRole("button", { name: EVENT_COPY.newEventButton, exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: EVENT_COPY.createTitle });
+    await expect(dialog).toBeVisible();
     await dialog.getByLabel(EVENT_COPY.titleLabel).fill(title);
     // All day, so the clock cannot roll the event into tomorrow while the test runs.
     await dialog.getByLabel(EVENT_COPY.allDayLabel).check();
