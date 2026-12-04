@@ -45,6 +45,23 @@ test("the nav is a sidebar on desktop and a bottom bar on phone", async ({ page 
   }
 });
 
+test("nothing covers the Home tab of the phone bottom bar", async ({ page }) => {
+  test.skip(test.info().project.name !== "phone", "the bottom bar is phone only");
+  await signedInWithFamily(page, "nav-cover");
+  const nav = mainNav(page);
+  // A client-side nav proves the app is hydrated, so any dev overlay is mounted.
+  await nav.getByRole("link", { name: NAV_COPY.settings }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  const home = nav.getByRole("link", { name: NAV_COPY.home });
+  await expect(home).toBeVisible();
+  const onTop = await home.evaluate((link) => {
+    const r = link.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit !== null && link.contains(hit);
+  });
+  expect(onTop, "the element at the Home tab's center is the tab itself").toBe(true);
+});
+
 test("shell pages have no horizontal scroll", async ({ page }) => {
   await signedInWithFamily(page, "nav-scroll");
   for (const { path } of SCREENS) {
