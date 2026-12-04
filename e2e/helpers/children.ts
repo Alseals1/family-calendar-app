@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { FAMILY_COPY } from "../../src/lib/copy";
 
 // There is no children screen until T09, so a test adds a child the way the app would: as the
 // signed-in adult, through the public API and row level security. The anon key only, never
@@ -51,4 +53,15 @@ export async function addChild(
     .single();
   if (child.error) throw child.error;
   return child.data.id;
+}
+
+/** On /family, adds a child through the form and waits until the child is listed. */
+export async function addChildOnFamilyScreen(page: Page, name: string, colorName: string) {
+  await page.getByRole("button", { name: FAMILY_COPY.addChild }).click();
+  await page.getByLabel(FAMILY_COPY.childNameLabel).fill(name);
+  await page.getByRole("radio", { name: colorName }).check({ force: true });
+  await page.getByRole("button", { name: FAMILY_COPY.addChildSubmit }).click();
+  // .last(): the toast of the previous child may still be on screen when a test adds several.
+  await expect(page.getByText(FAMILY_COPY.childAddedToast).last()).toBeVisible();
+  await expect(page.getByRole("listitem", { name, exact: true })).toBeVisible();
 }
