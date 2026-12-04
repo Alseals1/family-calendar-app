@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "frontend-design-deslop": {
+      "commit": "e5d716ee487337a59875121469094e8fa0e84fbe",
+      "computedHash": "5723cf29b2fcbbd2f87b48ab796d36cabfcbfe8e7f7a29b7c0466bd208036b4d",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design-deslop/SKILL.md",
+      "source": "samber/cc-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
