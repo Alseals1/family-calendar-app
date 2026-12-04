@@ -32,4 +32,23 @@ describe("useEventDialogs", () => {
     act(() => result.current.backToDetails());
     expect(result.current.state).toEqual({ kind: "closed" });
   });
+
+  it("opens create with a date, or without one", () => {
+    const { result } = renderHook(() => useEventDialogs());
+    act(() => result.current.openCreate("2026-11-20"));
+    expect(result.current.state).toEqual({ kind: "create", date: "2026-11-20" });
+    act(() => result.current.openCreate());
+    expect(result.current.state).toEqual({ kind: "create" });
+  });
+
+  it("opens a day list, goes to an event's details from it, and closes from there", () => {
+    const { result } = renderHook(() => useEventDialogs());
+    act(() => result.current.openDay("2026-11-20"));
+    expect(result.current.state).toEqual({ kind: "day", date: "2026-11-20" });
+    act(() => result.current.backToDetails());
+    expect(result.current.state).toEqual({ kind: "closed" });
+    act(() => result.current.openDay("2026-11-20"));
+    act(() => result.current.openDetails("e1"));
+    expect(result.current.state).toEqual({ kind: "details", eventId: "e1" });
+  });
 });
