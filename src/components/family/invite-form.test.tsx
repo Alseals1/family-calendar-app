@@ -31,8 +31,14 @@ beforeEach(() => {
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 });
 
-function submit() {
-  fireEvent.submit(screen.getByRole("button", { name: INVITE_COPY.inviteSubmit }).closest("form")!);
+// Wait for the idle button, then type the email and submit. After a create, the button can still read
+// "Creating…" for a tick, and React resets the form when the action ends, so an email typed earlier is lost.
+async function submit(email?: string) {
+  const button = await screen.findByRole("button", { name: INVITE_COPY.inviteSubmit });
+  if (email !== undefined) {
+    fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: email } });
+  }
+  fireEvent.submit(button.closest("form")!);
 }
 
 async function createLink() {
@@ -43,7 +49,7 @@ async function createLink() {
   });
   renderWithProvider();
   fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "sam@example.test" } });
-  submit();
+  await submit();
   return screen.findByLabelText(INVITE_COPY.linkLabel);
 }
 
@@ -53,10 +59,10 @@ describe("InviteForm", () => {
     expect(screen.getByLabelText(INVITE_COPY.emailLabel)).toHaveAttribute("type", "email");
   });
 
-  it("shows an error for a bad email and does not call the action", () => {
+  it("shows an error for a bad email and does not call the action", async () => {
     renderWithProvider();
     fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "nope" } });
-    submit();
+    await submit();
     expect(screen.getByText(AUTH_COPY.emailInvalid)).toBeInTheDocument();
     expect(createInvitation).not.toHaveBeenCalled();
   });
@@ -69,7 +75,7 @@ describe("InviteForm", () => {
     });
     renderWithProvider();
     fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "pat@example.test" } });
-    submit();
+    await submit();
     expect(await screen.findByText(INVITE_COPY.errors.already_member)).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -99,8 +105,7 @@ describe("InviteForm", () => {
 
   it("toasts once per created link and hides the panel when a later create fails", async () => {
     await createLink();
-    fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "sam@example.test" } });
-    submit();
+    await submit("sam@example.test");
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
     expect(vi.mocked(toast.success).mock.calls.every(([text]) => text === INVITE_COPY.sentToast)).toBe(true);
 
@@ -109,8 +114,7 @@ describe("InviteForm", () => {
       formError: INVITE_COPY.errors.already_member,
       email: "pat@example.test",
     });
-    fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "pat@example.test" } });
-    submit();
+    await submit("pat@example.test");
     expect(await screen.findByText(INVITE_COPY.errors.already_member)).toBeInTheDocument();
     expect(screen.queryByLabelText(INVITE_COPY.linkLabel)).toBeNull();
     expect(toast.success).toHaveBeenCalledTimes(2);
