@@ -275,7 +275,6 @@ export const CALENDAR_COPY = {
   noEventsDay: "No events",
   noEventsAgenda: "Nothing in the next 30 days.",
   todayBadge: "Today",
-  weekGridLabel: (label: string) => `Week of ${label}`,
 } as const;
 
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.

@@ -58,11 +58,13 @@ export function WeekTimeGrid({ week, events, members, timeZone, onOpenEvent }: W
   const scroller = useRef<HTMLDivElement>(null);
   const blocksPerDay = week.map((date) => layoutDay(events, date, timeZone));
   const scrollHour = initialScrollHour(blocksPerDay);
+  // A string, so a re-render that builds a new `week` array does not scroll the grid back.
+  const weekStart = week[0];
 
   useEffect(() => {
     const element = scroller.current;
     if (element) element.scrollTop = (scrollHour / HOURS.length) * element.scrollHeight;
-  }, [scrollHour, week]);
+  }, [scrollHour, weekStart]);
 
   return (
     <div ref={scroller} className="max-h-[60vh] overflow-y-auto [scrollbar-gutter:stable]">
