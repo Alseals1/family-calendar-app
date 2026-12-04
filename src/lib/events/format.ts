@@ -2,6 +2,7 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { EVENT_COPY } from "@/lib/copy";
 import { fromAllDayRange } from "@/lib/dates/all-day";
+import { eventDays } from "@/lib/dates/ranges";
 import type { CalendarEvent } from "./schema";
 
 // en-US text for an event's time. Timed events are shown in the viewer's zone; all-day events
@@ -48,4 +49,14 @@ export function formatEventTime(event: CalendarEvent, timeZone: string): string 
   }
   const start = zoned(event.start_time, timeZone);
   return `${format(start, DAY)}${SEPARATOR}${format(start, CLOCK)}`;
+}
+
+/** The time line of a row on a day: "All day", "h:mm a – h:mm a" within a day, or the full span across days. */
+export function formatDayTime(event: CalendarEvent, timeZone: string): string {
+  if (event.is_all_day) return EVENT_COPY.allDay;
+  // `eventDays` counts an end at exactly local midnight as the same day, as the grid does.
+  if (eventDays(event, timeZone).length > 1) return formatEventWhen(event, timeZone);
+  const start = zoned(event.start_time, timeZone);
+  const end = zoned(event.end_time, timeZone);
+  return `${format(start, CLOCK)}${RANGE_DASH}${format(end, CLOCK)}`;
 }
