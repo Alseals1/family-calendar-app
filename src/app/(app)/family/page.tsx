@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { InviteForm } from "@/components/family/invite-form";
 import { ChildrenSection } from "@/components/family/children-section";
+import { LeaveFamily } from "@/components/family/leave-family";
 import { MemberList } from "@/components/family/member-list";
 import { PendingInvitations } from "@/components/family/pending-invitations";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Adults, children and invitations (T08, T09).
+// Adults, children, invitations and leaving (T08, T09).
 export default async function FamilyPage() {
   const supabase = await createClient();
   const {
@@ -32,7 +33,7 @@ export default async function FamilyPage() {
         <h2 id="adults-heading" className="text-sm font-medium text-muted-foreground">
           {FAMILY_COPY.adultsHeading}
         </h2>
-        <MemberList members={family.members} />
+        <MemberList members={family.members} viewerIsOwner={family.viewerIsOwner} />
       </section>
       <ChildrenSection familyId={family.id} childProfiles={family.children} />
       <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
@@ -49,6 +50,11 @@ export default async function FamilyPage() {
         )}
       </section>
       {invitations.length > 0 ? <PendingInvitations invitations={invitations} /> : null}
+      <LeaveFamily
+        viewerIsOwner={family.viewerIsOwner}
+        adultCount={family.members.length}
+        otherAdultName={family.members.find((member) => !member.isMe)?.name}
+      />
     </div>
   );
 }
