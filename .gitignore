@@ -28,3 +28,7 @@ playwright/.cache/
 .DS_Store
 *.log
 .vercel
+
+# Claude Code local session files
+.claude/scheduled_tasks.lock
+.claude/settings.local.json

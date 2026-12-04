@@ -38,6 +38,21 @@ npm run test:e2e          # Playwright, desktop + phone
 - Do not hard-code colors, spacing or repeated strings: use the shared palette and copy constants.
 - Never use browser `alert` / `confirm` / `prompt`; use in-app dialogs.
 
+## Design work (frontend-design-deslop skill)
+
+The project ships the `frontend-design-deslop` skill in `.claude/skills/` (MIT, from samber/cc-skills, pinned in `skills-lock.json`).
+
+- **When to use it:** any issue whose plan changes how the app looks (layout, typography, color, components, spacing, motion, empty states). The **Plan agent** loads the skill with the Skill tool and plans the design part with it. Implement and Review follow the result.
+- **`DESIGN.md` at the repo root is the design source of truth** (tokens, type, color roles, components, the slop-audit result). Read it before any UI change and keep it updated. The PRD still wins on product rules, copy and scope; `DESIGN.md` wins on look and feel.
+- **Limits that override the skill:**
+  - **Questions:** the skill's "ask the user" steps become one batched G.O.A.T. `question` on the issue (protocol section 7), with options and a recommendation. Agents never wait for a live answer.
+  - **Fonts:** only Google Fonts through `next/font/google`, which is built into Next and self-hosted, so it needs no new dependency and makes no third-party request at runtime. No Fontshare, no CDN `<link>`, no `@import` from unpkg or similar.
+  - **No new packages and no copied third-party components** (21st.dev, Magic UI, Aceternity and so on) without the owner's approval. Only what D-14 allows: shadcn CLI components and their Radix packages.
+  - **Keep the Decided items:** the 8 member colors and gray for unassigned family events (D-13, CAL-6), the exact visibility labels (PRD §4), and lucide icons (the skill's "restyle the default icon set" means stroke and size tokens, not a new icon library).
+  - **Light mode only** in Phase 1 (dark mode is not in the PRD).
+  - **Accessibility is a gate:** WCAG 2.2 AA contrast (4.5:1 text), visible focus, 24 px+ targets, no meaning by color alone, `prefers-reduced-motion` respected. It works at 390×844 and 1280×800.
+  - Tokens go in `src/app/globals.css` (shadcn semantic tokens / Tailwind v4 `@theme`), in OKLCH. Components use tokens, never raw hex or px (see Conventions).
+
 ## Supabase
 
 - Clients: `src/lib/supabase/{client,server,middleware}.ts`. Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (see `.env.example`).
