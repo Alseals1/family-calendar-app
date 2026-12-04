@@ -112,3 +112,29 @@ test("an all-day event shows All day in the details", async ({ page }) => {
   await page.getByRole("button", { name: /Field trip/ }).click();
   await expect(page.getByRole("dialog", { name: EVENT_COPY.detailsTitle }).getByText(/All day/)).toBeVisible();
 });
+
+test("the form is a bottom sheet on a phone and a centred dialog on desktop, and Esc closes it", async ({ page }, testInfo) => {
+  await registerAndConfirm(page, "events-layout");
+  await createFamily(page, { familyName: "The Okafors", colorName: COLOR_NAMES.pink });
+
+  const dialog = await openNewEvent(page);
+  const viewport = page.viewportSize();
+  const box = await dialog.boundingBox();
+  if (!viewport || !box) throw new Error("No viewport or dialog box");
+  if (viewport.width < 640) {
+    expect(box.x).toBeCloseTo(0, 0);
+    expect(box.width).toBeCloseTo(viewport.width, 0);
+    expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
+    expect(box.height).toBeLessThanOrEqual(viewport.height * 0.9 + 1);
+  } else {
+    expect(box.width).toBeLessThanOrEqual(512);
+    expect(box.x + box.width / 2).toBeCloseTo(viewport.width / 2, 0);
+    expect(box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0);
+  }
+  const overflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflows).toBe(false);
+  await page.screenshot({ path: testInfo.outputPath("form.png") });
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
