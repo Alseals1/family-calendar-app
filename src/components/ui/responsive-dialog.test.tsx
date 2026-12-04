@@ -70,6 +70,23 @@ describe("ResponsiveDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("does not close on a click in the dialog's own padding: content fills the whole element", () => {
+    const onClose = vi.fn();
+    render(
+      <ResponsiveDialog open onClose={onClose} title="T">
+        <button type="button">Inside</button>
+      </ResponsiveDialog>,
+    );
+    const dialog = screen.getByRole("dialog");
+    // The padding lives on the content wrapper, so the element has none of its own to click.
+    expect(dialog.className).not.toMatch(/(^|\s)(sm:)?p[xytblr]?-\d/);
+    const wrapper = dialog.firstElementChild as HTMLElement;
+    expect(wrapper.className).toMatch(/(^|\s)p-4(\s|$)/);
+    expect(wrapper.className).toMatch(/sm:p-6/);
+    fireEvent.click(wrapper);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("renders the footer and the description", () => {
     render(
       <ResponsiveDialog open onClose={() => {}} title="T" description="Some help" footer={<button type="button">Go</button>}>

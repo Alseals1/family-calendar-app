@@ -262,3 +262,41 @@ describe("EventForm edit mode", () => {
     expect(screen.getByText(EVENT_COPY.visibilityLocked)).toBeInTheDocument();
   });
 });
+
+describe("EventForm start moves the end (keeps the length)", () => {
+  it("moves End date by the same number of days when Start date changes", () => {
+    renderForm();
+    type(EVENT_COPY.startDateLabel, "2026-12-10");
+    expect(screen.getByLabelText(EVENT_COPY.endDateLabel)).toHaveValue("2026-12-10");
+    expect(screen.getByLabelText(EVENT_COPY.endTimeLabel)).toHaveValue("15:30");
+  });
+
+  it("moves End time with Start time, keeping one hour", () => {
+    renderForm();
+    type(EVENT_COPY.startTimeLabel, "16:00");
+    expect(screen.getByLabelText(EVENT_COPY.endTimeLabel)).toHaveValue("17:00");
+  });
+
+  it("saves an event on a later date without touching the end", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-1" });
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Dentist");
+    type(EVENT_COPY.startDateLabel, "2026-12-10");
+    save();
+    await waitFor(() => expect(createEventAction).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(EVENT_COPY.endBeforeStart)).not.toBeInTheDocument();
+    expect(vi.mocked(createEventAction).mock.calls[0][0]).toMatchObject({
+      startTime: "2026-12-10T14:30:00.000Z",
+      endTime: "2026-12-10T15:30:00.000Z",
+    });
+  });
+
+  it("still blocks an end set before the start by hand", () => {
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Backwards");
+    type(EVENT_COPY.endTimeLabel, "13:00");
+    save();
+    expect(screen.getByText(EVENT_COPY.endBeforeStart)).toBeInTheDocument();
+    expect(createEventAction).not.toHaveBeenCalled();
+  });
+});

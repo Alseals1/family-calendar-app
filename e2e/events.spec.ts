@@ -71,9 +71,10 @@ test("an end before the start shows an error and does not save", async ({ page }
 
   const dialog = await openNewEvent(page);
   await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Backwards");
-  await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill("00:00");
+  // Moving the start moves the end with it, so set the start first and then pull the end back before it.
   await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill("12:00");
   await dialog.getByLabel(EVENT_COPY.endDateLabel).fill(await dialog.getByLabel(EVENT_COPY.startDateLabel).inputValue());
+  await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill("00:00");
   await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
   await expect(dialog.getByText(EVENT_COPY.endBeforeStart)).toBeVisible();
   await expect(dialog).toBeVisible();
@@ -137,4 +138,36 @@ test("the form is a bottom sheet on a phone and a centred dialog on desktop, and
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("a click on the dialog's edge padding keeps it open and keeps what was typed", async ({ page }) => {
+  await registerAndConfirm(page, "events-padding");
+  await createFamily(page, { familyName: "The Okafors", colorName: COLOR_NAMES.teal });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Half typed");
+  const box = await dialog.boundingBox();
+  if (!box) throw new Error("the dialog has no box");
+  // 6 px inside the left edge and 6 px below the top edge: both are padding, not the backdrop.
+  await page.mouse.click(box.x + 6, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width / 2, box.y + 6);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(EVENT_COPY.titleLabel)).toHaveValue("Half typed");
+});
+
+test("moving the start date a week ahead moves the end too, so the event saves", async ({ page }) => {
+  await registerAndConfirm(page, "events-later");
+  await createFamily(page, { familyName: "The Nguyens", colorName: COLOR_NAMES.purple });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Next week");
+  const start = await dialog.getByLabel(EVENT_COPY.startDateLabel).inputValue();
+  const later = new Date(`${start}T00:00:00Z`);
+  later.setUTCDate(later.getUTCDate() + 7);
+  const laterKey = later.toISOString().slice(0, 10);
+  await dialog.getByLabel(EVENT_COPY.startDateLabel).fill(laterKey);
+  await expect(dialog.getByLabel(EVENT_COPY.endDateLabel)).toHaveValue(laterKey);
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: /Next week/ })).toBeVisible();
 });

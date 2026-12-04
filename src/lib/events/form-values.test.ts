@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_COPY } from "@/lib/copy";
 import { makeEvent } from "./fixtures";
-import { eventFormValuesFrom, newEventFormValues, toEventInput, type EventFormValues } from "./form-values";
+import { eventFormValuesFrom, moveStart, newEventFormValues, toEventInput, type EventFormValues } from "./form-values";
 
 const NOW = new Date("2026-12-03T14:10:00Z");
 // A made-up member id (a valid UUID, as the shared schema requires).
@@ -196,5 +196,63 @@ describe("toEventInput", () => {
   it("reports an empty end time on the end", () => {
     const result = toEventInput(values({ endTime: "" }), "UTC");
     expect(result).toEqual({ ok: false, fieldErrors: { endTime: EVENT_COPY.timeInvalid } });
+  });
+});
+
+describe("moveStart", () => {
+  it("moves the end by the same number of days when the start date changes", () => {
+    // Defaults: 2026-12-03 14:30 to 15:30.
+    const next = moveStart(values(), { startDate: "2026-12-10" });
+    expect(next.startDate).toBe("2026-12-10");
+    expect(next.startTime).toBe("14:30");
+    expect(next.endDate).toBe("2026-12-10");
+    expect(next.endTime).toBe("15:30");
+  });
+
+  it("keeps the length when the start time changes", () => {
+    const next = moveStart(values(), { startTime: "16:00" });
+    expect(next.startTime).toBe("16:00");
+    expect(next.endDate).toBe("2026-12-03");
+    expect(next.endTime).toBe("17:00");
+  });
+
+  it("carries the end over midnight when the start time pushes it past", () => {
+    const next = moveStart(values(), { startTime: "23:30" });
+    expect(next.endDate).toBe("2026-12-04");
+    expect(next.endTime).toBe("00:30");
+  });
+
+  it("keeps a duration that crosses days", () => {
+    const base = values({ startDate: "2026-12-03", startTime: "22:00", endDate: "2026-12-04", endTime: "02:00" });
+    const next = moveStart(base, { startDate: "2026-12-20" });
+    expect(next.endDate).toBe("2026-12-21");
+    expect(next.endTime).toBe("02:00");
+  });
+
+  it("moves an earlier start back and the end with it", () => {
+    const next = moveStart(values(), { startTime: "09:00" });
+    expect(next.endTime).toBe("10:00");
+    expect(next.endDate).toBe("2026-12-03");
+  });
+
+  it("moves only the end date of an all-day event, by the same days", () => {
+    const base = values({ isAllDay: true, startDate: "2026-12-03", endDate: "2026-12-05" });
+    const next = moveStart(base, { startDate: "2026-12-10" });
+    expect(next.startDate).toBe("2026-12-10");
+    expect(next.endDate).toBe("2026-12-12");
+    expect(next.startTime).toBe(base.startTime);
+    expect(next.endTime).toBe(base.endTime);
+  });
+
+  it("leaves the end alone when the old or new start is not a readable date or time", () => {
+    expect(moveStart(values(), { startDate: "" }).endDate).toBe("2026-12-03");
+    expect(moveStart(values(), { startTime: "" }).endTime).toBe("15:30");
+    const blank = values({ startDate: "" });
+    expect(moveStart(blank, { startDate: "2026-12-10" }).endDate).toBe("2026-12-03");
+  });
+
+  it("changes nothing else", () => {
+    const base = values({ title: "Keep", location: "Home" });
+    expect(moveStart(base, { startDate: "2026-12-10" })).toMatchObject({ title: "Keep", location: "Home" });
   });
 });
