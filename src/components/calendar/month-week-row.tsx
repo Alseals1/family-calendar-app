@@ -9,6 +9,9 @@ import type { CalendarEvent } from "@/lib/events/schema";
 import { cn } from "@/lib/utils";
 import { EventChip } from "./event-chip";
 
+// Row 1 holds only date numbers, which sit in the day buttons that span every row, so it needs its own height.
+const DATE_ROW_HEIGHT = "calc(var(--spacing) * 7)";
+
 type MonthWeekRowProps = {
   week: DateKey[];
   month: MonthKey;
@@ -47,7 +50,7 @@ export function MonthWeekRow({
   return (
     <div
       className="grid grid-cols-7 border-t border-border"
-      style={{ gridTemplateRows: `auto repeat(${maxLanes}, auto) auto` }}
+      style={{ gridTemplateRows: `${DATE_ROW_HEIGHT} repeat(${maxLanes}, auto) auto` }}
     >
       {week.map((date, col) => {
         const label = dayLabel(date);
@@ -98,7 +101,7 @@ export function MonthWeekRow({
                 aria-label={CALENDAR_COPY.moreEventsLabel(hidden[col], label)}
                 onClick={() => onShowMore(date)}
                 style={{ gridColumn: col + 1, gridRow: moreRow }}
-                className="relative z-10 mx-0.5 min-h-6 truncate rounded-md px-1 text-left text-xs font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="relative z-10 min-h-6 truncate rounded-md px-0.5 text-left text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {CALENDAR_COPY.moreEvents(hidden[col])}
               </button>
