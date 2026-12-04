@@ -69,7 +69,7 @@ describe("InviteForm", () => {
     const field = await createLink();
     expect(field).toHaveValue(`${window.location.origin}${PATH}`);
     expect(field).toHaveAttribute("readonly");
-    expect(toast.success).toHaveBeenCalledWith(INVITE_COPY.sentToast);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(INVITE_COPY.sentToast));
     expect(screen.getByText(INVITE_COPY.linkNote)).toBeInTheDocument();
   });
 
