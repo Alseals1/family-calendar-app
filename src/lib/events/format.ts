@@ -49,3 +49,12 @@ export function formatEventTime(event: CalendarEvent, timeZone: string): string 
   const start = zoned(event.start_time, timeZone);
   return `${format(start, DAY)}${SEPARATOR}${format(start, CLOCK)}`;
 }
+
+/** The time line of a row on a day: "All day", "h:mm a – h:mm a" within a day, or the full span across days. */
+export function formatDayTime(event: CalendarEvent, timeZone: string): string {
+  if (event.is_all_day) return EVENT_COPY.allDay;
+  const start = zoned(event.start_time, timeZone);
+  const end = zoned(event.end_time, timeZone);
+  if (format(start, "yyyy-MM-dd") !== format(end, "yyyy-MM-dd")) return formatEventWhen(event, timeZone);
+  return `${format(start, CLOCK)}${RANGE_DASH}${format(end, CLOCK)}`;
+}

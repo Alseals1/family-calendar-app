@@ -9,6 +9,10 @@ import type { MonthKey } from "./month-grid";
 const MONTH_FORMAT = "MMMM yyyy";
 const DAY_FORMAT = "EEEE, MMMM d, yyyy";
 const WEEKDAY_FORMAT = "EEE";
+const SHORT_DAY_FORMAT = "MMM d";
+const SHORT_DAY_YEAR_FORMAT = "MMM d, yyyy";
+const RANGE_DASH = " – ";
+const HOUR_FORMAT = "h a";
 // A Sunday, to name the weekdays from.
 const SUNDAY: DateKey = "2026-11-01";
 
@@ -36,4 +40,16 @@ export function weekdayLabels(weekStartsOn: WeekStartsOn): string[] {
     day.setDate(day.getDate() + ((weekStartsOn + i) % 7));
     return format(day, WEEKDAY_FORMAT);
   });
+}
+
+/** "Nov 29 – Dec 5, 2026"; with the year on both sides when the range crosses a year. */
+export function weekRangeLabel(first: DateKey, last: DateKey): string {
+  const [from, to] = [utcDay(first), utcDay(last)];
+  const sameYear = from.getFullYear() === to.getFullYear();
+  return `${format(from, sameYear ? SHORT_DAY_FORMAT : SHORT_DAY_YEAR_FORMAT)}${RANGE_DASH}${format(to, SHORT_DAY_YEAR_FORMAT)}`;
+}
+
+/** "12 AM" ... "11 PM". */
+export function hourLabel(hour: number): string {
+  return format(new TZDate(2026, 0, 1, hour, 0, "UTC"), HOUR_FORMAT);
 }

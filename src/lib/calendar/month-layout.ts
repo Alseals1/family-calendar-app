@@ -1,6 +1,7 @@
 import type { DateKey } from "@/lib/dates/all-day";
 import { eventDays } from "@/lib/dates/ranges";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { isLongSpan } from "./day-layout";
 
 /** Most lanes of events a week row shows before "+N more": 3 from Tailwind `sm` up, 2 below. */
 export const MONTH_MAX_LANES = { narrow: 2, wide: 3 } as const;
@@ -78,7 +79,7 @@ export function eventsOnDay(events: CalendarEvent[], date: DateKey, timeZone: st
   const onDay = events
     .map((event) => ({ event, days: eventDays(event, timeZone) }))
     .filter(({ days }) => days.includes(date));
-  const long = ({ event, days }: (typeof onDay)[number]) => event.is_all_day || days.length > 1;
+  const long = ({ event, days }: (typeof onDay)[number]) => isLongSpan(event, days);
   return onDay
     .sort(
       (a, b) =>

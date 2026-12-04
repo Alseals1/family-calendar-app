@@ -266,6 +266,16 @@ export const CALENDAR_COPY = {
   moreEvents: (n: number) => `+${n} more`,
   moreEventsLabel: (n: number, day: string) => `${n} more events on ${day}`,
   eventLabel: (title: string, when: string) => `${title}, ${when}`,
+  viewSwitcherLabel: "Calendar view",
+  views: { month: "Month", week: "Week", agenda: "Agenda" },
+  previousWeek: "Previous week",
+  nextWeek: "Next week",
+  previous30Days: "Previous 30 days",
+  next30Days: "Next 30 days",
+  noEventsDay: "No events",
+  noEventsAgenda: "Nothing in the next 30 days.",
+  todayBadge: "Today",
+  weekGridLabel: (label: string) => `Week of ${label}`,
 } as const;
 
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.

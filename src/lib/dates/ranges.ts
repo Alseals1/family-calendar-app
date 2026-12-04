@@ -8,7 +8,8 @@ export type WeekStartsOn = 0 | 1;
 /** Half-open: `start` is included, `end` is not. */
 export type DateRange = { start: Date; end: Date };
 
-const AGENDA_DAYS = 30;
+/** How many days the agenda covers, from its first day. */
+export const AGENDA_DAYS = 30;
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");

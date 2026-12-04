@@ -1,5 +1,7 @@
 import type { MonthKey } from "@/lib/calendar/month-grid";
-import type { DateRange } from "@/lib/dates/ranges";
+import { addDays, rangeDays, weekStart } from "@/lib/calendar/week";
+import type { DateKey } from "@/lib/dates/all-day";
+import { AGENDA_DAYS, type DateRange, type WeekStartsOn } from "@/lib/dates/ranges";
 
 /**
  * Days added on each side of the month. A month grid reaches at most 6 days into the months around
@@ -27,5 +29,37 @@ export function monthLoadRange(month: MonthKey | null, now: Date = new Date()): 
   return {
     start: new Date(monthStart(year, first) - GRID_PAD_DAYS * DAY_MS),
     end: new Date(monthStart(year, last) + GRID_PAD_DAYS * DAY_MS),
+  };
+}
+
+/** Days added on each side of a week or agenda: a time zone moves a local day by at most 14 hours. */
+export const VIEW_PAD_DAYS = 1;
+
+const utcDateKey = (now: Date): DateKey => now.toISOString().slice(0, 10);
+const dayStart = (date: DateKey) => new Date(`${date}T00:00:00.000Z`);
+
+/**
+ * The UTC range of events a week loads: the week of `date` plus a day on each side. With no date,
+ * the weeks of every local "today" (the day before, of and after UTC today), plus a day on each side.
+ */
+export function weekLoadRange(date: DateKey | null, weekStartsOn: WeekStartsOn, now: Date = new Date()): DateRange {
+  const utcToday = utcDateKey(now);
+  const [first, last] = date ? [date, date] : [addDays(utcToday, -1), addDays(utcToday, 1)];
+  return {
+    start: dayStart(addDays(weekStart(first, weekStartsOn), -VIEW_PAD_DAYS)),
+    end: dayStart(addDays(weekStart(last, weekStartsOn), 7 + VIEW_PAD_DAYS)),
+  };
+}
+
+/**
+ * The UTC range of events the agenda loads: `AGENDA_DAYS` days from `date` plus a day on each side.
+ * With no date, from the day before to the day after UTC today, the same way.
+ */
+export function agendaLoadRange(date: DateKey | null, now: Date = new Date()): DateRange {
+  const utcToday = utcDateKey(now);
+  const [first, last] = date ? [date, date] : [addDays(utcToday, -1), addDays(utcToday, 1)];
+  return {
+    start: dayStart(addDays(first, -VIEW_PAD_DAYS)),
+    end: dayStart(addDays(last, AGENDA_DAYS + VIEW_PAD_DAYS)),
   };
 }
