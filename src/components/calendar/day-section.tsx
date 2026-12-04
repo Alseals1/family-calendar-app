@@ -27,7 +27,7 @@ export function DaySection({ date, today, events, members, timeZone, onOpenEvent
   const isToday = date === today;
   return (
     <section aria-labelledby={headingId} className="overflow-hidden rounded-lg border border-border">
-      <div className="flex items-center gap-2 bg-muted/40 pl-4">
+      <div className="flex min-h-11 items-center gap-2 bg-muted/40 pl-4">
         <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 text-sm font-semibold">
           {label}
         </h3>

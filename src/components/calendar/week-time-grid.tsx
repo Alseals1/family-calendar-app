@@ -46,7 +46,7 @@ function Block({
         backgroundColor: background,
         color: readableTextColor(background),
       }}
-      className="absolute z-10 overflow-hidden rounded-md border border-background px-1 text-left text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="absolute z-10 overflow-hidden rounded-md border border-background px-1.5 py-0.5 text-left leading-tight text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {event.title}
     </button>
