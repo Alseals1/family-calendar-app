@@ -6,6 +6,7 @@
 -- C = jordan (owner, adult of F2), D = riley (no family).
 -- Members: b1 A, b2 B, c1 K1 (child) in F1; b3 C, c2 K2 (child) in F2.
 -- Invitations: i1 and i4 pending and i3 accepted in F1; i2 pending in F2.
+-- Decoys (user, family, adult, two invitations, ids 0de0..) stand for leftovers on the shared stack.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(73);
@@ -42,6 +43,18 @@ insert into public.family_invitations (id, family_id, invited_email, invited_by,
    'taylor@example.test', '00000000-0000-0000-0000-0000000000a2', repeat('4', 64), 'pending'),
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000f2',
    'quinn@example.test', '00000000-0000-0000-0000-0000000000a3', repeat('2', 64), 'pending');
+
+-- Decoys: unrelated rows like the ones E2E and integration runs leave on the shared stack.
+-- Assertions run as postgres must ignore them.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000de0a1', 'decoy@example.test', '{"full_name":"Decoy Example"}');
+insert into public.families (id, name, created_by) values
+  ('00000000-0000-0000-0000-0000000de0f1', 'Decoy Family', '00000000-0000-0000-0000-0000000de0a1');
+insert into public.family_members (id, family_id, user_id, member_name, member_type, calendar_color) values
+  ('00000000-0000-0000-0000-0000000de0b1', '00000000-0000-0000-0000-0000000de0f1', '00000000-0000-0000-0000-0000000de0a1', 'Decoy', 'adult', '#0d0d0d');
+insert into public.family_invitations (id, family_id, invited_email, invited_by, invitation_token_hash, status) values
+  ('00000000-0000-0000-0000-0000000de0d1', '00000000-0000-0000-0000-0000000de0f1', 'decoy-pending@example.test', '00000000-0000-0000-0000-0000000de0a1', repeat('7', 64), 'pending'),
+  ('00000000-0000-0000-0000-0000000de0d2', '00000000-0000-0000-0000-0000000de0f1', 'decoy-accepted@example.test', '00000000-0000-0000-0000-0000000de0a1', repeat('8', 64), 'accepted');
 
 set local role authenticated;
 
@@ -217,7 +230,11 @@ select is((select calendar_color from public.family_members where id = '00000000
   '#abcdef', 'family_members: B''s own color change was saved');
 select is((select member_name from public.family_members where id = '00000000-0000-0000-0000-0000000000c1'), 'Kiddo',
   'family_members: B''s change to the child was saved, C''s was not');
-select is((select count(*) from public.family_members where member_type = 'adult'), 3::bigint,
+select set_eq(
+  $$select id from public.family_members where member_type = 'adult'
+    and family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')$$,
+  array['00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2',
+        '00000000-0000-0000-0000-0000000000b3']::uuid[],
   'family_members: no adult row was added or removed');
 select is((select name from public.families where id = '00000000-0000-0000-0000-0000000000f1'), 'Renamed by A',
   'families: only the owner''s rename was saved');
@@ -290,7 +307,8 @@ select is_empty(
 
 reset role;
 select results_eq(
-  $$select id, status from public.family_invitations order by id$$,
+  $$select id, status from public.family_invitations
+    where family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2') order by id$$,
   $$values ('00000000-0000-0000-0000-0000000000d1'::uuid, 'revoked'),
            ('00000000-0000-0000-0000-0000000000d2'::uuid, 'pending'),
            ('00000000-0000-0000-0000-0000000000d3'::uuid, 'accepted'),
