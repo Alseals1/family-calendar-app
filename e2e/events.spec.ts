@@ -155,6 +155,25 @@ test("a click on the dialog's edge padding keeps it open and keeps what was type
   await expect(dialog.getByLabel(EVENT_COPY.titleLabel)).toHaveValue("Half typed");
 });
 
+test("a drag that starts in the Title and ends on the backdrop keeps the dialog open and the text", async ({ page }) => {
+  await registerAndConfirm(page, "events-drag");
+  await createFamily(page, { familyName: "The Adeyemis", colorName: COLOR_NAMES.teal });
+
+  const dialog = await openNewEvent(page);
+  const title = dialog.getByLabel(EVENT_COPY.titleLabel);
+  await title.fill("Half typed title");
+  const inputBox = await title.boundingBox();
+  const dialogBox = await dialog.boundingBox();
+  if (!inputBox || !dialogBox) throw new Error("no box to drag from or to");
+  // Press inside the input, then let go past the dialog's top edge: that point is the backdrop.
+  await page.mouse.move(inputBox.x + 10, inputBox.y + inputBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(inputBox.x + 10, Math.max(2, dialogBox.y - 8));
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await expect(title).toHaveValue("Half typed title");
+});
+
 test("moving the start date a week ahead moves the end too, so the event saves", async ({ page }) => {
   await registerAndConfirm(page, "events-later");
   await createFamily(page, { familyName: "The Nguyens", colorName: COLOR_NAMES.purple });

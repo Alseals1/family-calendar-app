@@ -66,7 +66,39 @@ describe("ResponsiveDialog", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Inside" }));
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("dialog"));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not close when a press starts in the content and the release lands on the backdrop (a drag-select)", () => {
+    const onClose = vi.fn();
+    render(
+      <ResponsiveDialog open onClose={onClose} title="T">
+        <input aria-label="Title" />
+      </ResponsiveDialog>,
+    );
+    const dialog = screen.getByRole("dialog");
+    // The browser sends the click to the common ancestor of the press and the release: the dialog itself.
+    fireEvent.mouseDown(screen.getByLabelText("Title"));
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("forgets a drag-select press, so the next real click on the backdrop still closes", () => {
+    const onClose = vi.fn();
+    render(
+      <ResponsiveDialog open onClose={onClose} title="T">
+        <input aria-label="Title" />
+      </ResponsiveDialog>,
+    );
+    const dialog = screen.getByRole("dialog");
+    fireEvent.mouseDown(screen.getByLabelText("Title"));
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(dialog);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
