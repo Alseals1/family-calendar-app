@@ -13,7 +13,7 @@ select has_table('public', 'event_assignments', 'event_assignments exists');
 
 -- Columns
 select columns_are('public', 'profiles',
-  array['id', 'full_name', 'avatar_url', 'created_at', 'updated_at'],
+  array['id', 'full_name', 'avatar_url', 'created_at', 'updated_at', 'week_starts_on', 'default_view'],
   'profiles has exactly its columns');
 select columns_are('public', 'families',
   array['id', 'name', 'created_by', 'created_at', 'updated_at'],
@@ -105,9 +105,11 @@ select policies_are('public', 'event_assignments',
 select ok(
   has_column_privilege('authenticated', 'public.profiles', 'full_name', 'update')
   and has_column_privilege('authenticated', 'public.profiles', 'avatar_url', 'update')
+  and has_column_privilege('authenticated', 'public.profiles', 'week_starts_on', 'update')
+  and has_column_privilege('authenticated', 'public.profiles', 'default_view', 'update')
   and not has_column_privilege('authenticated', 'public.profiles', 'id', 'update')
   and not has_column_privilege('authenticated', 'public.profiles', 'created_at', 'update'),
-  'authenticated may update only full_name and avatar_url on profiles');
+  'authenticated may update only full_name, avatar_url, week_starts_on and default_view on profiles');
 select ok(
   has_column_privilege('authenticated', 'public.families', 'name', 'update')
   and not has_column_privilege('authenticated', 'public.families', 'created_by', 'update')

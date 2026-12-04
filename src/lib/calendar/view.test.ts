@@ -34,6 +34,22 @@ describe("resolveView", () => {
     expect(resolveView({ view: "nope", month: null, cookie: "week" })).toBe("week");
   });
 
+  it("uses the profile default after the cookie (D-16)", () => {
+    expect(resolveView({ view: undefined, month: null, cookie: undefined, defaultView: "agenda" })).toBe("agenda");
+    expect(resolveView({ view: undefined, month: null, cookie: "junk", defaultView: "week" })).toBe("week");
+    expect(resolveView({ view: undefined, month: null, cookie: "week", defaultView: "agenda" })).toBe("week");
+  });
+
+  it("puts ?view= first and ?month= before the cookie and the profile default", () => {
+    expect(resolveView({ view: "agenda", month: null, cookie: "week", defaultView: "week" })).toBe("agenda");
+    expect(resolveView({ view: undefined, month: "2026-12", cookie: "agenda", defaultView: "agenda" })).toBe("month");
+  });
+
+  it("ignores an unknown profile default", () => {
+    expect(resolveView({ view: undefined, month: null, cookie: undefined, defaultView: "day" })).toBe("month");
+    expect(resolveView({ view: undefined, month: null, cookie: undefined, defaultView: null })).toBe("month");
+  });
+
   it("falls back to month", () => {
     expect(resolveView({ view: undefined, month: null, cookie: undefined })).toBe("month");
     expect(resolveView({ view: undefined, month: null, cookie: "junk" })).toBe("month");
