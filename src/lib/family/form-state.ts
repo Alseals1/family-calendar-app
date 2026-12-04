@@ -12,3 +12,17 @@ export type FamilyFormState =
     };
 
 export const FAMILY_IDLE_STATE: FamilyFormState = { status: "idle" };
+
+/** Result of the accept-invitation server action. */
+export type AcceptFormState =
+  | { status: "idle" }
+  | { status: "accepted" }
+  | {
+      status: "error";
+      fieldErrors?: Partial<Record<"token" | "displayName" | "color", string>>;
+      formError?: string;
+      displayName?: string;
+      color?: string;
+    };
+
+export const ACCEPT_IDLE_STATE: AcceptFormState = { status: "idle" };

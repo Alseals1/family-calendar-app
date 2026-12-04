@@ -15,10 +15,32 @@ export const RESET_LINK_ERROR_PATH = "/forgot-password?error=link";
 export const RESET_DONE_PATH = "/login?reset=done";
 
 const AUTH_PREFIX = "/auth/";
+export const INVITE_PREFIX = "/invite/";
 
-/** Paths a signed-out visitor may open. Default-deny: everything else needs a session. */
+/** The only return path login, register and email confirmation accept. Matched on the raw string. */
+const SAFE_NEXT = /^\/invite\/[0-9a-f]{64}$/;
+
+/**
+ * Paths a signed-out visitor may open. Default-deny: everything else needs a session.
+ * /invite/<token> is public (and not guest-only) so the invitee can land on it either way.
+ */
 export function isPublicPath(pathname: string): boolean {
-  return isGuestOnlyPath(pathname) || pathname.startsWith(AUTH_PREFIX);
+  return (
+    isGuestOnlyPath(pathname) || pathname.startsWith(AUTH_PREFIX) || pathname.startsWith(INVITE_PREFIX)
+  );
+}
+
+/** The page for an invitation link. */
+export function invitePath(token: string): string {
+  return `${INVITE_PREFIX}${token}`;
+}
+
+/**
+ * A `next` value that is safe to redirect to after auth, or null. Only an invite page is
+ * allowed, by an exact match with no decoding, so it can never point off-site.
+ */
+export function safeNextPath(value: string | null | undefined): string | null {
+  return typeof value === "string" && SAFE_NEXT.test(value) ? value : null;
 }
 
 /**
@@ -41,9 +63,17 @@ export function postAuthPath(input: { hasFamily: boolean }): typeof CALENDAR_PAT
   return input.hasFamily ? CALENDAR_PATH : ONBOARDING_PATH;
 }
 
-/** Where /auth/confirm sends a verified link. A reset link always goes to the reset form. */
-export function confirmSuccessPath(input: { type: string; hasFamily: boolean }): string {
-  return input.type === "recovery" ? RESET_PASSWORD_PATH : postAuthPath({ hasFamily: input.hasFamily });
+/**
+ * Where /auth/confirm sends a verified link. A reset link always goes to the reset form;
+ * any other goes back to the invite it started from (a valid `next`), else the landing page.
+ */
+export function confirmSuccessPath(input: {
+  type: string;
+  hasFamily: boolean;
+  next?: string | null;
+}): string {
+  if (input.type === "recovery") return RESET_PASSWORD_PATH;
+  return safeNextPath(input.next) ?? postAuthPath({ hasFamily: input.hasFamily });
 }
 
 /** Where /auth/confirm sends a link that did not verify, by the raw `type` query value. */

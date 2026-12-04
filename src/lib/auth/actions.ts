@@ -1,16 +1,19 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AUTH_COPY } from "@/lib/copy";
 import { hasFamily } from "./family";
 import type { AuthFormState } from "./form-state";
+import { INVITE_NEXT_COOKIE, inviteNextCookieOptions } from "./invite-return";
 import {
   isNeutralResetRequestError,
   LOGIN_PATH,
   loginErrorMessage,
   postAuthPath,
   RESET_DONE_PATH,
+  safeNextPath,
   updatePasswordError,
 } from "./redirects";
 import {
@@ -45,6 +48,9 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   if (error) {
     return { status: "error", formError: AUTH_COPY.registerFailed, fullName, email };
   }
+  // Registering from an invite: /auth/confirm brings the user back to it (invite-return.ts).
+  const next = safeNextPath(text(formData, "next"));
+  if (next) (await cookies()).set(INVITE_NEXT_COOKIE, next, inviteNextCookieOptions());
   return { status: "sent", email: parsed.data.email };
 }
 
@@ -58,13 +64,16 @@ export async function logIn(_prev: AuthFormState, formData: FormData): Promise<A
   if (error || !data.user) {
     return { status: "error", formError: loginErrorMessage(error?.code), email: parsed.data.email };
   }
-  redirect(postAuthPath({ hasFamily: await hasFamily(supabase, data.user.id) }));
+  const next = safeNextPath(text(formData, "next"));
+  redirect(next ?? postAuthPath({ hasFamily: await hasFamily(supabase, data.user.id) }));
 }
 
-export async function logOut(): Promise<void> {
+/** Signs out. From an invite page, a hidden `next` sends the user to log in and come back. */
+export async function logOut(formData?: FormData): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect(LOGIN_PATH);
+  const next = formData ? safeNextPath(text(formData, "next")) : null;
+  redirect(next ? `${LOGIN_PATH}?next=${encodeURIComponent(next)}` : LOGIN_PATH);
 }
 
 export async function requestPasswordReset(

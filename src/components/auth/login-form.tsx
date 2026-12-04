@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "./text-field";
 import { useValidatedAction } from "./use-validated-action";
 
-export function LoginForm() {
+/** `next` is an already validated invite path to return to after auth (safeNextPath). */
+export function LoginForm({ next }: { next?: string | null } = {}) {
   const { state, formAction, pending, onSubmit, errors } = useValidatedAction(logIn, loginSchema);
   const prefill = state.status === "error" ? state : undefined;
 
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <TextField
         name="email"
         label={AUTH_COPY.emailLabel}

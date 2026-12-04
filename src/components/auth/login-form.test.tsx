@@ -38,4 +38,15 @@ describe("LoginForm", () => {
     submit();
     await waitFor(() => expect(logIn).toHaveBeenCalledTimes(1));
   });
+
+  it("carries a return path in a hidden field when given one", () => {
+    const next = "/invite/" + "0123456789abcdef".repeat(4);
+    const { container } = render(<LoginForm next={next} />);
+    expect(container.querySelector('input[type="hidden"][name="next"]')).toHaveValue(next);
+  });
+
+  it("renders no return path by default", () => {
+    const { container } = render(<LoginForm />);
+    expect(container.querySelector('input[name="next"]')).toBeNull();
+  });
 });

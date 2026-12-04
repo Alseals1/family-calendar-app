@@ -5,11 +5,15 @@ import {
   FORGOT_PASSWORD_PATH,
   loginNoticeMessage,
   REGISTER_PATH,
+  safeNextPath,
 } from "@/lib/auth/redirects";
 import { AUTH_COPY } from "@/lib/copy";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { error, reset } = await searchParams;
+  const { error, reset, next: rawNext } = await searchParams;
+  // Only an invite page is a valid return path; anything else is dropped here and again in logIn.
+  const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);
+  const registerHref = next ? `${REGISTER_PATH}?next=${encodeURIComponent(next)}` : REGISTER_PATH;
   const confirmError = confirmErrorMessage(typeof error === "string" ? error : undefined);
   const notice = loginNoticeMessage(typeof reset === "string" ? reset : undefined);
 
@@ -26,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {notice}
         </p>
       ) : null}
-      <LoginForm />
+      <LoginForm next={next} />
       <p className="text-center text-sm">
         <Link href={FORGOT_PASSWORD_PATH} className="font-medium text-foreground underline">
           {AUTH_COPY.forgotPasswordLink}
@@ -34,7 +38,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       </p>
       <p className="text-center text-sm text-muted-foreground">
         {AUTH_COPY.noAccount}{" "}
-        <Link href={REGISTER_PATH} className="font-medium text-foreground underline">
+        <Link href={registerHref} className="font-medium text-foreground underline">
           {AUTH_COPY.registerTitle}
         </Link>
       </p>
