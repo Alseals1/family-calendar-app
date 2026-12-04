@@ -1,41 +1,12 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
-import { COLOR_NAMES, FAMILY_COPY, INVITE_COPY } from "../src/lib/copy";
-import { createFamily } from "./helpers/family";
-import { confirmPathFor } from "./helpers/mailpit";
-import { fillRegister, registerAndConfirm, TEST_NAME, uniqueEmail } from "./helpers/users";
+import { expect, test, type Page } from "@playwright/test";
+import { FAMILY_COPY, INVITE_COPY } from "../src/lib/copy";
+import { inviteFromNewFamily, newPeerContext, registerFromLink } from "./helpers/family";
+import { TEST_NAME, uniqueEmail } from "./helpers/users";
 
 // T08 key flow: adult A invites a spouse by link (no email is sent, D-02); B registers with
 // the invited email, accepts, and both share one family. Two browser contexts, one per adult.
 
 const SPOUSE_NAME = "Sam Spouse";
-
-/** A second, separate browser context with the same base URL and viewport as the project. */
-async function newPeerContext(browser: Browser, testInfo: TestInfo): Promise<BrowserContext> {
-  const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = testInfo.project.use;
-  return browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });
-}
-
-/** A signs up, creates a family, opens /family and creates an invite link for `email`. */
-async function inviteFromNewFamily(page: Page, email: string): Promise<string> {
-  await registerAndConfirm(page, "inviter");
-  await createFamily(page, { familyName: "The Invite Family", colorName: COLOR_NAMES.green });
-  await page.goto("/family");
-  await page.getByLabel(INVITE_COPY.emailLabel).fill(email);
-  await page.getByRole("button", { name: INVITE_COPY.inviteSubmit }).click();
-  await expect(page.getByText(INVITE_COPY.sentToast)).toBeVisible();
-  const link = await page.getByLabel(INVITE_COPY.linkLabel).inputValue();
-  expect(link).toMatch(/\/invite\/[0-9a-f]{64}$/);
-  return link;
-}
-
-/** B opens the link signed out, registers with `email`, confirms it, and is back on the invite. */
-async function registerFromLink(spouse: Page, link: string, email: string) {
-  await spouse.goto(link);
-  await spouse.getByRole("link", { name: INVITE_COPY.createAccount }).click();
-  await fillRegister(spouse, email, { navigate: false });
-  await spouse.goto(await confirmPathFor(email));
-  await expect(spouse).toHaveURL(new URL(link).pathname);
-}
 
 function pendingRow(page: Page, email: string) {
   return page.getByRole("listitem", { name: email });
