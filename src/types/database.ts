@@ -280,6 +280,8 @@ export type Database = {
         Returns: string
       }
       create_invitation: { Args: { email: string }; Returns: string }
+      leave_family: { Args: never; Returns: undefined }
+      remove_member: { Args: { member_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
