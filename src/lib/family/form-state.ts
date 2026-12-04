@@ -36,3 +36,12 @@ export type InviteFormState =
 export const INVITE_IDLE_STATE: InviteFormState = { status: "idle" };
 
 export type RevokeResult = { ok: boolean };
+
+/** Result of the add and edit child actions. Plain data, so the client form can read it. */
+export type ChildResult =
+  | { ok: true }
+  | {
+      ok: false;
+      fieldErrors?: Partial<Record<"name" | "color" | "avatarPath", string>>;
+      formError?: string;
+    };

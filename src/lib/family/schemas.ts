@@ -2,17 +2,18 @@ import { z } from "zod";
 import { MEMBER_COLOR_HEXES } from "@/lib/colors/palette";
 import { emailSchema } from "@/lib/auth/schemas";
 import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
+import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from "./limits";
 
 // Limits match the database: families_name_length and family_members_member_name_length.
 const NAME_MAX = 80;
 
-const displayNameSchema = z
+export const displayNameSchema = z
   .string({ error: FAMILY_COPY.displayNameRequired })
   .trim()
   .min(1, FAMILY_COPY.displayNameRequired)
   .max(NAME_MAX, FAMILY_COPY.displayNameTooLong);
 
-const colorSchema = z.enum(MEMBER_COLOR_HEXES, { error: FAMILY_COPY.colorRequired });
+export const colorSchema = z.enum(MEMBER_COLOR_HEXES, { error: FAMILY_COPY.colorRequired });
 
 export const createFamilySchema = z.object({
   familyName: z
@@ -40,6 +41,39 @@ export const inviteSchema = z.object({ email: emailSchema });
 
 export const revokeInvitationSchema = z.object({ id: z.uuid() });
 
+/** A child's name: the same limits as an adult's display name, with child wording. */
+const childNameSchema = z
+  .string({ error: FAMILY_COPY.childNameRequired })
+  .trim()
+  .min(1, FAMILY_COPY.childNameRequired)
+  .max(NAME_MAX, FAMILY_COPY.childNameTooLong);
+
+/**
+ * A child profile. `avatarPath` is where the browser put the photo in the avatars bucket;
+ * the server action also checks it belongs to the caller's family folder.
+ */
+export const childSchema = z.object({
+  name: childNameSchema,
+  color: colorSchema,
+  avatarPath: z.string().max(200).optional(),
+});
+
+export const updateChildSchema = childSchema.extend({ id: z.uuid() });
+
+/** What the browser knows about a chosen photo, before it uploads anything. */
+export const childPhotoSchema = z.object({
+  size: z.number().max(AVATAR_MAX_BYTES, FAMILY_COPY.photoTooBig),
+  type: z.enum(AVATAR_MIME_TYPES, { error: FAMILY_COPY.photoWrongType }),
+});
+
+/** Deleting a child, or removing an adult, by member id. */
+export const memberIdSchema = z.object({ id: z.uuid() });
+
+/** An adult changing their own calendar color. */
+export const ownColorSchema = z.object({ color: colorSchema });
+
 export type CreateFamilyInput = z.infer<typeof createFamilySchema>;
 export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;
 export type InviteInput = z.infer<typeof inviteSchema>;
+export type ChildInput = z.infer<typeof childSchema>;
+export type UpdateChildInput = z.infer<typeof updateChildSchema>;

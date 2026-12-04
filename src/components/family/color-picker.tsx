@@ -1,25 +1,27 @@
 import { Check } from "lucide-react";
+import { useId } from "react";
 import { MEMBER_COLORS } from "@/lib/colors/palette";
 import { COLOR_NAMES, FAMILY_COPY } from "@/lib/copy";
 import { FieldError } from "@/components/auth/field-error";
 
-type ColorPickerProps = { defaultValue: string; error?: string };
+type ColorPickerProps = { defaultValue: string; error?: string; label?: string };
 
 /**
  * The palette as a radio group. Each swatch is a native radio labelled by its color name,
  * so it works with a keyboard and a screen reader. The swatch fill is the only place a hex
  * reaches the DOM, and the selected swatch shows a check mark, never text on the color.
  */
-export function ColorPicker({ defaultValue, error }: ColorPickerProps) {
-  const errorId = "color-error";
+export function ColorPicker({ defaultValue, error, label = FAMILY_COPY.colorLabel }: ColorPickerProps) {
+  // Unique per picker: several can be on one page (add and edit forms).
+  const errorId = `${useId()}-color-error`;
   return (
     <fieldset
       role="radiogroup"
-      aria-label={FAMILY_COPY.colorLabel}
+      aria-label={label}
       aria-describedby={error ? errorId : undefined}
       className="flex flex-col gap-1.5"
     >
-      <legend className="mb-1.5 text-sm font-medium">{FAMILY_COPY.colorLabel}</legend>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {MEMBER_COLORS.map(({ id, hex }) => (
           <label
