@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEvent } from "./fixtures";
-import { formatEventTime, formatEventWhen } from "./format";
+import { formatDayTime, formatEventTime, formatEventWhen } from "./format";
 
 const allDay = (start: string, end: string) =>
   makeEvent({ id: "a", is_all_day: true, start_time: start, end_time: end });
@@ -53,5 +53,27 @@ describe("formatEventTime", () => {
     expect(formatEventTime(allDay("2026-12-03T00:00:00.000Z", "2026-12-04T00:00:00.000Z"), "Pacific/Auckland")).toBe(
       "Thu, Dec 3 · All day",
     );
+  });
+});
+
+describe("formatDayTime", () => {
+  it.each(["America/Los_Angeles", "Pacific/Auckland"])("says All day for an all-day event in %s", (zone) => {
+    const event = allDay("2026-12-03T00:00:00.000Z", "2026-12-04T00:00:00.000Z");
+    expect(formatDayTime(event, zone)).toBe("All day");
+    const multi = allDay("2026-12-03T00:00:00.000Z", "2026-12-06T00:00:00.000Z");
+    expect(formatDayTime(multi, zone)).toBe("All day");
+  });
+
+  it("shows the start and end times of a timed event within one day", () => {
+    const event = makeEvent({ id: "t", start_time: "2026-12-03T14:00:00.000Z", end_time: "2026-12-03T15:30:00.000Z" });
+    expect(formatDayTime(event, "America/Chicago")).toBe("8:00 AM – 9:30 AM");
+    expect(formatDayTime(event, "Asia/Kolkata")).toBe("7:30 PM – 9:00 PM");
+    // In Tokyo the same event crosses local midnight, so it shows both days.
+    expect(formatDayTime(event, "Asia/Tokyo")).toBe("Thu, Dec 3, 11:00 PM – Fri, Dec 4, 12:30 AM");
+  });
+
+  it("uses the start and end with their days for a multi-day timed event", () => {
+    const event = makeEvent({ id: "t", start_time: "2026-12-03T14:00:00.000Z", end_time: "2026-12-04T15:00:00.000Z" });
+    expect(formatDayTime(event, "America/Chicago")).toBe("Thu, Dec 3, 8:00 AM – Fri, Dec 4, 9:00 AM");
   });
 });
