@@ -82,6 +82,61 @@ export const FAMILY_COPY = {
   ownerLabel: "Owner",
 } as const;
 
+/** Invitations (T08). Error keys match the messages the invitation RPCs raise. */
+export const INVITE_COPY = {
+  // The /invite/<token> page
+  landingHeading: "You're invited",
+  landingBody:
+    "Someone invited you to share their family calendar. Create an account or log in with the email address the invitation was sent to.",
+  createAccount: "Create an account",
+  logIn: "Log in",
+  invalidLink: "This invitation link isn't valid.",
+  alreadyInFamilyHeading: "You already belong to a family",
+  alreadyInFamilyBody: "An account can belong to only one family.",
+  goToCalendar: "Go to your calendar",
+  acceptHeading: "Join the family",
+  acceptIntro: "Choose how you appear on the family calendar.",
+  signedInAs: "Signed in as",
+  useDifferentAccount: "Use a different account",
+  acceptSubmit: "Accept invitation",
+  acceptPending: "Joining…",
+  acceptedToast: "Invitation accepted",
+  // The Family screen
+  inviteHeading: "Invite your spouse",
+  inviteIntro: "Create a link for the other adult in your family. It works once and expires in 7 days.",
+  emailLabel: "Their email",
+  inviteSubmit: "Create invite link",
+  invitePending: "Creating link…",
+  sentToast: "Invitation sent",
+  linkLabel: "Invite link",
+  linkNote: "We don't send emails. Copy this link and send it yourself.",
+  copyLink: "Copy link",
+  linkCopied: "Link copied",
+  familyFull: "Your family has two adults, the most allowed.",
+  pendingHeading: "Pending invitations",
+  revoke: "Revoke",
+  confirmRevoke: "Confirm revoke",
+  cancel: "Cancel",
+  revokedToast: "Invitation revoked",
+  revokeFailed: "We could not revoke the invitation. Try again.",
+  genericError: "Something went wrong with the invitation. Try again.",
+  errors: {
+    invitation_not_found: "This invitation link isn't valid. Ask for a new one.",
+    invitation_wrong_email:
+      "This invitation was sent to a different email address. Log in with that address to accept it.",
+    invitation_used: "This invitation has already been used.",
+    invitation_revoked: "This invitation was cancelled. Ask for a new one.",
+    invitation_expired: "This invitation has expired. Ask for a new one.",
+    already_in_family: "You already belong to a family.",
+    family_full: "This family already has two adults.",
+    already_member: "That person is already in your family.",
+    invalid_email: "Enter a valid email address.",
+    not_family_adult: "Only an adult in a family can invite.",
+  },
+} as const;
+
+export type InvitationErrorKey = keyof typeof INVITE_COPY.errors;
+
 export const COLOR_NAMES: Record<MemberColorId, string> = {
   blue: "Blue",
   green: "Green",
