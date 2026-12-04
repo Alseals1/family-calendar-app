@@ -29,7 +29,7 @@ export function LeaveFamily({ viewerIsOwner, adultCount, otherAdultName = "" }: 
   function confirm() {
     setError(undefined);
     startTransition(async () => {
-      const result = await leaveFamily();
+      const result = await leaveFamily(leaving);
       setError(result.error);
     });
   }

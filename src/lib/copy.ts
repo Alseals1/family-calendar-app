@@ -136,10 +136,12 @@ export const MEMBER_ERRORS = {
   member_not_found: "That person is no longer in your family.",
   member_not_adult: "Children are deleted from the Children list.",
   cannot_remove_self: "To leave the family, use Leave family.",
+  leave_case_changed: "Your family changed while this page was open. Look at the updated page, then try again.",
   generic: "Something went wrong. Try again.",
 } as const;
 
-export type MemberErrorKey = Exclude<keyof typeof MEMBER_ERRORS, "generic">;
+/** The keys the remove/leave RPCs raise. `leave_case_changed` comes from the action, not an RPC. */
+export type MemberErrorKey = Exclude<keyof typeof MEMBER_ERRORS, "generic" | "leave_case_changed">;
 
 /** Invitations (T08). Error keys match the messages the invitation RPCs raise. */
 export const INVITE_COPY = {

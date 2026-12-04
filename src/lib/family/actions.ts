@@ -7,6 +7,7 @@ import { fieldErrors } from "@/lib/auth/schemas";
 import { FAMILY_COPY, INVITE_COPY, MEMBER_ERRORS } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
 import { isFamilyAvatarPath } from "./avatar-path";
+import { leaveCase, type LeaveCase } from "./leave-case";
 import type {
   AcceptFormState,
   ChildResult,
@@ -24,6 +25,7 @@ import {
   childSchema,
   createFamilySchema,
   inviteSchema,
+  leaveCaseSchema,
   memberIdSchema,
   ownColorSchema,
   revokeInvitationSchema,
@@ -300,18 +302,45 @@ export async function removeAdult(id: string): Promise<MemberActionResult> {
 }
 
 /**
- * The caller leaves their family (leave_family RPC, D-05, D-15) and goes to onboarding. If
- * they are the only adult the family is deleted, so its photos are removed first (best
- * effort: the bucket holds only this family's folder). Returns only on failure.
+ * The caller leaves their family (leave_family RPC, D-05, D-15) and goes to onboarding. The
+ * confirm the person saw named one of three cases; the case is recomputed here from fresh rows
+ * and the action refuses when it changed (another adult left or joined since the page
+ * rendered), so nothing irreversible happens without the matching warning. If they are the
+ * only adult the family is deleted, so its photos are removed first (best effort: the bucket
+ * holds only this family's folder), and only after the check passes. Returns only on failure.
  */
-export async function leaveFamily(): Promise<Extract<MemberActionResult, { ok: false }>> {
+export async function leaveFamily(expected: LeaveCase): Promise<Extract<MemberActionResult, { ok: false }>> {
+  const parsedCase = leaveCaseSchema.safeParse(expected);
+  if (!parsedCase.success) return { ok: false, error: MEMBER_ERRORS.generic };
+
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: MEMBER_ERRORS.generic };
 
   const { data: adults } = await supabase
     .from("family_members")
-    .select("family_id")
+    .select("family_id, user_id")
     .eq("member_type", "adult");
-  if (adults?.length === 1) await removeFamilyPhotos(supabase, adults[0].family_id);
+  if (!adults) return { ok: false, error: MEMBER_ERRORS.generic };
+  const mine = adults.find((adult) => adult.user_id === user.id);
+  if (!mine) return { ok: false, error: MEMBER_ERRORS.not_family_adult };
+
+  const { data: family } = await supabase
+    .from("families")
+    .select("created_by")
+    .eq("id", mine.family_id)
+    .maybeSingle();
+  if (!family) return { ok: false, error: MEMBER_ERRORS.generic };
+
+  const current = leaveCase({ viewerIsOwner: family.created_by === user.id, adultCount: adults.length });
+  if (current !== parsedCase.data) {
+    revalidatePath(FAMILY_PATH);
+    return { ok: false, error: MEMBER_ERRORS.leave_case_changed };
+  }
+
+  if (current === "last") await removeFamilyPhotos(supabase, mine.family_id);
 
   const { error } = await supabase.rpc("leave_family");
   if (error) return { ok: false, error: memberErrorMessage(error) };

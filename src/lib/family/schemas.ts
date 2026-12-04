@@ -69,6 +69,9 @@ export const childPhotoSchema = z.object({
 /** Deleting a child, or removing an adult, by member id. */
 export const memberIdSchema = z.object({ id: z.uuid() });
 
+/** The leave case the person confirmed (D-15); the server checks it against fresh rows. */
+export const leaveCaseSchema = z.enum(["member", "handover", "last"]);
+
 /** An adult changing their own calendar color. */
 export const ownColorSchema = z.object({ color: colorSchema });
 
