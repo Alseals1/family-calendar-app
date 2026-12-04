@@ -61,6 +61,7 @@ export async function addChildOnFamilyScreen(page: Page, name: string, colorName
   await page.getByLabel(FAMILY_COPY.childNameLabel).fill(name);
   await page.getByRole("radio", { name: colorName }).check({ force: true });
   await page.getByRole("button", { name: FAMILY_COPY.addChildSubmit }).click();
-  await expect(page.getByText(FAMILY_COPY.childAddedToast)).toBeVisible();
+  // .last(): the toast of the previous child may still be on screen when a test adds several.
+  await expect(page.getByText(FAMILY_COPY.childAddedToast).last()).toBeVisible();
   await expect(page.getByRole("listitem", { name, exact: true })).toBeVisible();
 }

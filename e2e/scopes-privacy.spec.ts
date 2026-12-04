@@ -31,6 +31,9 @@ test("B sees only what the scopes allow, and an event made private disappears fo
     // A adds Mia, then creates the events.
     await page.goto("/family");
     await addChildOnFamilyScreen(page, "Mia", COLOR_NAMES.green);
+    // Two more children make five chips, wider than the phone column.
+    await addChildOnFamilyScreen(page, "Leo", COLOR_NAMES.orange);
+    await addChildOnFamilyScreen(page, "Zoe", COLOR_NAMES.purple);
     await page.goto("/calendar?view=agenda");
     await expect(scopeButton(page, CALENDAR_COPY.scopes.all)).toHaveAttribute("aria-pressed", "true");
 
@@ -76,6 +79,8 @@ test("B sees only what the scopes allow, and an event made private disappears fo
     await expect(event(spouse, TITLES.mia)).toBeVisible();
     await expect(event(spouse, TITLES.unassigned)).toHaveCount(0);
     await expect(event(spouse, TITLES.shared)).toHaveCount(0);
+    // The chip row scrolls on its own: the page never scrolls sideways.
+    expect(await spouse.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     await spouse.getByRole("navigation", { name: CALENDAR_COPY.viewSwitcherLabel }).getByRole("link", { name: CALENDAR_COPY.views.month }).click();
     await expect(spouse).toHaveURL(/view=month/);

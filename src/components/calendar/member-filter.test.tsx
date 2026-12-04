@@ -20,6 +20,17 @@ describe("MemberFilter", () => {
     expect(screen.getByRole("checkbox", { name: "Mia" })).toBeInTheDocument();
   });
 
+  it("lets the chip row shrink and scroll, and leaves room for the focus ring", () => {
+    render(<MemberFilter members={members} value={[]} onChange={() => {}} />);
+    const fieldset = screen.getByRole("group", { name: CALENDAR_COPY.memberFilterLabel });
+    // A fieldset defaults to min-inline-size: min-content, which stops the row scrolling on a phone.
+    expect(fieldset).toHaveClass("min-w-0");
+    const row = screen.getByRole("checkbox", { name: "Mia" }).closest("label")?.parentElement as HTMLElement;
+    expect(row).toHaveClass("overflow-x-auto");
+    // overflow-x-auto clips on y as well, so the row needs padding for the chip focus ring.
+    expect(row.className).toMatch(/(^|\s)p-1(\s|$)/);
+  });
+
   it("checks the members in value", () => {
     render(<MemberFilter members={members} value={["m-mia"]} onChange={() => {}} />);
     expect(screen.getByRole("checkbox", { name: "Mia" })).toBeChecked();
