@@ -1,14 +1,17 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { InviteForm } from "@/components/family/invite-form";
 import { MemberList } from "@/components/family/member-list";
+import { PendingInvitations } from "@/components/family/pending-invitations";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
-import { FAMILY_COPY } from "@/lib/copy";
-import { getMyFamily } from "@/lib/family/queries";
+import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
+import { MAX_ADULTS } from "@/lib/family/limits";
+import { getMyFamily, getPendingInvitations } from "@/lib/family/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Minimal and read-only: T09 adds children, invites and removal.
+// Adults and invitations (T08). T09 adds children and removal.
 export default async function FamilyPage() {
   const supabase = await createClient();
   const {
@@ -18,6 +21,8 @@ export default async function FamilyPage() {
 
   const family = await getMyFamily(supabase);
   if (!family) redirect(ONBOARDING_PATH);
+  const invitations = await getPendingInvitations(supabase, family.id);
+  const hasRoom = family.members.length < MAX_ADULTS;
 
   return (
     <div className="flex flex-col gap-6">
@@ -28,6 +33,20 @@ export default async function FamilyPage() {
         </h2>
         <MemberList members={family.members} />
       </section>
+      <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
+        <h2 id="invite-heading" className="text-sm font-medium text-muted-foreground">
+          {INVITE_COPY.inviteHeading}
+        </h2>
+        {hasRoom ? (
+          <>
+            <p className="text-sm text-muted-foreground">{INVITE_COPY.inviteIntro}</p>
+            <InviteForm />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">{INVITE_COPY.familyFull}</p>
+        )}
+      </section>
+      {invitations.length > 0 ? <PendingInvitations invitations={invitations} /> : null}
     </div>
   );
 }
