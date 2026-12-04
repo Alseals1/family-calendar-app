@@ -74,7 +74,9 @@ test("rename the family and yourself, change the password, log out and log in ag
   await page.getByRole("button", { name: SETTINGS_COPY.changePasswordSubmit }).click();
   await expect(page.getByText(AUTH_COPY.currentPasswordWrong)).toBeVisible();
 
+  // A failed submit clears the password fields, like the login form does.
   await page.getByLabel(AUTH_COPY.currentPasswordLabel).fill(TEST_PASSWORD);
+  await page.getByLabel(AUTH_COPY.newPasswordLabel, { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: SETTINGS_COPY.changePasswordSubmit }).click();
   await expect(page.getByText(SETTINGS_COPY.passwordChangedToast)).toBeVisible();
   // This session stays signed in.
