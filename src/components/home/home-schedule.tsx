@@ -1,0 +1,77 @@
+import { CalendarDays } from "lucide-react";
+import { useId } from "react";
+import { DaySection } from "@/components/calendar/day-section";
+import { EventList } from "@/components/calendar/event-list";
+import { EmptyState } from "@/components/layout/empty-state";
+import { Button } from "@/components/ui/button";
+import { homeSchedule } from "@/lib/calendar/home";
+import { dayLabel } from "@/lib/calendar/labels";
+import { EVENT_COPY, HOME_COPY } from "@/lib/copy";
+import type { DateKey } from "@/lib/dates/all-day";
+import type { FilterMember } from "@/lib/events/scope-filter";
+import type { CalendarEvent } from "@/lib/events/schema";
+
+type HomeScheduleProps = {
+  /** The viewer's current local day. */
+  today: DateKey;
+  timeZone: string;
+  events: CalendarEvent[];
+  members: FilterMember[];
+  onOpenEvent: (eventId: string) => void;
+  onAdd: () => void;
+};
+
+/** Today's events and the next 7 days (UI-2), or one empty state when there is nothing in either. */
+export function HomeSchedule({ today, timeZone, events, members, onOpenEvent, onAdd }: HomeScheduleProps) {
+  const todayId = useId();
+  const upcomingId = useId();
+  const schedule = homeSchedule(events, today, timeZone);
+
+  if (schedule.today.length === 0 && schedule.upcoming.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarDays}
+        title={HOME_COPY.emptyTitle}
+        body={HOME_COPY.emptyBody}
+        action={<Button onClick={onAdd}>{EVENT_COPY.newEventButton}</Button>}
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <section aria-labelledby={todayId} className="flex flex-col gap-2">
+        <h2 id={todayId} className="text-lg font-semibold">
+          {HOME_COPY.todayHeading}
+        </h2>
+        <p className="text-sm text-muted-foreground">{dayLabel(today)}</p>
+        {schedule.today.length > 0 ? (
+          <div className="overflow-hidden rounded-lg border border-border">
+            <EventList events={schedule.today} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
+          </div>
+        ) : (
+          <p className="py-3 text-muted-foreground">{HOME_COPY.noEventsToday}</p>
+        )}
+      </section>
+      <section aria-labelledby={upcomingId} className="flex flex-col gap-3">
+        <h2 id={upcomingId} className="text-lg font-semibold">
+          {HOME_COPY.upcomingHeading}
+        </h2>
+        {schedule.upcoming.length > 0 ? (
+          schedule.upcoming.map((day) => (
+            <DaySection
+              key={day.date}
+              date={day.date}
+              events={day.events}
+              members={members}
+              timeZone={timeZone}
+              onOpenEvent={onOpenEvent}
+            />
+          ))
+        ) : (
+          <p className="py-3 text-muted-foreground">{HOME_COPY.noEventsUpcoming}</p>
+        )}
+      </section>
+    </div>
+  );
+}

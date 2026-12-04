@@ -1,7 +1,7 @@
 import type { MonthKey } from "@/lib/calendar/month-grid";
 import { addDays, weekStart } from "@/lib/calendar/week";
 import type { DateKey } from "@/lib/dates/all-day";
-import { AGENDA_DAYS, type DateRange, type WeekStartsOn } from "@/lib/dates/ranges";
+import { AGENDA_DAYS, HOME_UPCOMING_DAYS, type DateRange, type WeekStartsOn } from "@/lib/dates/ranges";
 
 /**
  * Days added on each side of the month. A month grid reaches at most 6 days into the months around
@@ -52,14 +52,24 @@ export function weekLoadRange(date: DateKey | null, weekStartsOn: WeekStartsOn, 
 }
 
 /**
- * The UTC range of events the agenda loads: `AGENDA_DAYS` days from `date` plus a day on each side.
- * With no date, from the day before to the day after UTC today, the same way.
+ * The UTC range for `days` days from `date`, plus a day on each side. With no date, from the day
+ * before to the day after UTC today, so every viewer's local today is covered.
  */
-export function agendaLoadRange(date: DateKey | null, now: Date = new Date()): DateRange {
+function forwardLoadRange(date: DateKey | null, days: number, now: Date): DateRange {
   const utcToday = utcDateKey(now);
   const [first, last] = date ? [date, date] : [addDays(utcToday, -1), addDays(utcToday, 1)];
   return {
     start: dayStart(addDays(first, -VIEW_PAD_DAYS)),
-    end: dayStart(addDays(last, AGENDA_DAYS + VIEW_PAD_DAYS)),
+    end: dayStart(addDays(last, days + VIEW_PAD_DAYS)),
   };
+}
+
+/** The UTC range of events the agenda loads: `AGENDA_DAYS` days from `date`, padded. */
+export function agendaLoadRange(date: DateKey | null, now: Date = new Date()): DateRange {
+  return forwardLoadRange(date, AGENDA_DAYS, now);
+}
+
+/** The UTC range of events Home loads: every viewer's local today and the days after it, padded. */
+export function homeLoadRange(now: Date = new Date()): DateRange {
+  return forwardLoadRange(null, 1 + HOME_UPCOMING_DAYS, now);
 }

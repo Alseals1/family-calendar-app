@@ -61,9 +61,17 @@ export const NAV_COPY = {
   settings: "Settings",
 } as const;
 
+export const HOME_COPY = {
+  membersHeading: "Family",
+  todayHeading: "Today",
+  upcomingHeading: "Next 7 days",
+  noEventsToday: "Nothing on today.",
+  noEventsUpcoming: "Nothing in the next 7 days.",
+  emptyTitle: "Nothing planned this week",
+  emptyBody: "Events for today and the next 7 days will show here.",
+} as const;
+
 export const SHELL_COPY = {
-  comingSoonTitle: "Coming soon",
-  homeEmptyBody: "Today's schedule and upcoming events will appear here.",
   calendarEmptyBody: "Your family's calendar will appear here.",
 } as const;
 

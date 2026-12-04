@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agendaLoadRange, monthLoadRange, weekLoadRange } from "./window";
+import { agendaLoadRange, homeLoadRange, monthLoadRange, weekLoadRange } from "./window";
 
 describe("monthLoadRange", () => {
   it("pads the month by 8 days on each side", () => {
@@ -69,5 +69,13 @@ describe("agendaLoadRange", () => {
     const { start, end } = agendaLoadRange(null, now);
     expect(start.toISOString()).toBe("2026-12-02T00:00:00.000Z");
     expect(end.toISOString()).toBe("2027-01-05T00:00:00.000Z");
+  });
+});
+
+describe("homeLoadRange", () => {
+  it("covers every local today and the 7 days after it (UTC today -2 to +10 days)", () => {
+    const { start, end } = homeLoadRange(new Date("2026-12-04T01:51:00Z"));
+    expect(start.toISOString()).toBe("2026-12-02T00:00:00.000Z");
+    expect(end.toISOString()).toBe("2026-12-14T00:00:00.000Z");
   });
 });

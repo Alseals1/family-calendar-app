@@ -11,6 +11,9 @@ export type DateRange = { start: Date; end: Date };
 /** How many days the agenda covers, from its first day. */
 export const AGENDA_DAYS = 30;
 
+/** How many days after today the Home screen looks ahead. */
+export const HOME_UPCOMING_DAYS = 7;
+
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }

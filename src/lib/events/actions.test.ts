@@ -63,6 +63,7 @@ describe("createEventAction", () => {
       expect.objectContaining({ title: "Dentist", description: null, location: null }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/calendar");
+    expect(revalidatePath).toHaveBeenCalledWith("/home");
   });
 
   it("does not revalidate when the mutation fails", async () => {
@@ -94,6 +95,7 @@ describe("updateEventAction", () => {
     expect(result).toEqual({ status: "ok", id: ID });
     expect(updateEvent).toHaveBeenCalledWith(fakeClient, ID, expect.objectContaining({ title: "Dentist" }));
     expect(revalidatePath).toHaveBeenCalledWith("/calendar");
+    expect(revalidatePath).toHaveBeenCalledWith("/home");
   });
 });
 
@@ -110,6 +112,7 @@ describe("deleteEventAction", () => {
     expect(await deleteEventAction(ID)).toEqual({ status: "ok", id: ID });
     expect(deleteEvent).toHaveBeenCalledWith(fakeClient, ID);
     expect(revalidatePath).toHaveBeenCalledWith("/calendar");
+    expect(revalidatePath).toHaveBeenCalledWith("/home");
   });
 
   it("does not revalidate when the mutation fails", async () => {
