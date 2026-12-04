@@ -21,6 +21,9 @@ type ResponsiveDialogProps = {
 export function ResponsiveDialog({ open, onClose, title, description, children, footer }: ResponsiveDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Did the current press begin on the element itself (the backdrop)? A drag that starts in the content
+  // and is released over the backdrop still sends its click to the dialog, so the click alone cannot tell.
+  const pressedBackdrop = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -38,10 +41,15 @@ export function ResponsiveDialog({ open, onClose, title, description, children, 
         event.preventDefault();
         onClose();
       }}
+      onMouseDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        // The element has no padding of its own (the content wrapper has it), so a click that lands on
-        // the element itself is a click on the backdrop.
-        if (event.target === event.currentTarget) onClose();
+        // The element has no padding of its own (the content wrapper has it), so a press and a click that
+        // both land on the element itself are a click on the backdrop.
+        const wasBackdropPress = pressedBackdrop.current;
+        pressedBackdrop.current = false;
+        if (wasBackdropPress && event.target === event.currentTarget) onClose();
       }}
       className={cn(
         "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-background p-0 text-foreground backdrop:bg-foreground/50",
