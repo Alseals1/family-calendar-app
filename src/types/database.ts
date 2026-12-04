@@ -271,10 +271,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: {
+        Args: { color: string; display_name: string; token: string }
+        Returns: string
+      }
       create_family: {
         Args: { color: string; display_name: string; family_name: string }
         Returns: string
       }
+      create_invitation: { Args: { email: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
