@@ -230,7 +230,11 @@ select is((select calendar_color from public.family_members where id = '00000000
   '#abcdef', 'family_members: B''s own color change was saved');
 select is((select member_name from public.family_members where id = '00000000-0000-0000-0000-0000000000c1'), 'Kiddo',
   'family_members: B''s change to the child was saved, C''s was not');
-select is((select count(*) from public.family_members where member_type = 'adult'), 3::bigint,
+select set_eq(
+  $$select id from public.family_members where member_type = 'adult'
+    and family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')$$,
+  array['00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2',
+        '00000000-0000-0000-0000-0000000000b3']::uuid[],
   'family_members: no adult row was added or removed');
 select is((select name from public.families where id = '00000000-0000-0000-0000-0000000000f1'), 'Renamed by A',
   'families: only the owner''s rename was saved');
@@ -303,7 +307,8 @@ select is_empty(
 
 reset role;
 select results_eq(
-  $$select id, status from public.family_invitations order by id$$,
+  $$select id, status from public.family_invitations
+    where family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2') order by id$$,
   $$values ('00000000-0000-0000-0000-0000000000d1'::uuid, 'revoked'),
            ('00000000-0000-0000-0000-0000000000d2'::uuid, 'pending'),
            ('00000000-0000-0000-0000-0000000000d3'::uuid, 'accepted'),

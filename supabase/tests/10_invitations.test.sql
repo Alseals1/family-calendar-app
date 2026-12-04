@@ -101,17 +101,19 @@ select matches(current_setting('t.sam1'), '^[0-9a-f]{64}$', 'the token is 64 low
 reset role;
 select results_eq(
   $$select family_id, invited_email::text, invited_by, status, accepted_at is null
-    from public.family_invitations where invited_email = 'sam@example.test'$$,
+    from public.family_invitations where invited_email = 'sam@example.test'
+      and family_id = '00000000-0000-0000-0000-0000000000f1'$$,
   $$values ('00000000-0000-0000-0000-0000000000f1'::uuid, 'sam@example.test'::text,
             '00000000-0000-0000-0000-0000000000a1'::uuid, 'pending'::text, true)$$,
   'the invitation is pending in F1, from alex, for the trimmed lowercase email');
 select ok(
   (select expires_at between now() + interval '7 days' - interval '1 minute'
                          and now() + interval '7 days' + interval '1 minute'
-    from public.family_invitations where invited_email = 'sam@example.test'),
+    from public.family_invitations where invited_email = 'sam@example.test' and family_id = '00000000-0000-0000-0000-0000000000f1'),
   'the invitation expires in 7 days');
 select is(
-  (select invitation_token_hash from public.family_invitations where invited_email = 'sam@example.test'),
+  (select invitation_token_hash from public.family_invitations
+    where invited_email = 'sam@example.test' and family_id = '00000000-0000-0000-0000-0000000000f1'),
   encode(sha256(convert_to(current_setting('t.sam1'), 'UTF8')), 'hex'),
   'the stored hash is the lowercase hex SHA-256 of the token');
 select ok(
@@ -131,7 +133,8 @@ select isnt(current_setting('t.sam2'), current_setting('t.sam1'), 'the second li
 reset role;
 select results_eq(
   $$select status, invitation_token_hash = encode(sha256(convert_to(current_setting('t.sam2'), 'UTF8')), 'hex')
-    from public.family_invitations where invited_email = 'sam@example.test' order by created_at, status$$,
+    from public.family_invitations where invited_email = 'sam@example.test' and family_id = '00000000-0000-0000-0000-0000000000f1'
+    order by created_at, status$$,
   $$values ('pending'::text, true), ('revoked'::text, false)$$,
   'the old invitation is revoked and only the new one is pending');
 
@@ -172,7 +175,8 @@ select throws_ok($$select public.create_invitation('riley@example.test')$$, '425
 reset role;
 
 select is(
-  (select count(*)::int from public.family_invitations where status = 'pending'),
+  (select count(*)::int from public.family_invitations
+    where status = 'pending' and family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')),
   3, 'the refused calls created no invitation (sam, the expired riley row and jordan''s F2 row)');
 
 -- ---------------------------------------------------------------------------

@@ -228,7 +228,7 @@ select is(
   (select count(*) from public.event_assignments
    where id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2')),
   2::bigint, 'the assignments of A''s private and shared events are still there');
-select is((select count(*) from public.events where title = 'Forged'), 0::bigint,
+select is((select count(*) from public.events where title = 'Forged' and family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')), 0::bigint,
   'no event was created with a forged created_by');
 set local role authenticated;
 
