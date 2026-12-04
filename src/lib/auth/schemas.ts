@@ -20,7 +20,7 @@ export const emailSchema = z
   .max(EMAIL_MAX, AUTH_COPY.emailTooLong)
   .pipe(z.email(AUTH_COPY.emailInvalid));
 
-/** The rule for choosing a password: sign-up, password reset and (later) Settings. */
+/** The rule for choosing a password: sign-up, password reset and Settings. */
 export const passwordSchema = z
   .string({ error: AUTH_COPY.passwordTooShort })
   .min(PASSWORD_MIN, AUTH_COPY.passwordTooShort)
@@ -35,6 +35,14 @@ export const registerSchema = z.object({
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const newPasswordSchema = z.object({ password: passwordSchema });
+
+/** Changing a password while signed in: the current one is checked first, the new one follows the shared rule. */
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string({ error: AUTH_COPY.currentPasswordRequired })
+    .min(1, AUTH_COPY.currentPasswordRequired),
+  password: passwordSchema,
+});
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -52,6 +60,7 @@ export const confirmParamsSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
 
 /** First message per field, or an empty object when the parse succeeded. */

@@ -47,6 +47,10 @@ export const AUTH_COPY = {
   noAccount: "New here?",
   onboardingHeading: "Set up your family",
   logoutLabel: "Log out",
+  currentPasswordLabel: "Current password",
+  currentPasswordRequired: "Enter your current password.",
+  currentPasswordWrong: "That is not your current password.",
+  changePasswordFailed: "We could not change your password. Try again.",
 } as const;
 
 export const NAV_COPY = {
@@ -61,7 +65,6 @@ export const SHELL_COPY = {
   comingSoonTitle: "Coming soon",
   homeEmptyBody: "Today's schedule and upcoming events will appear here.",
   calendarEmptyBody: "Your family's calendar will appear here.",
-  settingsEmptyBody: "Account, profile and calendar preferences will appear here.",
 } as const;
 
 export const FAMILY_COPY = {
@@ -111,6 +114,8 @@ export const FAMILY_COPY = {
   saveColor: "Save color",
   colorSavedToast: "Color saved",
   colorSaveFailed: "We could not save your color. Try again.",
+  profileSaveFailed: "We could not save your profile. Try again.",
+  renameFailed: "We could not rename the family. Try again.",
   removeAdult: "Remove",
   confirmRemove: "Confirm remove",
   removeAdultPrompt:
@@ -256,6 +261,35 @@ export const EVENT_COPY = {
   deleted: "Event deleted",
   allDay: "All day",
   noMembers: "No one assigned",
+} as const;
+
+export const SETTINGS_COPY = {
+  accountTitle: "Account",
+  profileTitle: "Profile",
+  preferencesTitle: "Calendar preferences",
+  familyTitle: "Family",
+  emailLabel: "Email",
+  changePasswordTitle: "Change password",
+  changePasswordSubmit: "Change password",
+  changePasswordPending: "Changing…",
+  passwordChangedToast: "Password changed",
+  profileSubmit: "Save profile",
+  profilePending: "Saving…",
+  profileSavedToast: "Profile saved",
+  weekStartsOnLabel: "Week starts on",
+  sunday: "Sunday",
+  monday: "Monday",
+  defaultViewLabel: "Default view",
+  preferencesSubmit: "Save preferences",
+  preferencesPending: "Saving…",
+  preferencesSavedToast: "Preferences saved",
+  preferencesSaveFailed: "We could not save your preferences. Try again.",
+  weekStartsOnInvalid: "Choose Sunday or Monday.",
+  defaultViewInvalid: "Choose Month, Week or Agenda.",
+  familyNameSubmit: "Rename family",
+  familyNamePending: "Saving…",
+  familyRenamedToast: "Family renamed",
+  renameOwnerOnly: "Only the owner can rename the family.",
 } as const;
 
 export const CALENDAR_COPY = {

@@ -15,12 +15,14 @@ export const displayNameSchema = z
 
 export const colorSchema = z.enum(MEMBER_COLOR_HEXES, { error: FAMILY_COPY.colorRequired });
 
+const familyNameSchema = z
+  .string({ error: FAMILY_COPY.familyNameRequired })
+  .trim()
+  .min(1, FAMILY_COPY.familyNameRequired)
+  .max(NAME_MAX, FAMILY_COPY.familyNameTooLong);
+
 export const createFamilySchema = z.object({
-  familyName: z
-    .string({ error: FAMILY_COPY.familyNameRequired })
-    .trim()
-    .min(1, FAMILY_COPY.familyNameRequired)
-    .max(NAME_MAX, FAMILY_COPY.familyNameTooLong),
+  familyName: familyNameSchema,
   displayName: displayNameSchema,
   color: colorSchema,
 });
@@ -72,11 +74,25 @@ export const memberIdSchema = z.object({ id: z.uuid() });
 /** The leave case the person confirmed (D-15); the server checks it against fresh rows. */
 export const leaveCaseSchema = z.enum(["member", "handover", "last"]);
 
+/** The owner renaming the family. The database allows it for the owner only (families_update_owner). */
+export const renameFamilySchema = z.object({ name: familyNameSchema });
+
+/**
+ * An adult editing their own name and photo (Settings). `avatarPath` is where the browser put
+ * the photo in the avatars bucket; the server action also checks it is in the family's folder.
+ */
+export const myProfileSchema = z.object({
+  name: displayNameSchema,
+  avatarPath: z.string().max(200).optional(),
+});
+
 /** An adult changing their own calendar color. */
 export const ownColorSchema = z.object({ color: colorSchema });
 
 export type CreateFamilyInput = z.infer<typeof createFamilySchema>;
 export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;
 export type InviteInput = z.infer<typeof inviteSchema>;
+export type RenameFamilyInput = z.infer<typeof renameFamilySchema>;
+export type MyProfileInput = z.infer<typeof myProfileSchema>;
 export type ChildInput = z.infer<typeof childSchema>;
 export type UpdateChildInput = z.infer<typeof updateChildSchema>;

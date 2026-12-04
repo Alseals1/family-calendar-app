@@ -19,23 +19,34 @@ export function parseView(value: string | string[] | undefined | null): Calendar
   return typeof value === "string" ? (CALENDAR_VIEWS.find((view) => view === value) ?? null) : null;
 }
 
-/** The view to show: `?view=`, else month when `?month=` is given, else the cookie, else month. */
+/**
+ * The view to show (D-16): `?view=`, else month when `?month=` is given, else the remembered
+ * last view (the cookie), else the profile's default view, else month.
+ */
 export function resolveView({
   view,
   month,
   cookie,
+  defaultView,
 }: {
   view: string | string[] | undefined;
   month: MonthKey | null;
   cookie: string | undefined;
+  /** `profiles.default_view`, from Settings. */
+  defaultView?: string | null;
 }): CalendarView {
-  return parseView(view) ?? (month ? "month" : (parseView(cookie) ?? "month"));
+  return parseView(view) ?? (month ? "month" : (parseView(cookie) ?? parseView(defaultView) ?? "month"));
 }
 
 /** The `document.cookie` string that remembers `view` for the calendar pages for a year. */
 export function viewCookie(view: CalendarView, secure: boolean): string {
   const parts = [`${VIEW_COOKIE}=${view}`, `Path=${CALENDAR_PATH}`, `Max-Age=${YEAR_SECONDS}`, "SameSite=Lax"];
   return (secure ? [...parts, "Secure"] : parts).join("; ");
+}
+
+/** The same cookie as options for `cookies().set` on the server (Settings sets it, D-16). */
+export function viewCookieOptions(secure: boolean) {
+  return { path: CALENDAR_PATH, maxAge: YEAR_SECONDS, sameSite: "lax" as const, secure };
 }
 
 const dayHref = (view: "week" | "agenda", date: DateKey) => `${CALENDAR_PATH}?view=${view}&date=${date}`;

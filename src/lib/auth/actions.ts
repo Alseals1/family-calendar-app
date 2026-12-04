@@ -17,6 +17,7 @@ import {
   updatePasswordError,
 } from "./redirects";
 import {
+  changePasswordSchema,
   fieldErrors,
   forgotPasswordSchema,
   loginSchema,
@@ -112,4 +113,44 @@ export async function resetPassword(_prev: AuthFormState, formData: FormData): P
   // password is gone and the new password is used straight away.
   await supabase.auth.signOut();
   redirect(RESET_DONE_PATH);
+}
+
+/**
+ * Changes the password of a signed-in user (Settings). The current password is checked first,
+ * because a session alone (an unlocked phone) must not be enough to take over the account
+ * (`secure_password_change` is off locally). Then the new password is set and the user's other
+ * sessions are signed out; this one stays. A password is never logged or returned.
+ */
+export async function changePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: text(formData, "currentPassword"),
+    password: text(formData, "password"),
+  });
+  if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed) };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { status: "error", formError: AUTH_COPY.changePasswordFailed };
+
+  const check = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: parsed.data.currentPassword,
+  });
+  if (check.error) {
+    // Only a wrong password is the user's to fix; anything else (an outage, a rate limit) is not.
+    return check.error.code === "invalid_credentials"
+      ? { status: "error", fieldErrors: { currentPassword: AUTH_COPY.currentPasswordWrong } }
+      : { status: "error", formError: AUTH_COPY.changePasswordFailed };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    return error.code === "same_password"
+      ? { status: "error", fieldErrors: { password: AUTH_COPY.samePassword } }
+      : { status: "error", formError: AUTH_COPY.changePasswordFailed };
+  }
+  await supabase.auth.signOut({ scope: "others" });
+  return { status: "changed" };
 }
