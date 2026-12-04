@@ -111,7 +111,9 @@ select ok(
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 
-select is((select count(*) from public.profiles), 0::bigint, 'anon cannot read profiles');
+-- T17: anon has no SELECT on profiles at all (column grants go to authenticated only), so
+-- the read is refused outright instead of returning zero rows.
+select throws_ok($$select count(*) from public.profiles$$, '42501', null, 'anon cannot read profiles');
 select is((select count(*) from public.families), 0::bigint, 'anon cannot read families');
 select is((select count(*) from public.family_members), 0::bigint, 'anon cannot read family_members');
 select is((select count(*) from public.family_invitations), 0::bigint,
