@@ -48,3 +48,10 @@ export type ChildResult =
 
 /** Result of the own-color, remove-adult and leave actions. `error` is app copy, never raw. */
 export type MemberActionResult = { ok: true } | { ok: false; error: string };
+
+/** Result of the Settings profile and family-rename actions. Plain data, so the client form can read it. */
+export type SettingsResult<F extends string> =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Partial<Record<F, string>>; formError?: string };
+export type ProfileResult = SettingsResult<"name" | "avatarPath">;
+export type RenameResult = SettingsResult<"name">;

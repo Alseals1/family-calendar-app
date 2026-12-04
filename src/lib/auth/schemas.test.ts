@@ -3,6 +3,7 @@ import { AUTH_COPY } from "@/lib/copy";
 import {
   confirmParamsSchema,
   emailSchema,
+  changePasswordSchema,
   fieldErrors,
   forgotPasswordSchema,
   fullNameSchema,
@@ -156,5 +157,26 @@ describe("newPasswordSchema", () => {
 
   it("rejects a missing password", () => {
     expect(newPasswordSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("changePasswordSchema", () => {
+  it("accepts a current password and a new one of 8 to 72 characters", () => {
+    expect(changePasswordSchema.safeParse({ currentPassword: "x", password: "12345678" }).success).toBe(true);
+    expect(changePasswordSchema.safeParse({ currentPassword: "old", password: "p".repeat(72) }).success).toBe(true);
+  });
+
+  it("requires the current password, with any length", () => {
+    const result = changePasswordSchema.safeParse({ currentPassword: "", password: "12345678" });
+    expect(result.success).toBe(false);
+    expect(fieldErrors(result).currentPassword).toBe(AUTH_COPY.currentPasswordRequired);
+    expect(changePasswordSchema.safeParse({ password: "12345678" }).success).toBe(false);
+  });
+
+  it("applies the shared password rule to the new password", () => {
+    const short = changePasswordSchema.safeParse({ currentPassword: "old", password: "1234567" });
+    expect(fieldErrors(short).password).toBe(AUTH_COPY.passwordTooShort);
+    const long = changePasswordSchema.safeParse({ currentPassword: "old", password: "p".repeat(73) });
+    expect(fieldErrors(long).password).toBe(AUTH_COPY.passwordTooLong);
   });
 });

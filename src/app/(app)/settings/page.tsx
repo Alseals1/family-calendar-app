@@ -1,22 +1,52 @@
-import { Settings } from "lucide-react";
+import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
-import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { NAV_COPY, SHELL_COPY } from "@/lib/copy";
+import { AccountSection } from "@/components/settings/account-section";
+import { FamilySection } from "@/components/settings/family-section";
+import { PreferencesForm } from "@/components/settings/preferences-form";
+import { ProfileSection } from "@/components/settings/profile-section";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { hasFamily } from "@/lib/auth/family";
+import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
+import { NAV_COPY, SETTINGS_COPY } from "@/lib/copy";
+import { getMyFamily } from "@/lib/family/queries";
+import { getMyPreferences } from "@/lib/settings/queries";
+import { createClient } from "@/lib/supabase/server";
 
-// Stub: T17 builds Settings.
-export default function SettingsPage() {
+export const dynamic = "force-dynamic";
+
+// Account, profile, calendar preferences, family and log out (T17, UI-5).
+export default async function SettingsPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect(LOGIN_PATH);
+  if (!(await hasFamily(supabase, user.id))) redirect(ONBOARDING_PATH);
+
+  const family = await getMyFamily(supabase, user.id);
+  if (!family) redirect(ONBOARDING_PATH);
+  const me = family.members.find((member) => member.isMe);
+  if (!me) redirect(ONBOARDING_PATH);
+  const preferences = await getMyPreferences(supabase);
+
   return (
-    <>
+    <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title={NAV_COPY.settings} />
-      <EmptyState
-        icon={Settings}
-        title={SHELL_COPY.comingSoonTitle}
-        body={SHELL_COPY.settingsEmptyBody}
+      <AccountSection email={user.email ?? ""} />
+      <ProfileSection familyId={family.id} name={me.name} color={me.color} avatarUrl={me.avatarUrl} />
+      <SettingsSection id="preferences" title={SETTINGS_COPY.preferencesTitle}>
+        <PreferencesForm weekStartsOn={preferences.weekStartsOn} defaultView={preferences.defaultView} />
+      </SettingsSection>
+      <FamilySection
+        familyName={family.name}
+        viewerIsOwner={family.viewerIsOwner}
+        adultCount={family.members.length}
+        otherAdultName={family.members.find((member) => !member.isMe)?.name}
       />
       <div>
         <LogoutButton />
       </div>
-    </>
+    </div>
   );
 }

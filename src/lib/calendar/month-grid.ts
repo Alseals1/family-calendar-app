@@ -5,7 +5,7 @@ import { utcToLocalDateTime } from "@/lib/dates/zoned";
 /** A month as `yyyy-MM`. */
 export type MonthKey = string;
 
-/** Sunday for now (en-US, like `format.ts`). T17 turns the week start into a preference. */
+/** Sunday (en-US, like `format.ts`): only the fallback now. The week start is a preference in Settings (T17). */
 export const DEFAULT_WEEK_STARTS_ON: WeekStartsOn = 0;
 
 const MONTH_KEY = /^(\d{4})-(\d{2})$/;

@@ -246,23 +246,29 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          default_view: string
           full_name: string
           id: string
           updated_at: string
+          week_starts_on: number
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          default_view?: string
           full_name: string
           id: string
           updated_at?: string
+          week_starts_on?: number
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
+          default_view?: string
           full_name?: string
           id?: string
           updated_at?: string
+          week_starts_on?: number
         }
         Relationships: []
       }
@@ -280,6 +286,13 @@ export type Database = {
         Returns: string
       }
       create_invitation: { Args: { email: string }; Returns: string }
+      get_my_preferences: {
+        Args: never
+        Returns: {
+          default_view: string
+          week_starts_on: number
+        }[]
+      }
       leave_family: { Args: never; Returns: undefined }
       remove_member: { Args: { member_id: string }; Returns: undefined }
     }

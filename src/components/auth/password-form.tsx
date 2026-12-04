@@ -13,8 +13,8 @@ type Props = {
 };
 
 /**
- * One "new password" field with the shared password rule. The server action is a prop:
- * T17 reuses this form in Settings with a change-password action.
+ * One "new password" field with the shared password rule, for the password-reset flow. Settings
+ * has its own form, which also asks for the current password (settings/change-password-form.tsx).
  */
 export function PasswordForm({ action, submitLabel, pendingLabel }: Props) {
   const { state, formAction, pending, onSubmit, errors } = useValidatedAction(

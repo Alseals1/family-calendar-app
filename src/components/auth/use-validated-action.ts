@@ -6,7 +6,7 @@ import { fieldErrors } from "@/lib/auth/schemas";
 import { IDLE_STATE, type AuthFormState } from "@/lib/auth/form-state";
 
 export type Action<S = AuthFormState> = (prev: S, formData: FormData) => Promise<S>;
-type AuthField = "fullName" | "email" | "password";
+type AuthField = "fullName" | "email" | "password" | "currentPassword";
 type FormState<F extends string> = { status: string; fieldErrors?: Partial<Record<F, string>> };
 
 /**

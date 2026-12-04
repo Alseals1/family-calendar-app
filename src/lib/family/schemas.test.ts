@@ -11,7 +11,9 @@ import {
   inviteSchema,
   leaveCaseSchema,
   memberIdSchema,
+  myProfileSchema,
   ownColorSchema,
+  renameFamilySchema,
   revokeInvitationSchema,
   updateChildSchema,
 } from "./schemas";
@@ -174,5 +176,38 @@ describe("leaveCaseSchema", () => {
     }
     expect(leaveCaseSchema.safeParse("delete").success).toBe(false);
     expect(leaveCaseSchema.safeParse(undefined).success).toBe(false);
+  });
+});
+
+describe("renameFamilySchema", () => {
+  it("trims and accepts a name of 1 to 80 characters", () => {
+    expect(renameFamilySchema.parse({ name: "  The Smiths " })).toEqual({ name: "The Smiths" });
+    expect(renameFamilySchema.safeParse({ name: "a".repeat(80) }).success).toBe(true);
+  });
+
+  it("refuses a blank or too long name with the family-name messages", () => {
+    expect(fieldErrors(renameFamilySchema.safeParse({ name: "   " })).name).toBe(FAMILY_COPY.familyNameRequired);
+    expect(fieldErrors(renameFamilySchema.safeParse({ name: "a".repeat(81) })).name).toBe(
+      FAMILY_COPY.familyNameTooLong,
+    );
+    expect(renameFamilySchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("myProfileSchema", () => {
+  it("accepts a name, with or without a photo path", () => {
+    expect(myProfileSchema.parse({ name: " Riley " })).toEqual({ name: "Riley" });
+    expect(myProfileSchema.safeParse({ name: "Riley", avatarPath: "f/p.png" }).success).toBe(true);
+  });
+
+  it("refuses a blank or too long name with the display-name messages", () => {
+    expect(fieldErrors(myProfileSchema.safeParse({ name: "" })).name).toBe(FAMILY_COPY.displayNameRequired);
+    expect(fieldErrors(myProfileSchema.safeParse({ name: "a".repeat(81) })).name).toBe(
+      FAMILY_COPY.displayNameTooLong,
+    );
+  });
+
+  it("refuses an over-long photo path", () => {
+    expect(myProfileSchema.safeParse({ name: "Riley", avatarPath: "a".repeat(201) }).success).toBe(false);
   });
 });

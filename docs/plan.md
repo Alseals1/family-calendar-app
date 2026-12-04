@@ -83,7 +83,7 @@ All primary keys are `uuid default gen_random_uuid()`. All timestamps are `times
 ### Tables
 
 **profiles** — one per auth user, created by a trigger on `auth.users` insert.
-- `id uuid pk references auth.users on delete cascade`, `full_name text not null` (1–100 chars), `avatar_url text`, `created_at`, `updated_at`.
+- `id uuid pk references auth.users on delete cascade`, `full_name text not null` (1–100 chars), `avatar_url text`, `created_at`, `updated_at`, `week_starts_on smallint not null default 0 check in (0,1)` (Sunday or Monday), `default_view text not null default 'month' check in ('month','week','agenda')` (T17, UI-5). The two preference columns are private to their owner: see the grants below.
 
 **families**
 - `id`, `name text not null` (1–80), `created_by uuid not null references profiles` (= owner), `created_at`, `updated_at`.
@@ -125,7 +125,7 @@ They live in the `private` schema: `authenticated` may use it and execute these 
 
 | Table | select | insert | update | delete |
 | --- | --- | --- | --- | --- |
-| profiles | self, or shares a family with me | trigger only | self | — (cascade from auth) |
+| profiles | self, or shares a family with me, for `id, full_name, avatar_url, created_at, updated_at` only (column grant; the preferences are read through `get_my_preferences()`) | trigger only | self | — (cascade from auth) |
 | families | `is_family_adult(id)` | via `create_family` RPC | owner | owner |
 | family_members | `is_family_adult(family_id)` | children: any adult of the family; adults: RPCs only | children: any adult; adult row: that adult | children: any adult; adults: `remove_member` / `leave_family` RPCs |
 | family_invitations | adults of the family | via `create_invitation` RPC | revoke: adults of the family | — |
@@ -133,13 +133,14 @@ They live in the `private` schema: `authenticated` may use it and execute these 
 | event_assignments | `exists (select 1 from events where id = event_id)` (inherits the events policy, so private assignments stay hidden) | caller can update the event | — | caller can update the event |
 | storage `avatars` | family adults | path prefix = own family id | same | same |
 
-Update is column-limited for `authenticated` (anon has none): profiles `full_name`, `avatar_url`; families `name`; family_members `member_name`, `calendar_color`, `avatar_url`; family_invitations `status`. So use `update` with explicit columns on these tables, not supabase-js `upsert`. Avatar paths are `<family_id>/<file>` in the private `avatars` bucket (1 MiB, jpeg/png/webp).
+Update is column-limited for `authenticated` (anon has none): profiles `full_name`, `avatar_url`, `week_starts_on`, `default_view`; families `name`; family_members `member_name`, `calendar_color`, `avatar_url`; family_invitations `status`. So use `update` with explicit columns on these tables, not supabase-js `upsert`. SELECT on `profiles` is column-limited too (T17): `authenticated` may select only `id, full_name, avatar_url, created_at, updated_at`, `anon` nothing, so `select *` on `profiles` fails (42501): name the columns. Avatar paths are `<family_id>/<file>` in the private `avatars` bucket (1 MiB, jpeg/png/webp).
 
 ### RPCs
 - `create_family(name, display_name, color) → family_id`: refuses if the caller already has a family.
 - `create_invitation(email) → raw_token`: caller must be an adult; refuses if the family is full or the email is already a member. A re-invite to an email that already has a pending invite in the family revokes the old one, so the old link stops working and the inviter gets a fresh link (the raw token is never stored, so it cannot be shown again).
 - `accept_invitation(token, display_name, color) → family_id`: checks the hash, that the caller's `auth.users.email` is the `invited_email`, `pending`, not expired, caller has no family, family not full; inserts the adult member with the chosen name and color (as onboarding does); marks the invite `accepted`. Refusals raise stable message keys (`invitation_not_found`, `invitation_wrong_email`, `invitation_used`, `invitation_revoked`, `invitation_expired`, `already_in_family`, `family_full`) that the app maps to its own copy.
 - Revoke is not an RPC: it is the column-limited RLS update of `family_invitations.status` from `pending` to `revoked`, by an adult of the family.
+- `get_my_preferences() → (week_starts_on, default_view)`: the caller's own preferences, found through `auth.uid()`. `security definer` so the other adult, who may read my profile row (name, photo), still cannot read my preferences. `authenticated` only.
 - `remove_member(member_id)`, `leave_family()`: apply D-05, including deleting the leaving adult's private/shared events in that family.
 
 ## 5. Calendar logic (pure, unit-tested)

@@ -10,12 +10,11 @@ import { fieldErrors } from "@/lib/auth/schemas";
 import { DEFAULT_MEMBER_COLOR } from "@/lib/colors/palette";
 import { FAMILY_COPY } from "@/lib/copy";
 import { createChild, updateChild } from "@/lib/family/actions";
-import { buildAvatarPath } from "@/lib/family/avatar-path";
 import type { ChildResult } from "@/lib/family/form-state";
-import { AVATAR_BUCKET, AVATAR_MIME_TYPES } from "@/lib/family/limits";
+import { AVATAR_MIME_TYPES } from "@/lib/family/limits";
 import type { ChildView } from "@/lib/family/queries";
 import { childPhotoSchema, childSchema } from "@/lib/family/schemas";
-import { createClient } from "@/lib/supabase/client";
+import { discardAvatar, uploadAvatarFile } from "@/lib/family/upload-avatar";
 import { ColorPicker } from "./color-picker";
 
 type Field = "name" | "color" | "photo";
@@ -71,16 +70,14 @@ export function ChildForm({ familyId, child, onDone, onCancel }: ChildFormProps)
     setFormError(undefined);
 
     startTransition(async () => {
-      const storage = createClient().storage.from(AVATAR_BUCKET);
       let avatarPath: string | undefined;
       if (file) {
-        const path = buildAvatarPath(familyId, file.type);
-        const { error } = await storage.upload(path, file, { contentType: file.type });
-        if (error) {
-          setErrors({ photo: FAMILY_COPY.photoUploadFailed });
+        const uploaded = await uploadAvatarFile(familyId, file);
+        if ("error" in uploaded) {
+          setErrors({ photo: uploaded.error });
           return;
         }
-        avatarPath = path;
+        avatarPath = uploaded.path;
       }
 
       const input = {
@@ -90,7 +87,7 @@ export function ChildForm({ familyId, child, onDone, onCancel }: ChildFormProps)
       };
       const result = child ? await updateChild({ ...input, id: child.id }) : await createChild(input);
       if (!result.ok) {
-        if (avatarPath) await storage.remove([avatarPath]);
+        if (avatarPath) await discardAvatar(avatarPath);
         setErrors(serverErrors(result));
         setFormError(result.formError);
         return;
