@@ -137,8 +137,9 @@ Update is column-limited for `authenticated` (anon has none): profiles `full_nam
 
 ### RPCs
 - `create_family(name, display_name, color) → family_id`: refuses if the caller already has a family.
-- `create_invitation(email) → raw_token`: caller must be an adult; refuses if the family is full or the email is already a member.
-- `accept_invitation(token)`: checks hash, `pending`, not expired, `invited_email = auth.email()`, caller has no family, family not full; inserts the adult member; marks the invite `accepted`.
+- `create_invitation(email) → raw_token`: caller must be an adult; refuses if the family is full or the email is already a member. A re-invite to an email that already has a pending invite in the family revokes the old one, so the old link stops working and the inviter gets a fresh link (the raw token is never stored, so it cannot be shown again).
+- `accept_invitation(token, display_name, color) → family_id`: checks the hash, that the caller's `auth.users.email` is the `invited_email`, `pending`, not expired, caller has no family, family not full; inserts the adult member with the chosen name and color (as onboarding does); marks the invite `accepted`. Refusals raise stable message keys (`invitation_not_found`, `invitation_wrong_email`, `invitation_used`, `invitation_revoked`, `invitation_expired`, `already_in_family`, `family_full`) that the app maps to its own copy.
+- Revoke is not an RPC: it is the column-limited RLS update of `family_invitations.status` from `pending` to `revoked`, by an adult of the family.
 - `remove_member(member_id)`, `leave_family()`: apply D-05, including deleting the leaving adult's private/shared events in that family.
 
 ## 5. Calendar logic (pure, unit-tested)

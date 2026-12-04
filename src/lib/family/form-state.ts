@@ -26,3 +26,13 @@ export type AcceptFormState =
     };
 
 export const ACCEPT_IDLE_STATE: AcceptFormState = { status: "idle" };
+
+/** Result of the create-invitation server action. `invitePath` holds the raw token: never log it. */
+export type InviteFormState =
+  | { status: "idle" }
+  | { status: "created"; invitePath: string; email: string }
+  | { status: "error"; fieldErrors?: Partial<Record<"email", string>>; formError?: string; email?: string };
+
+export const INVITE_IDLE_STATE: InviteFormState = { status: "idle" };
+
+export type RevokeResult = { ok: boolean };

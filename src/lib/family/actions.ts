@@ -1,14 +1,20 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CALENDAR_PATH } from "@/lib/auth/redirects";
+import { CALENDAR_PATH, FAMILY_PATH, invitePath } from "@/lib/auth/redirects";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { FAMILY_COPY } from "@/lib/copy";
+import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
-import type { AcceptFormState, FamilyFormState } from "./form-state";
+import type { AcceptFormState, FamilyFormState, InviteFormState, RevokeResult } from "./form-state";
 import { invitationErrorMessage } from "./invitation-outcome";
 import { createFamilyOutcome } from "./outcome";
-import { acceptInvitationSchema, createFamilySchema } from "./schemas";
+import {
+  acceptInvitationSchema,
+  createFamilySchema,
+  inviteSchema,
+  revokeInvitationSchema,
+} from "./schemas";
 
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -66,4 +72,49 @@ export async function acceptInvitation(
   // No revalidatePath: it would re-render this invite page as "already in a family" and
   // unmount the form before it can toast and navigate. /calendar and /family are dynamic.
   return { status: "accepted" };
+}
+
+/**
+ * Creates an invite link for the other adult (create_invitation RPC). No email is sent
+ * (D-02): the link is returned for the inviter to copy. The raw token is only in
+ * `invitePath`; it is never logged or stored.
+ */
+export async function createInvitation(
+  _prev: InviteFormState,
+  formData: FormData,
+): Promise<InviteFormState> {
+  const email = text(formData, "email");
+  const parsed = inviteSchema.safeParse({ email });
+  if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed), email };
+
+  const supabase = await createClient();
+  const { data: token, error } = await supabase.rpc("create_invitation", { email: parsed.data.email });
+  if (error || !token) {
+    return { status: "error", formError: error ? invitationErrorMessage(error) : INVITE_COPY.genericError, email };
+  }
+
+  revalidatePath(FAMILY_PATH);
+  return { status: "created", invitePath: invitePath(token), email: parsed.data.email };
+}
+
+/**
+ * Revokes a pending invitation through the column-limited RLS update (status pending to
+ * revoked, adults of the family only). Zero rows changed means it was not ours or not
+ * pending any more, which is reported as a failure.
+ */
+export async function revokeInvitation(id: string): Promise<RevokeResult> {
+  const parsed = revokeInvitationSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("family_invitations")
+    .update({ status: "revoked" })
+    .eq("id", parsed.data.id)
+    .eq("status", "pending")
+    .select("id");
+  if (error || !data?.length) return { ok: false };
+
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
 }

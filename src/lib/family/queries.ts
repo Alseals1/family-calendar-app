@@ -39,3 +39,25 @@ export async function getMyFamily(supabase: SupabaseClient<Database>): Promise<F
     })),
   };
 }
+
+export type PendingInvitation = { id: string; email: string };
+
+/**
+ * The family's pending, unexpired invitations, oldest first. Reads through RLS (adults of
+ * the family only). Only the id and email are selected: the token hash never leaves the
+ * database.
+ */
+export async function getPendingInvitations(
+  supabase: SupabaseClient<Database>,
+  familyId: string,
+): Promise<PendingInvitation[]> {
+  const { data, error } = await supabase
+    .from("family_invitations")
+    .select("id, invited_email")
+    .eq("family_id", familyId)
+    .eq("status", "pending")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => ({ id: row.id, email: row.invited_email }));
+}
