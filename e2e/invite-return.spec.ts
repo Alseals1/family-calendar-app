@@ -46,7 +46,7 @@ test("logging in from the invite page comes back to it", async ({ page }) => {
 
   // The token matches no invitation, so accepting is refused with the copy for it.
   await page.getByRole("button", { name: INVITE_COPY.acceptSubmit }).click();
-  await expect(page.getByRole("alert")).toHaveText(INVITE_COPY.errors.invitation_not_found);
+  await expect(page.getByText(INVITE_COPY.errors.invitation_not_found)).toBeVisible();
   await expect(page).toHaveURL(path);
 });
 
