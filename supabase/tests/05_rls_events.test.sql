@@ -65,6 +65,18 @@ insert into public.event_assignments (id, event_id, family_member_id, family_id)
   ('00000000-0000-0000-0000-0000000000d8', '00000000-0000-0000-0000-0000000000e8',
    '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000f2');
 
+-- Decoys: unrelated rows like the ones E2E and integration runs leave on the shared stack.
+-- Assertions run as postgres must ignore them.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000de0a1', 'decoy@example.test', '{"full_name":"Decoy Example"}');
+insert into public.families (id, name, created_by) values
+  ('00000000-0000-0000-0000-0000000de0f1', 'Decoy Family', '00000000-0000-0000-0000-0000000de0a1');
+insert into public.family_members (id, family_id, user_id, member_name, member_type, calendar_color) values
+  ('00000000-0000-0000-0000-0000000de0b1', '00000000-0000-0000-0000-0000000de0f1', '00000000-0000-0000-0000-0000000de0a1', 'Decoy', 'adult', '#0d0d0d');
+insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type) values
+  ('00000000-0000-0000-0000-0000000de0e1', '00000000-0000-0000-0000-0000000de0f1', '00000000-0000-0000-0000-0000000de0a1', 'Forged',
+   '2026-12-11 10:00+00', '2026-12-11 11:00+00', 'shared', 'personal');
+
 set local role authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -216,7 +228,7 @@ select is(
   (select count(*) from public.event_assignments
    where id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2')),
   2::bigint, 'the assignments of A''s private and shared events are still there');
-select is((select count(*) from public.events where title = 'Forged'), 0::bigint,
+select is((select count(*) from public.events where title = 'Forged' and family_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2')), 0::bigint,
   'no event was created with a forged created_by');
 set local role authenticated;
 
