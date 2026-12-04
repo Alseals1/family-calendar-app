@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MEMBERS, ME, SPOUSE, makeEvent } from "./fixtures";
-import { applyMemberFilter, applyScope } from "./scope-filter";
+import { applyMemberFilter, applyScope, shownEvents } from "./scope-filter";
 
 const myPrivate = makeEvent({ id: "my-private", visibility: "private", calendar_type: "personal" });
 const myShared = makeEvent({ id: "my-shared", visibility: "shared", calendar_type: "personal" });
@@ -86,5 +86,38 @@ describe("applyMemberFilter", () => {
 
   it("ignores a selected id that is not a member", () => {
     expect(ids(applyMemberFilter(events, ["nobody"], MEMBERS))).toEqual([]);
+  });
+});
+
+describe("shownEvents", () => {
+  const swim = makeEvent({ id: "swim", visibility: "family", calendar_type: "family", assignedMemberIds: ["m-kid1"] });
+  const piano = makeEvent({ id: "piano", visibility: "family", calendar_type: "family", assignedMemberIds: ["m-kid2"] });
+  const events = [myShared, myFamily, spouseShared, spouseFamily, swim, piano, leaked];
+
+  it("applies the scope, then the member filter", () => {
+    expect(ids(shownEvents(events, { scope: "family", memberIds: ["m-kid1"] }, MEMBERS, ME))).toEqual(["swim"]);
+  });
+
+  it("drops my personal event when a child is selected in the family scope", () => {
+    const shown = shownEvents([myShared, swim], { scope: "family", memberIds: ["m-kid1"] }, MEMBERS, ME);
+    expect(ids(shown)).toEqual(["swim"]);
+  });
+
+  it("keeps an adult's personal events in the all scope when that adult is selected", () => {
+    expect(ids(shownEvents(events, { scope: "all", memberIds: ["m-spouse"] }, MEMBERS, ME))).toEqual(["spouse-shared"]);
+  });
+
+  it("shows everything the scope allows when no member is selected", () => {
+    expect(ids(shownEvents(events, { scope: "all", memberIds: [] }, MEMBERS, ME))).toEqual(
+      ["my-shared", "my-family", "spouse-shared", "spouse-family", "swim", "piano"],
+    );
+  });
+
+  it("never shows another adult's private event, whatever the scope and filter", () => {
+    for (const scope of ["my", "family", "all"] as const) {
+      for (const memberIds of [[], ["m-spouse"], ["m-me", "m-spouse"]]) {
+        expect(ids(shownEvents(events, { scope, memberIds }, MEMBERS, ME))).not.toContain("spouse-private-leak");
+      }
+    }
   });
 });

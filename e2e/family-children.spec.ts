@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { COLOR_NAMES, FAMILY_COPY } from "../src/lib/copy";
+import { addChildOnFamilyScreen } from "./helpers/children";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
@@ -24,21 +25,12 @@ function childRow(page: Page, name: string) {
   return page.getByRole("listitem", { name, exact: true });
 }
 
-async function addChild(page: Page, name: string, colorName: string) {
-  await page.getByRole("button", { name: FAMILY_COPY.addChild }).click();
-  await page.getByLabel(FAMILY_COPY.childNameLabel).fill(name);
-  await page.getByRole("radio", { name: colorName }).check({ force: true });
-  await page.getByRole("button", { name: FAMILY_COPY.addChildSubmit }).click();
-  await expect(page.getByText(FAMILY_COPY.childAddedToast)).toBeVisible();
-  await expect(childRow(page, name)).toBeVisible();
-}
-
 test("an adult adds Mia and Leo, edits Mia's color, and deletes Leo", async ({ page }) => {
   await newFamilyOnFamilyScreen(page);
   await expect(page.getByText(FAMILY_COPY.childrenEmpty)).toBeVisible();
 
-  await addChild(page, "Mia", COLOR_NAMES.green);
-  await addChild(page, "Leo", COLOR_NAMES.orange);
+  await addChildOnFamilyScreen(page, "Mia", COLOR_NAMES.green);
+  await addChildOnFamilyScreen(page, "Leo", COLOR_NAMES.orange);
   await expect(childRow(page, "Mia").locator("[data-avatar]")).toHaveCSS("background-color", "rgb(22, 163, 74)");
   await expect(childRow(page, "Leo").locator("[data-avatar]")).toHaveCSS("background-color", "rgb(234, 88, 12)");
 
@@ -67,7 +59,7 @@ test("an adult adds Mia and Leo, edits Mia's color, and deletes Leo", async ({ p
 
 test("an adult uploads a photo for Mia and sees it", async ({ page }) => {
   await newFamilyOnFamilyScreen(page);
-  await addChild(page, "Mia", COLOR_NAMES.green);
+  await addChildOnFamilyScreen(page, "Mia", COLOR_NAMES.green);
 
   const mia = childRow(page, "Mia");
   await expect(mia.locator("img")).toHaveCount(0);

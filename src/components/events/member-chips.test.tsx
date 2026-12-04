@@ -26,6 +26,12 @@ describe("MemberChips", () => {
     expect(chip).toHaveStyle({ backgroundColor: MIA_COLOR, color: readableTextColor(MIA_COLOR) });
   });
 
+  it("shows a check icon on a chosen chip only, so the state does not rely on color alone", () => {
+    render(<MemberChips members={members} value={["m-mia"]} onChange={() => {}} />);
+    expect(screen.getByRole("checkbox", { name: "Mia" }).closest("label")?.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Pat" }).closest("label")?.querySelector("svg")).toBeNull();
+  });
+
   it("adds and removes a member through onChange", () => {
     const onChange = vi.fn();
     const { rerender } = render(<MemberChips members={members} value={["m-pat"]} onChange={onChange} />);
