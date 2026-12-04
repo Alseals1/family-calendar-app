@@ -21,9 +21,9 @@ export function MemberFilter({ members, value, onChange }: MemberFilterProps) {
   const chosen = new Set(value);
   const toggle = (id: string) => onChange(chosen.has(id) ? value.filter((v) => v !== id) : [...value, id]);
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium">{CALENDAR_COPY.memberFilterLabel}</legend>
-      <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+      <div className="flex items-center gap-2 overflow-x-auto p-1 sm:flex-wrap sm:overflow-visible">
         {members.map((member) => (
           <MemberToggleChip key={member.id} member={member} selected={chosen.has(member.id)} onToggle={() => toggle(member.id)} />
         ))}
