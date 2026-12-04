@@ -4,14 +4,23 @@ import { toast } from "sonner";
 import { createInvitation } from "@/lib/family/actions";
 import { AUTH_COPY, INVITE_COPY } from "@/lib/copy";
 import { InviteForm } from "./invite-form";
+import { InviteLinkProvider } from "./invite-link-context";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(() => "toast-1"), dismiss: vi.fn() } }));
 vi.mock("@/lib/family/actions", () => ({
   createInvitation: vi.fn(async () => ({ status: "idle" })),
 }));
 
 const PATH = `/invite/${"0123456789abcdef".repeat(4)}`;
 const writeText = vi.fn();
+
+function renderWithProvider() {
+  return render(
+    <InviteLinkProvider>
+      <InviteForm />
+    </InviteLinkProvider>,
+  );
+}
 
 beforeEach(() => {
   vi.mocked(createInvitation).mockReset();
@@ -32,7 +41,7 @@ async function createLink() {
     invitePath: PATH,
     email: "sam@example.test",
   });
-  render(<InviteForm />);
+  renderWithProvider();
   fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "sam@example.test" } });
   submit();
   return screen.findByLabelText(INVITE_COPY.linkLabel);
@@ -40,12 +49,12 @@ async function createLink() {
 
 describe("InviteForm", () => {
   it("labels the email field", () => {
-    render(<InviteForm />);
+    renderWithProvider();
     expect(screen.getByLabelText(INVITE_COPY.emailLabel)).toHaveAttribute("type", "email");
   });
 
   it("shows an error for a bad email and does not call the action", () => {
-    render(<InviteForm />);
+    renderWithProvider();
     fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "nope" } });
     submit();
     expect(screen.getByText(AUTH_COPY.emailInvalid)).toBeInTheDocument();
@@ -58,7 +67,7 @@ describe("InviteForm", () => {
       formError: INVITE_COPY.errors.already_member,
       email: "pat@example.test",
     });
-    render(<InviteForm />);
+    renderWithProvider();
     fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "pat@example.test" } });
     submit();
     expect(await screen.findByText(INVITE_COPY.errors.already_member)).toBeInTheDocument();
@@ -86,5 +95,24 @@ describe("InviteForm", () => {
     fireEvent.click(screen.getByRole("button", { name: INVITE_COPY.copyLink }));
     await waitFor(() => expect(field.selectionEnd).toBe(field.value.length));
     expect(screen.queryByText(INVITE_COPY.linkCopied)).toBeNull();
+  });
+
+  it("toasts once per created link and hides the panel when a later create fails", async () => {
+    await createLink();
+    fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "sam@example.test" } });
+    submit();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(toast.success).mock.calls.every(([text]) => text === INVITE_COPY.sentToast)).toBe(true);
+
+    vi.mocked(createInvitation).mockResolvedValue({
+      status: "error",
+      formError: INVITE_COPY.errors.already_member,
+      email: "pat@example.test",
+    });
+    fireEvent.change(screen.getByLabelText(INVITE_COPY.emailLabel), { target: { value: "pat@example.test" } });
+    submit();
+    expect(await screen.findByText(INVITE_COPY.errors.already_member)).toBeInTheDocument();
+    expect(screen.queryByLabelText(INVITE_COPY.linkLabel)).toBeNull();
+    expect(toast.success).toHaveBeenCalledTimes(2);
   });
 });

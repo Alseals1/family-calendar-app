@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import { toast } from "sonner";
 import { createInvitation } from "@/lib/family/actions";
 import { INVITE_IDLE_STATE, type InviteFormState } from "@/lib/family/form-state";
 import { inviteSchema } from "@/lib/family/schemas";
@@ -10,19 +8,23 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/auth/text-field";
 import { useValidatedAction } from "@/components/auth/use-validated-action";
 import { InviteLinkPanel } from "./invite-link-panel";
+import { useInviteLink } from "./invite-link-context";
 
 /** Invite the other adult by email; on success, show the link to copy. */
 export function InviteForm() {
+  const { link, show, hide } = useInviteLink();
+  // Runs once for each submit that passes validation, so each created link toasts exactly once.
+  const create = async (prev: InviteFormState, formData: FormData): Promise<InviteFormState> => {
+    const next = await createInvitation(prev, formData);
+    if (next.status === "created") show(next);
+    else hide();
+    return next;
+  };
   const { state, formAction, pending, onSubmit, errors } = useValidatedAction<InviteFormState, "email">(
-    createInvitation,
+    create,
     inviteSchema,
     INVITE_IDLE_STATE,
   );
-
-  // Each successful call returns a new state object, so every new link toasts once.
-  useEffect(() => {
-    if (state.status === "created") toast.success(INVITE_COPY.sentToast);
-  }, [state]);
 
   const prefill = state.status === "error" ? state : undefined;
   return (
@@ -45,7 +47,7 @@ export function InviteForm() {
           {pending ? INVITE_COPY.invitePending : INVITE_COPY.inviteSubmit}
         </Button>
       </form>
-      {state.status === "created" ? <InviteLinkPanel invitePath={state.invitePath} /> : null}
+      {link ? <InviteLinkPanel invitePath={link.invitePath} /> : null}
     </div>
   );
 }
