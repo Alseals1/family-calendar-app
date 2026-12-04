@@ -60,6 +60,10 @@ test("a revoked invitation disappears and its link no longer works", async ({ pa
   await row.getByRole("button", { name: INVITE_COPY.revoke }).click();
   await row.getByRole("button", { name: INVITE_COPY.confirmRevoke }).click();
   await expect(page.getByText(INVITE_COPY.revokedToast)).toBeVisible();
+  await expect(page.getByLabel(INVITE_COPY.linkLabel)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: INVITE_COPY.copyLink })).toHaveCount(0);
+  await expect(page.getByText(INVITE_COPY.sentToast)).toHaveCount(0);
+  await expect(page.getByLabel(INVITE_COPY.emailLabel)).toHaveValue("");
   await expect(pendingRow(page, spouseEmail)).toHaveCount(0);
   await page.reload();
   await expect(pendingRow(page, spouseEmail)).toHaveCount(0);
