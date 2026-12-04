@@ -9,6 +9,7 @@ import {
   createFamilySchema,
   invitationTokenSchema,
   inviteSchema,
+  leaveCaseSchema,
   memberIdSchema,
   ownColorSchema,
   revokeInvitationSchema,
@@ -163,5 +164,15 @@ describe("memberIdSchema and ownColorSchema", () => {
   it("ownColorSchema takes a palette color only", () => {
     expect(ownColorSchema.safeParse({ color: "#ea580c" }).success).toBe(true);
     expect(fieldErrors(ownColorSchema.safeParse({ color: "#000000" })).color).toBe(FAMILY_COPY.colorRequired);
+  });
+});
+
+describe("leaveCaseSchema", () => {
+  it("takes only the three leave cases", () => {
+    for (const value of ["member", "handover", "last"]) {
+      expect(leaveCaseSchema.safeParse(value).success).toBe(true);
+    }
+    expect(leaveCaseSchema.safeParse("delete").success).toBe(false);
+    expect(leaveCaseSchema.safeParse(undefined).success).toBe(false);
   });
 });

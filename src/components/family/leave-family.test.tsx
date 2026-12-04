@@ -74,6 +74,18 @@ describe("LeaveFamily: confirming", () => {
     expect(leaveFamily).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [false, 2, "member"],
+    [true, 2, "handover"],
+    [true, 1, "last"],
+  ] as const)("tells the action which case it confirmed (owner %s, %s adults: %s)", (owner, count, expected) => {
+    vi.mocked(leaveFamily).mockImplementation(() => new Promise(() => {}));
+    render(<LeaveFamily viewerIsOwner={owner} adultCount={count} otherAdultName="Sam" />);
+    openConfirm();
+    fireEvent.click(screen.getByRole("button", { name: FAMILY_COPY.confirmLeave }));
+    expect(leaveFamily).toHaveBeenCalledWith(expected);
+  });
+
   it("shows the message when leaving fails, and keeps the page", async () => {
     render(<LeaveFamily viewerIsOwner={false} adultCount={2} />);
     openConfirm();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { COLOR_NAMES, FAMILY_COPY } from "../src/lib/copy";
+import { COLOR_NAMES, FAMILY_COPY, MEMBER_ERRORS } from "../src/lib/copy";
 import { createFamily, familyWithSpouse } from "./helpers/family";
 import { registerAndConfirm, TEST_NAME } from "./helpers/users";
 
@@ -92,6 +92,35 @@ test("the owner leaves while the spouse stays, and the spouse becomes the owner"
     await spouse.goto("/family");
     await expect(adultRow(spouse, SPOUSE_NAME)).toContainText(FAMILY_COPY.ownerLabel);
     await expect(adultRow(spouse, TEST_NAME)).toHaveCount(0);
+  } finally {
+    await spouseContext.close();
+  }
+});
+
+test("a stale handover confirm cannot delete the family after the spouse has left", async ({ page, browser }, testInfo) => {
+  const { spouse, spouseContext } = await familyWithSpouse(page, browser, testInfo, SPOUSE_NAME);
+  try {
+    // The owner opens Leave family while the spouse is still in the family: the handover text.
+    await page.goto("/family");
+    await page.getByRole("button", { name: FAMILY_COPY.leaveFamily }).click();
+    await expect(page.getByText(FAMILY_COPY.leaveConfirm.handover(SPOUSE_NAME))).toBeVisible();
+
+    // The spouse leaves. The owner's page is not refreshed.
+    await spouse.goto("/family");
+    await spouse.getByRole("button", { name: FAMILY_COPY.leaveFamily }).click();
+    await spouse.getByRole("button", { name: FAMILY_COPY.confirmLeave }).click();
+    await expect(spouse).toHaveURL(/\/onboarding$/);
+
+    // The stale confirm deletes nothing and asks the owner to look again.
+    await page.getByRole("button", { name: FAMILY_COPY.confirmLeave }).click();
+    await expect(page.getByText(MEMBER_ERRORS.leave_case_changed)).toBeVisible();
+    await expect(page).toHaveURL(/\/family$/);
+
+    // After a reload the family is still there, and the confirm now says "last adult".
+    await page.reload();
+    await expect(page).toHaveURL(/\/family$/);
+    await page.getByRole("button", { name: FAMILY_COPY.leaveFamily }).click();
+    await expect(page.getByText(FAMILY_COPY.leaveConfirm.last)).toBeVisible();
   } finally {
     await spouseContext.close();
   }
