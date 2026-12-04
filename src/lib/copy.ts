@@ -106,7 +106,40 @@ export const FAMILY_COPY = {
   childAddedToast: "Child added",
   childSavedToast: "Child saved",
   childDeletedToast: "Child deleted",
+  // Adults (T09)
+  changeColor: "Change color",
+  saveColor: "Save color",
+  colorSavedToast: "Color saved",
+  colorSaveFailed: "We could not save your color. Try again.",
+  removeAdult: "Remove",
+  confirmRemove: "Confirm remove",
+  removeAdultPrompt:
+    "Remove this person from the family? Their private and shared events are deleted. Family events stay.",
+  adultRemovedToast: "Removed from the family",
+  leaveFamily: "Leave family",
+  confirmLeave: "Confirm leave",
+  leavingFamily: "Leaving…",
+  /** What the leave confirm says, by case (D-15). Chosen by `leaveCase`. */
+  leaveConfirm: {
+    member:
+      "You will leave this family. Your private and shared events in it are deleted. Family events stay.",
+    handover: (otherAdultName: string) =>
+      `You will leave this family. Your private and shared events in it are deleted. Family events stay. ${otherAdultName} becomes the family owner.`,
+    last: "You are the only adult. If you leave, the family is deleted for good, including the children's profiles and photos and all family events. This cannot be undone.",
+  },
 } as const;
+
+/** Messages for the remove and leave RPC errors. Keys are the messages the RPCs raise. */
+export const MEMBER_ERRORS = {
+  not_family_owner: "Only the family owner can remove someone.",
+  not_family_adult: "You are not an adult in a family.",
+  member_not_found: "That person is no longer in your family.",
+  member_not_adult: "Children are deleted from the Children list.",
+  cannot_remove_self: "To leave the family, use Leave family.",
+  generic: "Something went wrong. Try again.",
+} as const;
+
+export type MemberErrorKey = Exclude<keyof typeof MEMBER_ERRORS, "generic">;
 
 /** Invitations (T08). Error keys match the messages the invitation RPCs raise. */
 export const INVITE_COPY = {

@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CALENDAR_PATH, FAMILY_PATH, invitePath } from "@/lib/auth/redirects";
+import { CALENDAR_PATH, FAMILY_PATH, ONBOARDING_PATH, invitePath } from "@/lib/auth/redirects";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
+import { FAMILY_COPY, INVITE_COPY, MEMBER_ERRORS } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
 import { isFamilyAvatarPath } from "./avatar-path";
 import type {
@@ -12,10 +12,12 @@ import type {
   ChildResult,
   FamilyFormState,
   InviteFormState,
+  MemberActionResult,
   RevokeResult,
 } from "./form-state";
 import { invitationErrorMessage } from "./invitation-outcome";
 import { AVATAR_BUCKET } from "./limits";
+import { memberErrorMessage } from "./member-outcome";
 import { createFamilyOutcome } from "./outcome";
 import {
   acceptInvitationSchema,
@@ -23,6 +25,7 @@ import {
   createFamilySchema,
   inviteSchema,
   memberIdSchema,
+  ownColorSchema,
   revokeInvitationSchema,
   updateChildSchema,
 } from "./schemas";
@@ -255,4 +258,76 @@ export async function deleteChild(id: string): Promise<RevokeResult> {
   await removePhoto(supabase, before?.avatar_url, familyId);
   revalidatePath(FAMILY_PATH);
   return { ok: true };
+}
+
+/** An adult changes their own calendar color (own-row RLS update; never another adult's). */
+export async function updateMyColor(input: unknown): Promise<RevokeResult> {
+  const parsed = ownColorSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+
+  const { data, error } = await supabase
+    .from("family_members")
+    .update({ calendar_color: parsed.data.color })
+    .eq("user_id", user.id)
+    .eq("member_type", "adult")
+    .select("id");
+  if (error || !data?.length) return { ok: false };
+
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
+}
+
+/**
+ * The owner removes the other adult (remove_member RPC, D-05). The RPC checks the owner rule
+ * and deletes the person's private and shared events; its refusals map to copy.
+ */
+export async function removeAdult(id: string): Promise<MemberActionResult> {
+  const parsed = memberIdSchema.safeParse({ id });
+  if (!parsed.success) return { ok: false, error: MEMBER_ERRORS.member_not_found };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_member", { member_id: parsed.data.id });
+  if (error) return { ok: false, error: memberErrorMessage(error) };
+
+  revalidatePath(FAMILY_PATH);
+  return { ok: true };
+}
+
+/**
+ * The caller leaves their family (leave_family RPC, D-05, D-15) and goes to onboarding. If
+ * they are the only adult the family is deleted, so its photos are removed first (best
+ * effort: the bucket holds only this family's folder). Returns only on failure.
+ */
+export async function leaveFamily(): Promise<Extract<MemberActionResult, { ok: false }>> {
+  const supabase = await createClient();
+
+  const { data: adults } = await supabase
+    .from("family_members")
+    .select("family_id")
+    .eq("member_type", "adult");
+  if (adults?.length === 1) await removeFamilyPhotos(supabase, adults[0].family_id);
+
+  const { error } = await supabase.rpc("leave_family");
+  if (error) return { ok: false, error: memberErrorMessage(error) };
+
+  revalidatePath(FAMILY_PATH);
+  redirect(ONBOARDING_PATH);
+}
+
+/** Best effort: removes every photo in the family's folder of the private bucket. */
+async function removeFamilyPhotos(supabase: Supabase, familyId: string) {
+  try {
+    const bucket = supabase.storage.from(AVATAR_BUCKET);
+    const { data: files } = await bucket.list(familyId, { limit: 1000 });
+    const paths = (files ?? []).map((file) => `${familyId}/${file.name}`);
+    if (paths.length > 0) await bucket.remove(paths);
+  } catch {
+    // Ignored on purpose: the files are private, small, and unreachable once the family is gone.
+  }
 }

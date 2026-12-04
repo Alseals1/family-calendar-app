@@ -45,3 +45,6 @@ export type ChildResult =
       fieldErrors?: Partial<Record<"name" | "color" | "avatarPath", string>>;
       formError?: string;
     };
+
+/** Result of the own-color, remove-adult and leave actions. `error` is app copy, never raw. */
+export type MemberActionResult = { ok: true } | { ok: false; error: string };
