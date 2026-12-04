@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { AUTH_COPY, FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
 import { fieldErrors } from "@/lib/auth/schemas";
+import { AVATAR_MAX_BYTES } from "./limits";
 import {
   acceptInvitationSchema,
+  childPhotoSchema,
+  childSchema,
   createFamilySchema,
   invitationTokenSchema,
   inviteSchema,
+  memberIdSchema,
+  ownColorSchema,
   revokeInvitationSchema,
+  updateChildSchema,
 } from "./schemas";
 
 const valid = { familyName: "The Smiths", displayName: "Riley", color: "#16a34a" };
@@ -92,5 +98,70 @@ describe("invitation schemas", () => {
   it("revokeInvitationSchema takes a uuid", () => {
     expect(revokeInvitationSchema.safeParse({ id: "00000000-0000-4000-8000-000000000001" }).success).toBe(true);
     expect(revokeInvitationSchema.safeParse({ id: "x" }).success).toBe(false);
+  });
+});
+
+describe("childSchema", () => {
+  const child = { name: "Mia", color: "#16a34a" };
+  const id = "00000000-0000-4000-8000-000000000001";
+
+  it("accepts a name and a palette color, and trims the name", () => {
+    const result = childSchema.safeParse({ ...child, name: "  Mia " });
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(child);
+  });
+
+  it("accepts an optional avatar path", () => {
+    const avatarPath = "f/x.png";
+    expect(childSchema.safeParse({ ...child, avatarPath }).data).toEqual({ ...child, avatarPath });
+  });
+
+  it("accepts a name of exactly 80 characters and refuses 81", () => {
+    expect(childSchema.safeParse({ ...child, name: "x".repeat(80) }).success).toBe(true);
+    expect(fieldErrors(childSchema.safeParse({ ...child, name: "x".repeat(81) })).name).toBe(
+      FAMILY_COPY.childNameTooLong,
+    );
+  });
+
+  it.each(["", "   "])("refuses a blank name (%j)", (name) => {
+    expect(fieldErrors(childSchema.safeParse({ ...child, name })).name).toBe(FAMILY_COPY.childNameRequired);
+  });
+
+  it.each(["#000000", "#16A34A", "green", ""])("refuses a color outside the palette (%j)", (color) => {
+    expect(fieldErrors(childSchema.safeParse({ ...child, color })).color).toBe(FAMILY_COPY.colorRequired);
+  });
+
+  it("updateChildSchema adds a uuid id", () => {
+    expect(updateChildSchema.safeParse({ ...child, id }).success).toBe(true);
+    expect(updateChildSchema.safeParse({ ...child, id: "nope" }).success).toBe(false);
+    expect(updateChildSchema.safeParse(child).success).toBe(false);
+  });
+});
+
+describe("childPhotoSchema", () => {
+  it.each(["image/jpeg", "image/png", "image/webp"])("accepts %s up to 1 MiB", (type) => {
+    expect(childPhotoSchema.safeParse({ size: AVATAR_MAX_BYTES, type }).success).toBe(true);
+    expect(childPhotoSchema.safeParse({ size: 1, type }).success).toBe(true);
+  });
+
+  it("refuses a photo over 1 MiB with the size message", () => {
+    const result = childPhotoSchema.safeParse({ size: AVATAR_MAX_BYTES + 1, type: "image/png" });
+    expect(fieldErrors(result).size).toBe(FAMILY_COPY.photoTooBig);
+  });
+
+  it.each(["image/gif", "image/svg+xml", "application/pdf", ""])("refuses type %j", (type) => {
+    expect(fieldErrors(childPhotoSchema.safeParse({ size: 10, type })).type).toBe(FAMILY_COPY.photoWrongType);
+  });
+});
+
+describe("memberIdSchema and ownColorSchema", () => {
+  it("memberIdSchema takes a uuid", () => {
+    expect(memberIdSchema.safeParse({ id: "00000000-0000-4000-8000-000000000001" }).success).toBe(true);
+    expect(memberIdSchema.safeParse({ id: "x" }).success).toBe(false);
+  });
+
+  it("ownColorSchema takes a palette color only", () => {
+    expect(ownColorSchema.safeParse({ color: "#ea580c" }).success).toBe(true);
+    expect(fieldErrors(ownColorSchema.safeParse({ color: "#000000" })).color).toBe(FAMILY_COPY.colorRequired);
   });
 });
