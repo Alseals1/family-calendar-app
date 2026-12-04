@@ -46,8 +46,22 @@ export const AUTH_COPY = {
   haveAccount: "Already have an account?",
   noAccount: "New here?",
   onboardingHeading: "Set up your family",
-  calendarHeading: "Calendar",
   logoutLabel: "Log out",
+} as const;
+
+export const NAV_COPY = {
+  mainLabel: "Main",
+  home: "Home",
+  calendar: "Calendar",
+  family: "Family",
+  settings: "Settings",
+} as const;
+
+export const SHELL_COPY = {
+  comingSoonTitle: "Coming soon",
+  homeEmptyBody: "Today's schedule and upcoming events will appear here.",
+  calendarEmptyBody: "Your family's calendar will appear here.",
+  settingsEmptyBody: "Account, profile and calendar preferences will appear here.",
 } as const;
 
 export const FAMILY_COPY = {
@@ -63,7 +77,7 @@ export const FAMILY_COPY = {
   displayNameTooLong: "Use 80 characters or fewer.",
   colorRequired: "Pick a color.",
   createFailed: "We could not create the family. Try again.",
-  familyHeading: "Family",
+  familyHeading: NAV_COPY.family,
   adultsHeading: "Adults",
   ownerLabel: "Owner",
 } as const;
