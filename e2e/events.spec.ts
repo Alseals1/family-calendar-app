@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+import { COLOR_NAMES, EVENT_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
+import { addChild } from "./helpers/children";
+import { createFamily } from "./helpers/family";
+import { registerAndConfirm } from "./helpers/users";
+
+// T12: create, view, edit and delete events. Runs at 1280x800 (a dialog) and 390x844 (a sheet).
+// The list on /calendar is temporary: T13 replaces it with the calendar views.
+
+async function openNewEvent(page: Page) {
+  await page.getByRole("button", { name: EVENT_COPY.newEventButton }).click();
+  const dialog = page.getByRole("dialog", { name: EVENT_COPY.createTitle });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test("create, view, edit and delete an event", async ({ page }) => {
+  await registerAndConfirm(page, "events");
+  await createFamily(page, { familyName: "The Smiths", colorName: COLOR_NAMES.blue });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Dentist");
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(page.getByText(EVENT_COPY.created, { exact: true })).toBeVisible();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: /Dentist/ }).click();
+  const details = page.getByRole("dialog", { name: "Dentist" });
+  await expect(details).toBeVisible();
+  await expect(details.getByText(VISIBILITY_LABELS.private)).toBeVisible();
+
+  await details.getByRole("button", { name: EVENT_COPY.edit }).click();
+  const edit = page.getByRole("dialog", { name: EVENT_COPY.editTitle });
+  await expect(edit.getByLabel(EVENT_COPY.titleLabel)).toHaveValue("Dentist");
+  await edit.getByLabel(EVENT_COPY.titleLabel).fill("Dentist checkup");
+  await edit.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(page.getByText(EVENT_COPY.updated, { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Dentist checkup" })).toBeVisible();
+
+  await page.getByRole("dialog", { name: "Dentist checkup" }).getByRole("button", { name: EVENT_COPY.delete }).click();
+  const confirm = page.getByRole("dialog", { name: EVENT_COPY.deleteConfirmTitle });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: EVENT_COPY.deleteConfirm }).click();
+  await expect(page.getByText(EVENT_COPY.deleted, { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Dentist checkup/ })).toHaveCount(0);
+});
+
+test("cancelling the delete confirm keeps the event", async ({ page }) => {
+  await registerAndConfirm(page, "events-cancel");
+  await createFamily(page, { familyName: "The Joneses", colorName: COLOR_NAMES.orange });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Piano");
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: /Piano/ }).click();
+  await page.getByRole("dialog", { name: "Piano" }).getByRole("button", { name: EVENT_COPY.delete }).click();
+  const confirm = page.getByRole("dialog", { name: EVENT_COPY.deleteConfirmTitle });
+  await confirm.getByRole("button", { name: EVENT_COPY.cancel }).click();
+  await expect(confirm).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Piano/ })).toBeVisible();
+});
+
+test("an end before the start shows an error and does not save", async ({ page }) => {
+  await registerAndConfirm(page, "events-invalid");
+  await createFamily(page, { familyName: "The Lees", colorName: COLOR_NAMES.teal });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Backwards");
+  await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill("00:00");
+  await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill("12:00");
+  await dialog.getByLabel(EVENT_COPY.endDateLabel).fill(await dialog.getByLabel(EVENT_COPY.startDateLabel).inputValue());
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog.getByText(EVENT_COPY.endBeforeStart)).toBeVisible();
+  await expect(dialog).toBeVisible();
+});
+
+test("an event assigned to a child with Family visibility shows both in the details", async ({ page }) => {
+  const adult = await registerAndConfirm(page, "events-mia");
+  await createFamily(page, { familyName: "The Garcias", colorName: COLOR_NAMES.purple });
+  await addChild(adult, { name: "Mia", color: "#16a34a" });
+  await page.goto("/calendar");
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Soccer Practice");
+  await dialog.getByRole("checkbox", { name: "Mia" }).check({ force: true });
+  await dialog.getByRole("radio", { name: VISIBILITY_LABELS.family }).check();
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: /Soccer Practice/ }).click();
+  const details = page.getByRole("dialog", { name: "Soccer Practice" });
+  await expect(details.getByText("Mia")).toBeVisible();
+  await expect(details.getByText(VISIBILITY_LABELS.family)).toBeVisible();
+});
+
+test("an all-day event shows All day in the details", async ({ page }) => {
+  await registerAndConfirm(page, "events-allday");
+  await createFamily(page, { familyName: "The Kims", colorName: COLOR_NAMES.red });
+
+  const dialog = await openNewEvent(page);
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Field trip");
+  await dialog.getByLabel(EVENT_COPY.allDayLabel).check();
+  await expect(dialog.getByLabel(EVENT_COPY.startTimeLabel)).toHaveCount(0);
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: /Field trip/ }).click();
+  await expect(page.getByRole("dialog", { name: "Field trip" }).getByText(/All day/)).toBeVisible();
+});

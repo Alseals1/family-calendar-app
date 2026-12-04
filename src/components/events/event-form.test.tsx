@@ -1,0 +1,264 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { createEventAction, updateEventAction } from "@/lib/events/actions";
+import { newEventFormValues, type EventFormValues } from "@/lib/events/form-values";
+import type { AssignableMember } from "@/lib/events/members";
+import { EventForm } from "./event-form";
+
+vi.mock("@/lib/events/actions", () => ({
+  createEventAction: vi.fn(),
+  updateEventAction: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+// Made-up data. The ids are valid UUIDs because the form runs the shared zod schema.
+const MIA_ID = "3f2a1c9e-8b4d-4e6a-9c1f-2d7e5a0b4c18";
+const members: AssignableMember[] = [
+  { id: "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d", user_id: "u-pat", member_name: "Pat", member_type: "adult", calendar_color: "#2563eb" },
+  { id: MIA_ID, user_id: null, member_name: "Mia", member_type: "child", calendar_color: "#16a34a" },
+];
+
+const NOW = new Date("2026-12-03T14:10:00Z");
+const defaults = () => newEventFormValues({ now: NOW, timeZone: "UTC", scope: "my" });
+
+function renderForm(
+  over: {
+    initialValues?: EventFormValues;
+    eventId?: string;
+    canChangeVisibility?: boolean;
+    timeZone?: string;
+    onSaved?: (id: string) => void;
+    onCancel?: () => void;
+  } = {},
+) {
+  const props = {
+    members,
+    initialValues: defaults(),
+    canChangeVisibility: true,
+    timeZone: "UTC",
+    onSaved: () => {},
+    onCancel: () => {},
+    ...over,
+  };
+  return render(<EventForm {...props} />);
+}
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const save = () => fireEvent.click(screen.getByRole("button", { name: EVENT_COPY.save }));
+
+beforeEach(() => {
+  vi.mocked(createEventAction).mockReset();
+  vi.mocked(updateEventAction).mockReset();
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
+});
+
+describe("EventForm defaults (EVT-7, D-09)", () => {
+  it("opens with an empty title, the rounded start, a one-hour end, Private and no members", () => {
+    renderForm();
+    expect(screen.getByLabelText(EVENT_COPY.titleLabel)).toHaveValue("");
+    expect(screen.getByLabelText(EVENT_COPY.startDateLabel)).toHaveValue("2026-12-03");
+    expect(screen.getByLabelText(EVENT_COPY.startTimeLabel)).toHaveValue("14:30");
+    expect(screen.getByLabelText(EVENT_COPY.endDateLabel)).toHaveValue("2026-12-03");
+    expect(screen.getByLabelText(EVENT_COPY.endTimeLabel)).toHaveValue("15:30");
+    expect(screen.getByLabelText(EVENT_COPY.allDayLabel)).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: VISIBILITY_LABELS.private })).toBeChecked();
+    for (const chip of screen.getAllByRole("checkbox", { name: /^(Pat|Mia)$/ })) {
+      expect(chip).not.toBeChecked();
+    }
+  });
+
+  it("labels every field", () => {
+    renderForm();
+    for (const label of [
+      EVENT_COPY.titleLabel,
+      EVENT_COPY.locationLabel,
+      EVENT_COPY.descriptionLabel,
+      EVENT_COPY.startDateLabel,
+      EVENT_COPY.startTimeLabel,
+      EVENT_COPY.endDateLabel,
+      EVENT_COPY.endTimeLabel,
+      EVENT_COPY.allDayLabel,
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByRole("group", { name: EVENT_COPY.membersLabel })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: EVENT_COPY.visibilityLabel })).toBeInTheDocument();
+  });
+
+  it("offers the visibility labels exactly, in order", () => {
+    renderForm();
+    expect(screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual([
+      "Private — Only you",
+      "Shared — You and your spouse",
+      "Family — Visible to the family",
+    ]);
+  });
+});
+
+describe("EventForm all-day", () => {
+  it("removes the time inputs when All day is on and keeps the dates", () => {
+    renderForm();
+    fireEvent.click(screen.getByLabelText(EVENT_COPY.allDayLabel));
+    expect(screen.queryByLabelText(EVENT_COPY.startTimeLabel)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(EVENT_COPY.endTimeLabel)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(EVENT_COPY.startDateLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(EVENT_COPY.endDateLabel)).toBeInTheDocument();
+  });
+
+  it("sends midnight-UTC times with an exclusive end", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-1" });
+    renderForm({ timeZone: "Pacific/Auckland" });
+    type(EVENT_COPY.titleLabel, "Holiday");
+    fireEvent.click(screen.getByLabelText(EVENT_COPY.allDayLabel));
+    save();
+    await waitFor(() => expect(createEventAction).toHaveBeenCalledTimes(1));
+    expect(createEventAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isAllDay: true,
+        startTime: "2026-12-03T00:00:00.000Z",
+        endTime: "2026-12-04T00:00:00.000Z",
+      }),
+    );
+  });
+
+  it("shows the end error when the end date is before the start date", () => {
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Trip");
+    fireEvent.click(screen.getByLabelText(EVENT_COPY.allDayLabel));
+    type(EVENT_COPY.endDateLabel, "2026-12-01");
+    save();
+    expect(screen.getByText(EVENT_COPY.endBeforeStart)).toBeInTheDocument();
+    expect(createEventAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("EventForm validation", () => {
+  it("shows an error and does not call the action when the end is not after the start", () => {
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Dentist");
+    type(EVENT_COPY.endTimeLabel, "14:00");
+    save();
+    expect(screen.getByText(EVENT_COPY.endBeforeStart)).toBeInTheDocument();
+    expect(createEventAction).not.toHaveBeenCalled();
+  });
+
+  it("requires a title", () => {
+    renderForm();
+    save();
+    expect(screen.getByText(EVENT_COPY.titleRequired)).toBeInTheDocument();
+    expect(createEventAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("EventForm submit", () => {
+  it("creates the event with UTC times, toasts and reports the id", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-1" });
+    const onSaved = vi.fn();
+    renderForm({ onSaved });
+    type(EVENT_COPY.titleLabel, "Dentist");
+    save();
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("evt-1"));
+    expect(createEventAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Dentist",
+        isAllDay: false,
+        startTime: "2026-12-03T14:30:00.000Z",
+        endTime: "2026-12-03T15:30:00.000Z",
+        visibility: "private",
+        assignedMemberIds: [],
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith(EVENT_COPY.created);
+  });
+
+  it("converts local time to UTC in the browser's zone", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-1" });
+    renderForm({
+      timeZone: "America/New_York",
+      initialValues: newEventFormValues({ now: NOW, timeZone: "America/New_York", scope: "my" }),
+    });
+    type(EVENT_COPY.titleLabel, "Dentist");
+    save();
+    await waitFor(() => expect(createEventAction).toHaveBeenCalledTimes(1));
+    expect(createEventAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startTime: "2026-12-03T14:30:00.000Z",
+        endTime: "2026-12-03T15:30:00.000Z",
+      }),
+    );
+  });
+
+  it("sends the chosen members and visibility", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-2" });
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Soccer Practice");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mia" }));
+    fireEvent.click(screen.getByRole("radio", { name: VISIBILITY_LABELS.family }));
+    save();
+    await waitFor(() => expect(createEventAction).toHaveBeenCalledTimes(1));
+    expect(createEventAction).toHaveBeenCalledWith(
+      expect.objectContaining({ visibility: "family", assignedMemberIds: [MIA_ID] }),
+    );
+  });
+
+  it("shows a server field error under the field", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({
+      status: "error",
+      fieldErrors: { title: "Server says no." },
+    });
+    renderForm();
+    type(EVENT_COPY.titleLabel, "Dentist");
+    save();
+    expect(await screen.findByText("Server says no.")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith(EVENT_COPY.saveFailed);
+  });
+
+  it("shows a server form error inline and in a toast", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "error", formError: EVENT_COPY.forbidden });
+    const onSaved = vi.fn();
+    renderForm({ onSaved });
+    type(EVENT_COPY.titleLabel, "Dentist");
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(EVENT_COPY.forbidden);
+    expect(toast.error).toHaveBeenCalledWith(EVENT_COPY.forbidden);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("calls onCancel from the Cancel button without saving", () => {
+    const onCancel = vi.fn();
+    renderForm({ onCancel });
+    fireEvent.click(screen.getByRole("button", { name: EVENT_COPY.cancel }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(createEventAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("EventForm edit mode", () => {
+  it("updates the event by id and toasts", async () => {
+    vi.mocked(updateEventAction).mockResolvedValue({ status: "ok", id: "evt-9" });
+    const onSaved = vi.fn();
+    renderForm({ eventId: "evt-9", initialValues: { ...defaults(), title: "Old title" }, onSaved });
+    expect(screen.getByLabelText(EVENT_COPY.titleLabel)).toHaveValue("Old title");
+    type(EVENT_COPY.titleLabel, "New title");
+    save();
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("evt-9"));
+    expect(updateEventAction).toHaveBeenCalledWith("evt-9", expect.objectContaining({ title: "New title" }));
+    expect(createEventAction).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith(EVENT_COPY.updated);
+  });
+
+  it("disables the visibility radios and explains why when the viewer is not the creator", () => {
+    renderForm({
+      eventId: "evt-9",
+      canChangeVisibility: false,
+      initialValues: { ...defaults(), title: "Family dinner", visibility: "family" },
+    });
+    for (const radio of screen.getAllByRole("radio")) expect(radio).toBeDisabled();
+    expect(screen.getByRole("radio", { name: VISIBILITY_LABELS.family })).toBeChecked();
+    expect(screen.getByText(EVENT_COPY.visibilityLocked)).toBeInTheDocument();
+  });
+});
