@@ -25,8 +25,9 @@ test("create, view, edit and delete an event", async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: /Dentist/ }).click();
-  const details = page.getByRole("dialog", { name: "Dentist" });
+  const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
   await expect(details).toBeVisible();
+  await expect(details.getByText("Dentist")).toBeVisible();
   await expect(details.getByText(VISIBILITY_LABELS.private)).toBeVisible();
 
   await details.getByRole("button", { name: EVENT_COPY.edit }).click();
@@ -35,9 +36,9 @@ test("create, view, edit and delete an event", async ({ page }) => {
   await edit.getByLabel(EVENT_COPY.titleLabel).fill("Dentist checkup");
   await edit.getByRole("button", { name: EVENT_COPY.save }).click();
   await expect(page.getByText(EVENT_COPY.updated, { exact: true })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Dentist checkup" })).toBeVisible();
+  await expect(details.getByText("Dentist checkup")).toBeVisible();
 
-  await page.getByRole("dialog", { name: "Dentist checkup" }).getByRole("button", { name: EVENT_COPY.delete }).click();
+  await details.getByRole("button", { name: EVENT_COPY.delete }).click();
   const confirm = page.getByRole("dialog", { name: EVENT_COPY.deleteConfirmTitle });
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: EVENT_COPY.deleteConfirm }).click();
@@ -56,7 +57,7 @@ test("cancelling the delete confirm keeps the event", async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: /Piano/ }).click();
-  await page.getByRole("dialog", { name: "Piano" }).getByRole("button", { name: EVENT_COPY.delete }).click();
+  await page.getByRole("dialog", { name: EVENT_COPY.detailsTitle }).getByRole("button", { name: EVENT_COPY.delete }).click();
   const confirm = page.getByRole("dialog", { name: EVENT_COPY.deleteConfirmTitle });
   await confirm.getByRole("button", { name: EVENT_COPY.cancel }).click();
   await expect(confirm).toBeHidden();
@@ -92,7 +93,7 @@ test("an event assigned to a child with Family visibility shows both in the deta
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: /Soccer Practice/ }).click();
-  const details = page.getByRole("dialog", { name: "Soccer Practice" });
+  const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
   await expect(details.getByText("Mia")).toBeVisible();
   await expect(details.getByText(VISIBILITY_LABELS.family)).toBeVisible();
 });
@@ -109,5 +110,5 @@ test("an all-day event shows All day in the details", async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: /Field trip/ }).click();
-  await expect(page.getByRole("dialog", { name: "Field trip" }).getByText(/All day/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: EVENT_COPY.detailsTitle }).getByText(/All day/)).toBeVisible();
 });
