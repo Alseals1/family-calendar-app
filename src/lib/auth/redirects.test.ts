@@ -4,6 +4,7 @@ import {
   confirmErrorMessage,
   confirmFailurePath,
   confirmSuccessPath,
+  invitePath,
   isGuestOnlyPath,
   isNeutralResetRequestError,
   isPublicPath,
@@ -12,6 +13,7 @@ import {
   postAuthPath,
   proxyRedirect,
   resetLinkErrorMessage,
+  safeNextPath,
   updatePasswordError,
 } from "./redirects";
 
@@ -169,5 +171,71 @@ describe("updatePasswordError", () => {
 
   it.each(["weak_password", "session_not_found", undefined])("maps %s to a form error", (code) => {
     expect(updatePasswordError(code)).toEqual({ form: AUTH_COPY.resetFailed });
+  });
+});
+
+const TOKEN = "0123456789abcdef".repeat(4);
+
+describe("invite paths", () => {
+  it("lets a signed-out visitor open /invite/... and does not bounce a signed-in one", () => {
+    expect(isPublicPath("/invite/x")).toBe(true);
+    expect(isGuestOnlyPath("/invite/x")).toBe(false);
+    expect(proxyRedirect({ pathname: `/invite/${TOKEN}`, isAuthenticated: false })).toBeNull();
+    expect(proxyRedirect({ pathname: `/invite/${TOKEN}`, isAuthenticated: true })).toBeNull();
+  });
+
+  it("keeps /invite without a token, and look-alikes, private", () => {
+    expect(isPublicPath("/invite")).toBe(false);
+    expect(isPublicPath("/invitex/y")).toBe(false);
+  });
+
+  it("builds the invite path from a token", () => {
+    expect(invitePath(TOKEN)).toBe(`/invite/${TOKEN}`);
+  });
+});
+
+describe("safeNextPath", () => {
+  it("accepts only /invite/<64 lowercase hex>", () => {
+    expect(safeNextPath(`/invite/${TOKEN}`)).toBe(`/invite/${TOKEN}`);
+  });
+
+  it.each([
+    null,
+    undefined,
+    "",
+    "/calendar",
+    "/",
+    "//evil.test",
+    `//evil.test/invite/${TOKEN}`,
+    `https://evil.test/invite/${TOKEN}`,
+    `/invite/${TOKEN.slice(1)}`,
+    `/invite/${TOKEN}0`,
+    `/invite/${TOKEN}/x`,
+    `/invite/${TOKEN}?x=1`,
+    `/invite/${TOKEN.toUpperCase()}`,
+    "/invite/%2e%2e",
+    `/invite/../${TOKEN}`,
+    `/invite/${TOKEN}\n`,
+    ` /invite/${TOKEN}`,
+  ])("rejects %s", (value) => {
+    expect(safeNextPath(value)).toBeNull();
+  });
+});
+
+describe("confirmSuccessPath with an invite to return to", () => {
+  const next = `/invite/${TOKEN}`;
+
+  it("uses a valid next for email and signup links", () => {
+    expect(confirmSuccessPath({ type: "email", hasFamily: false, next })).toBe(next);
+    expect(confirmSuccessPath({ type: "signup", hasFamily: true, next })).toBe(next);
+  });
+
+  it("ignores next for a recovery link", () => {
+    expect(confirmSuccessPath({ type: "recovery", hasFamily: false, next })).toBe("/reset-password");
+  });
+
+  it("ignores an invalid next", () => {
+    expect(confirmSuccessPath({ type: "email", hasFamily: false, next: "//evil.test" })).toBe("/onboarding");
+    expect(confirmSuccessPath({ type: "email", hasFamily: true, next: null })).toBe("/calendar");
   });
 });
