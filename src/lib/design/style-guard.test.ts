@@ -1,0 +1,66 @@
+// @vitest-environment node
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import { findStyleViolations } from "./style-rules";
+
+/**
+ * The folders that follow DESIGN.md. The list grows as each part of #54 restyles more of the app,
+ * until it covers every component folder.
+ */
+const RESTYLED_PATHS = ["src/app", "src/components/ui", "src/components/layout"];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry) ? [path] : [];
+  });
+}
+
+describe("style rules", () => {
+  it.each([
+    ["a raw hex color", `const c = "#ff00aa";`],
+    ["a short hex color", `<div style={{ color: "#fff" }} />`],
+    ["an rgb() literal", `const c = "rgb(0 0 0)";`],
+    ["an oklch() literal", `const c = "oklch(0.5 0.1 20)";`],
+    ["a palette class", `<p className="text-white" />`],
+    ["a numbered palette class", `<p className="hover:bg-gray-500" />`],
+    ["an arbitrary px value", `<p className="text-[11px]" />`],
+    ["an arbitrary color value", `<p className="bg-[#123456]" />`],
+    ["a shadow", `<div className="p-4 shadow-sm" />`],
+    ["a bare shadow", `<div className="shadow" />`],
+    ["the default radius", `<div className="rounded border" />`],
+    ["a default radius step", `<div className="sm:rounded-xl" />`],
+    ["a side radius step", `<div className="rounded-t-lg" />`],
+    ["a text size above 3xl", `<h1 className="text-4xl" />`],
+  ])("flags %s", (_label, source) => {
+    expect(findStyleViolations(source, "x.tsx")).not.toEqual([]);
+  });
+
+  it.each([
+    ["the two radii and full", `<div className="rounded-control rounded-t-panel sm:rounded-panel rounded-full" />`],
+    ["semantic color classes", `<p className="bg-primary text-primary-foreground border-input" />`],
+    ["a dvh arbitrary value", `<dialog className="max-h-[90dvh]" />`],
+    ["an issue number in a comment", `// Restyled in #123 for the redesign\nconst a = 1;`],
+    ["a block comment with a hex", `/* was #ffffff */\nconst a = 1;`],
+    ["the 3xl text step", `<h2 className="md:text-3xl" />`],
+    ["words that contain the banned names", `const shadowed = "rounded-full"; const background = 1;`],
+  ])("allows %s", (_label, source) => {
+    expect(findStyleViolations(source, "x.tsx")).toEqual([]);
+  });
+
+  it("reports the line of each violation", () => {
+    const [violation] = findStyleViolations(`const a = 1;\n<p className="text-white" />`, "x.tsx");
+    expect(violation).toMatchObject({ file: "x.tsx", line: 2 });
+  });
+});
+
+describe.each(RESTYLED_PATHS)("%s follows DESIGN.md", (dir) => {
+  it("has no raw colors, px values, palette classes, shadows, default radii or oversized text", () => {
+    const violations = sourceFiles(join(process.cwd(), dir)).flatMap((path) =>
+      findStyleViolations(readFileSync(path, "utf8"), relative(process.cwd(), path)),
+    );
+    expect(violations.map((v) => `${v.file}:${v.line} ${v.rule}: ${v.match}`)).toEqual([]);
+  });
+});
