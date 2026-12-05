@@ -28,6 +28,8 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
       />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <span className="min-w-0 grow break-words font-medium">{event.title}</span>
+        {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
+            button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
         <span className="max-w-full text-sm text-muted-foreground tabular-nums">{time}</span>
       </span>
     </button>

@@ -12,7 +12,7 @@ test.use({ timezoneId: TIME_ZONE });
 
 const today = () => localDateKey(new Date(), TIME_ZONE);
 
-test("navigate months", async ({ page }) => {
+test("navigate months", { tag: ["@ac-13"] }, async ({ page }) => {
   await registerAndConfirm(page, "calendar-nav");
   await createFamily(page, { familyName: "The Lees", colorName: COLOR_NAMES.teal });
 
@@ -58,7 +58,7 @@ test("tapping a date opens the form with that date", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Swim meet/ })).toBeVisible();
 });
 
-test("switch Month → Week → Agenda", async ({ page }) => {
+test("switch Month → Week → Agenda", { tag: ["@ac-13"] }, async ({ page }) => {
   await registerAndConfirm(page, "calendar-views");
   await createFamily(page, { familyName: "The Okafors", colorName: COLOR_NAMES.green });
 

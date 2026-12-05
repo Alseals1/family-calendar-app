@@ -3,7 +3,7 @@ import { AUTH_COPY, COLOR_NAMES, FAMILY_COPY, NAV_COPY } from "../src/lib/copy";
 import { createFamily } from "./helpers/family";
 import { logIn, registerAndConfirm, TEST_NAME } from "./helpers/users";
 
-test("a new user creates a family, lands on the calendar and is listed as owner", async ({
+test("a new user creates a family, lands on the calendar and is listed as owner", { tag: ["@ac-2"] }, async ({
   page,
 }) => {
   await registerAndConfirm(page, "family");

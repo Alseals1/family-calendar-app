@@ -1,5 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
+import { CALENDAR_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import type { WeekStartsOn } from "@/lib/dates/ranges";
 import type { MonthKey } from "./month-grid";
@@ -31,6 +32,14 @@ export function dayLabel(date: DateKey): string {
 
 export function dayNumber(date: DateKey): number {
   return Number(date.slice(8, 10));
+}
+
+/**
+ * The name of a week column header, which shows `weekday` and the day number. It starts with that
+ * visible text, as WCAG 2.5.3 (label in name) asks, then says what the button does.
+ */
+export function weekHeaderLabel(date: DateKey, weekday: string): string {
+  return `${weekday} ${dayNumber(date)}, ${CALENDAR_COPY.newEventOn(dayLabel(date))}`;
 }
 
 /** The seven weekday headers, starting from the week start. */

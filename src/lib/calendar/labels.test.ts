@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayNumber, hourLabel, monthLabel, weekdayLabels, weekRangeLabel } from "./labels";
+import { dayLabel, dayNumber, hourLabel, monthLabel, weekdayLabels, weekHeaderLabel, weekRangeLabel } from "./labels";
 
 describe("calendar labels", () => {
   it("names a month", () => {
@@ -38,5 +38,9 @@ describe("hourLabel", () => {
     expect(hourLabel(7)).toBe("7 AM");
     expect(hourLabel(12)).toBe("12 PM");
     expect(hourLabel(23)).toBe("11 PM");
+  });
+
+  it("names a week header starting with the visible weekday and number (WCAG 2.5.3)", () => {
+    expect(weekHeaderLabel("2026-11-03", "Tue")).toBe("Tue 3, New event on Tuesday, November 3, 2026");
   });
 });

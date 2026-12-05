@@ -59,7 +59,7 @@ test("login: display and body fonts, a visible focus ring on the primary button,
   await expectNoSideScroll(page, "/login");
 });
 
-test("signed-in screens: display titles, nav focus and targets, no sideways scroll", async ({ page }) => {
+test("signed-in screens: display titles, nav focus and targets, no sideways scroll", { tag: ["@ac-16"] }, async ({ page }) => {
   await registerAndConfirm(page, "design");
   const onboardingHeading = page.getByRole("heading", { level: 1 });
   await expect(onboardingHeading).toBeVisible();

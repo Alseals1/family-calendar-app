@@ -25,7 +25,7 @@ async function pickScope(page: Page, name: string) {
   await expect(scopeButton(page, name)).toHaveAttribute("aria-pressed", "true");
 }
 
-test("B sees only what the scopes allow, and an event made private disappears for B", async ({ page, browser }, testInfo) => {
+test("B sees only what the scopes allow, and an event made private disappears for B", { tag: ["@ac-7", "@ac-9", "@ac-10", "@ac-11", "@ac-12"] }, async ({ page, browser }, testInfo) => {
   const { spouse, spouseContext } = await familyWithSpouse(page, browser, testInfo, "Sam");
   try {
     // A adds Mia, then creates the events.

@@ -4,6 +4,7 @@ import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { eventColor } from "@/lib/events/color";
 import { makeEvent, MEMBERS } from "@/lib/events/fixtures";
 import { formatDayTime } from "@/lib/events/format";
+import { EventList } from "./event-list";
 import { EventRow } from "./event-row";
 
 const CHICAGO = "America/Chicago";
@@ -45,5 +46,24 @@ describe("EventRow", () => {
     expect(dot).toHaveStyle({ backgroundColor: eventColor(event, MEMBERS) });
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith("band");
+  });
+});
+
+// WCAG 2.5.3 (label in name), which axe checks on /calendar and /home: a row's accessible name has to
+// contain the text it shows, and the title and time have to be apart in that text.
+
+describe("an event row", () => {
+  it("is named by its title and the time it shows", () => {
+    render(
+      <EventList
+        events={[makeEvent({ id: "a", title: "Dentist" })]}
+        members={MEMBERS}
+        timeZone="UTC"
+        onOpenEvent={vi.fn()}
+      />,
+    );
+    const row = screen.getByRole("button");
+    expect(row).toHaveAccessibleName("Dentist, 3:00 PM – 4:00 PM");
+    expect(row.textContent).toBe("Dentist 3:00 PM – 4:00 PM");
   });
 });

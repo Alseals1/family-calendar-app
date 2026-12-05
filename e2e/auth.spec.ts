@@ -14,7 +14,7 @@ async function expectAlert(page: Page, text: string) {
   await expect(page.getByRole("alert").filter({ hasText: text })).toHaveText(text);
 }
 
-test("register, confirm through the email, and land on onboarding", async ({ page }) => {
+test("register, confirm through the email, and land on onboarding", { tag: ["@ac-1"] }, async ({ page }) => {
   const email = uniqueEmail("register");
   await fillRegister(page, email);
   await expect(page.getByText(email)).toBeVisible();
@@ -33,7 +33,7 @@ test("log out sends the user to /login and protects /calendar", async ({ page })
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("log in lands on onboarding for a user without a family", async ({ page }) => {
+test("log in lands on onboarding for a user without a family", { tag: ["@ac-1"] }, async ({ page }) => {
   const { email, password } = await registerAndConfirm(page, "login");
   await page.getByRole("button", { name: AUTH_COPY.logoutLabel }).click();
   await expect(page).toHaveURL(/\/login$/);

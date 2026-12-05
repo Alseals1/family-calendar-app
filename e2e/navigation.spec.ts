@@ -32,7 +32,7 @@ test("the nav opens each screen and marks it active", async ({ page }) => {
   }
 });
 
-test("the nav is a sidebar on desktop and a bottom bar on phone", async ({ page }) => {
+test("the nav is a sidebar on desktop and a bottom bar on phone", { tag: ["@ac-16"] }, async ({ page }) => {
   await signedInWithFamily(page, "nav-place");
   const box = await mainNav(page).boundingBox();
   expect(box).not.toBeNull();
