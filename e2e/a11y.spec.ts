@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import {
+  APP_NAME,
   AUTH_COPY,
   CALENDAR_COPY,
   COLOR_NAMES,
@@ -77,6 +78,35 @@ test("onboarding and the reset-password page have no axe violations", async ({ p
   await expect(page).toHaveURL(/\/reset-password$/);
   await expect(page.getByLabel(AUTH_COPY.newPasswordLabel)).toBeVisible();
   await scan(page, "/reset-password");
+});
+
+// WCAG 2.4.2 (page titled). The reset request sets a cookie, so Next re-renders the route. With
+// streaming metadata that re-render removed <title> for good in a fraction of the runs, which made
+// the axe `document-title` scan fail at random. A drop is rare per submit, so submit several times
+// and watch every DOM change, not only the final state.
+test("the page title survives the reset request", async ({ page }) => {
+  const { email } = await registerAndConfirm(page, "a11y-title");
+  await page.getByRole("button", { name: AUTH_COPY.logoutLabel }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  for (let round = 1; round <= 8; round++) {
+    await page.goto("/forgot-password");
+    await page.evaluate(() => {
+      const watched = window as unknown as { __minTitles: number };
+      watched.__minTitles = document.querySelectorAll("title").length;
+      new MutationObserver(() => {
+        watched.__minTitles = Math.min(watched.__minTitles, document.querySelectorAll("title").length);
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    });
+    await page.getByLabel(AUTH_COPY.emailLabel).fill(email);
+    await page.getByRole("button", { name: AUTH_COPY.forgotPasswordSubmit }).click();
+    await expect(page.getByRole("heading", { name: AUTH_COPY.checkEmailTitle })).toBeVisible();
+    expect(
+      await page.evaluate(() => (window as unknown as { __minTitles: number }).__minTitles),
+      `<title> count never dropped below 1 (round ${round})`,
+    ).toBe(1);
+    await expect(page).toHaveTitle(APP_NAME);
+  }
 });
 
 test("the calendar and its event dialogs have no axe violations", async ({ page }) => {
