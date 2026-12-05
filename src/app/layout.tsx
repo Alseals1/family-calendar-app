@@ -21,6 +21,9 @@ const body = Atkinson_Hyperlegible_Next({
   weight: "variable",
   variable: "--font-atkinson",
   display: "swap",
+  // Next has no metric overrides for this family and warns on every build; the CSS stack falls back
+  // to the system sans instead.
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
