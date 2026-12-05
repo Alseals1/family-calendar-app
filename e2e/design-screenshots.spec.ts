@@ -1,0 +1,51 @@
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { AUTH_COPY, COLOR_NAMES } from "../src/lib/copy";
+import { createEvent, openNewEvent } from "./helpers/events";
+import { createFamily } from "./helpers/family";
+import { registerAndConfirm } from "./helpers/users";
+
+// Opt-in screenshots for the design review (#54, D-17). Nothing is compared and nothing is committed:
+// the shots differ between macOS and the Linux CI. Run:
+//   DESIGN_SCREENSHOTS=1 npx playwright test e2e/design-screenshots.spec.ts
+// Playwright empties test-results/ on every run, so set DESIGN_SCREENSHOTS_DIR to keep a set
+// (for example the "before" shots) somewhere else.
+const OUT_DIR = process.env.DESIGN_SCREENSHOTS_DIR ?? join("test-results", "design-screenshots");
+
+test.skip(!process.env.DESIGN_SCREENSHOTS, "opt-in: set DESIGN_SCREENSHOTS=1");
+
+test("design screenshots of the main screens", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Shots of the finished state: dialogs fade in, and reduced motion turns the fade off.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const project = test.info().project.name;
+  const shot = (screen: string) =>
+    page.screenshot({ path: join(OUT_DIR, `${screen}-${project}.png`), fullPage: true });
+
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1, name: AUTH_COPY.loginTitle })).toBeVisible();
+  await shot("login");
+
+  await registerAndConfirm(page, "shots");
+  await shot("onboarding");
+
+  await createFamily(page, { familyName: "The Screenshots", colorName: COLOR_NAMES.teal });
+  await createEvent(page, { title: "School run", visibility: "family" });
+  await createEvent(page, { title: "Dentist", visibility: "shared" });
+
+  await page.goto("/calendar?view=month");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await shot("calendar-month");
+
+  const dialog = await openNewEvent(page);
+  await expect(dialog).toBeVisible();
+  await shot("event-dialog");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  for (const screen of ["home", "family", "settings"]) {
+    await page.goto(`/${screen}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await shot(screen);
+  }
+});

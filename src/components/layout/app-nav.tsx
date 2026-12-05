@@ -17,7 +17,7 @@ export function AppNav({ variant }: { variant: "sidebar" | "tabbar" }) {
         aria-label={NAV_COPY.mainLabel}
         className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex"
       >
-        <p className="px-3 pt-2 text-lg font-semibold tracking-tight">{APP_NAME}</p>
+        <p className="px-3 pt-2 font-display text-lg font-semibold">{APP_NAME}</p>
         <NavLinks pathname={pathname} variant="sidebar" />
       </nav>
     );

@@ -9,6 +9,7 @@ import { CALENDAR_PATH, invitePath } from "@/lib/auth/redirects";
 import { APP_NAME, INVITE_COPY } from "@/lib/copy";
 import { invitationTokenSchema } from "@/lib/family/schemas";
 import { createClient } from "@/lib/supabase/server";
+import { MASTHEAD_HEADING_CLASS } from "@/components/layout/masthead";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,9 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-6">
-      <div className="flex items-center justify-center gap-2 text-primary">
+      <div className="flex items-center justify-center gap-2 text-foreground">
         <CalendarDays aria-hidden="true" className="size-6" />
-        <span className="text-lg font-semibold">{APP_NAME}</span>
+        <span className="font-display text-lg font-semibold">{APP_NAME}</span>
       </div>
       {valid ? <InviteBody token={token} /> : <p role="alert">{INVITE_COPY.invalidLink}</p>}
     </main>
@@ -43,9 +44,9 @@ async function InviteBody({ token }: { token: string }) {
   if (await hasFamily(supabase, user.id)) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{INVITE_COPY.alreadyInFamilyHeading}</h1>
+        <h1 className={MASTHEAD_HEADING_CLASS}>{INVITE_COPY.alreadyInFamilyHeading}</h1>
         <p className="text-sm text-muted-foreground">{INVITE_COPY.alreadyInFamilyBody}</p>
-        <Link href={CALENDAR_PATH} className="text-sm font-medium text-foreground underline">
+        <Link href={CALENDAR_PATH} className="text-sm font-medium text-foreground underline underline-offset-4">
           {INVITE_COPY.goToCalendar}
         </Link>
       </div>
@@ -62,7 +63,7 @@ async function InviteBody({ token }: { token: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{INVITE_COPY.acceptHeading}</h1>
+        <h1 className={MASTHEAD_HEADING_CLASS}>{INVITE_COPY.acceptHeading}</h1>
         <p className="text-sm text-muted-foreground">{INVITE_COPY.acceptIntro}</p>
         <p className="text-sm text-muted-foreground">
           {INVITE_COPY.signedInAs} <strong className="text-foreground">{user.email}</strong>

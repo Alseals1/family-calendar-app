@@ -2,14 +2,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
+// DESIGN.md, Components: ink primary, outline on surface, destructive. One focus ring; hover only
+// where the device hovers (Tailwind's hover: variant) and never on a disabled button.
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition-colors duration-(--duration-fast) ease-out focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline: "border border-border bg-background hover:bg-accent hover:text-accent-foreground",
-        destructive: "bg-destructive text-background hover:bg-destructive/90",
+        default: "bg-primary text-primary-foreground hover:not-disabled:bg-primary-hover",
+        outline: "border border-input bg-surface text-foreground hover:not-disabled:bg-accent hover:not-disabled:text-accent-foreground",
+        destructive: "bg-destructive text-destructive-foreground hover:not-disabled:bg-destructive/90",
       },
       width: { auto: "", full: "w-full" },
     },
