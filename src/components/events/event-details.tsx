@@ -19,7 +19,7 @@ export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDele
   const assigned = members.filter((member) => event.assignedMemberIds.includes(member.id));
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="break-words text-xl font-semibold">{event.title}</h3>
+      <h3 className="break-words font-display text-xl font-semibold">{event.title}</h3>
       <p>{formatEventWhen(event, timeZone)}</p>
       {event.location ? <Detail label={EVENT_COPY.locationLabel}>{event.location}</Detail> : null}
       {event.description ? (

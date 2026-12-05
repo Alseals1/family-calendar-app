@@ -21,7 +21,7 @@ export function AgendaView({ start, today, timeZone, events, members, onOpenEven
   const days = agendaDays(events, start, timeZone);
   if (days.length === 0) return <p className="py-6 text-center text-muted-foreground">{CALENDAR_COPY.noEventsAgenda}</p>;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       {days.map((day) => (
         <DaySection
           key={day.date}

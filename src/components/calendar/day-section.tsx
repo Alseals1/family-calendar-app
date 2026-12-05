@@ -20,15 +20,15 @@ type DaySectionProps = {
   onAdd?: (date: DateKey) => void;
 };
 
-/** One day as a list section: a heading (with a Today badge), an optional add button, and its events. */
+/** One day as a list section: a Fraunces heading over a rule (with a Today badge), an optional add button, and its events. */
 export function DaySection({ date, today, events, members, timeZone, onOpenEvent, onAdd }: DaySectionProps) {
   const headingId = useId();
   const label = dayLabel(date);
   const isToday = date === today;
   return (
-    <section aria-labelledby={headingId} className="overflow-hidden rounded-lg border border-border">
-      <div className="flex min-h-11 items-center gap-2 bg-muted/40 pl-4">
-        <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 text-sm font-semibold">
+    <section aria-labelledby={headingId} className="flex flex-col">
+      <div className="flex min-h-11 items-center gap-2 border-b border-border pl-2">
+        <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 font-display text-lg font-semibold">
           {label}
         </h3>
         {isToday ? (
@@ -41,7 +41,7 @@ export function DaySection({ date, today, events, members, timeZone, onOpenEvent
             type="button"
             aria-label={CALENDAR_COPY.newEventOn(label)}
             onClick={() => onAdd(date)}
-            className="ml-auto flex size-11 shrink-0 items-center justify-center outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset"
           >
             <Plus aria-hidden="true" className="size-4" />
           </button>
@@ -50,7 +50,7 @@ export function DaySection({ date, today, events, members, timeZone, onOpenEvent
       {events.length > 0 ? (
         <EventList events={events} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
       ) : (
-        <p className="px-4 py-3 text-sm text-muted-foreground">{CALENDAR_COPY.noEventsDay}</p>
+        <p className="px-2 py-3 text-sm text-muted-foreground">{CALENDAR_COPY.noEventsDay}</p>
       )}
     </section>
   );

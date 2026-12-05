@@ -23,11 +23,14 @@ type MonthViewProps = {
   onShowMore: (date: DateKey) => void;
 };
 
-/** The month grid (CAL-2): a weekday header and one row per week, with events as chips and bars. */
+/**
+ * The month grid (CAL-2): a weekday header and one row per week, with events as chips and bars. A
+ * ruled sheet (DESIGN.md): hairline rules between the days, no boxes.
+ */
 export function MonthView({ month, weekStartsOn, ...row }: MonthViewProps) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
-      <div aria-hidden="true" className="grid grid-cols-7 bg-muted/40 text-center text-xs font-medium text-muted-foreground">
+    <div className="overflow-hidden border-b border-border">
+      <div aria-hidden="true" className="grid grid-cols-7 text-center text-xs font-medium text-muted-foreground">
         {weekdayLabels(weekStartsOn).map((label) => (
           <div key={label} className="py-1.5">
             {label}

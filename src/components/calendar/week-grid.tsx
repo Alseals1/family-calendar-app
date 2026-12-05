@@ -30,8 +30,8 @@ export function WeekGrid({ date, today, timeZone, weekStartsOn, events, members,
   const long = events.filter((event) => isLongEvent(event, timeZone));
   const single = events.filter((event) => !isLongEvent(event, timeZone));
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
-      <div className="overflow-y-hidden border-b border-border bg-muted/40 [scrollbar-gutter:stable]">
+    <div className="overflow-hidden border-b border-border">
+      <div className="overflow-y-hidden border-b border-border [scrollbar-gutter:stable]">
         <div className="grid" style={{ gridTemplateColumns: WEEK_GRID_COLUMNS }}>
           <div aria-hidden="true" />
           {week.map((day, col) => (
@@ -43,14 +43,14 @@ export function WeekGrid({ date, today, timeZone, weekStartsOn, events, members,
               data-selected={day === selectedDate ? "true" : undefined}
               onClick={() => onSelectDate(day)}
               className={cn(
-                "flex min-h-11 flex-col items-center justify-center border-l border-border py-1 text-xs text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex min-h-11 flex-col items-center justify-center border-l border-border py-1 text-xs text-muted-foreground transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset",
                 day === selectedDate && "ring-2 ring-inset ring-ring",
               )}
             >
               <span>{weekdays[col]}</span>
               <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full text-sm font-medium text-foreground",
+                  "flex size-6 items-center justify-center rounded-full font-display text-sm font-medium tabular-nums text-foreground",
                   day === today && "bg-primary font-semibold text-primary-foreground",
                 )}
               >

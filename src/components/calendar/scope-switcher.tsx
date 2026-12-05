@@ -4,6 +4,7 @@ import { CALENDAR_SCOPES } from "@/lib/calendar/filters";
 import { CALENDAR_COPY } from "@/lib/copy";
 import type { CalendarScope } from "@/lib/events/defaults";
 import { cn } from "@/lib/utils";
+import { SEGMENT_CLASS, SEGMENT_IDLE_CLASS, SEGMENT_SELECTED_CLASS, SEGMENTED_GROUP_CLASS } from "@/components/ui/segmented";
 
 type ScopeSwitcherProps = {
   scope: CalendarScope;
@@ -13,7 +14,7 @@ type ScopeSwitcherProps = {
 /** My Calendar, Family Calendar and All visible (CAL-4): a group of buttons, the current one pressed. */
 export function ScopeSwitcher({ scope, onChange }: ScopeSwitcherProps) {
   return (
-    <div role="group" aria-label={CALENDAR_COPY.scopeSwitcherLabel} className="flex rounded-lg border border-border p-0.5">
+    <div role="group" aria-label={CALENDAR_COPY.scopeSwitcherLabel} className={SEGMENTED_GROUP_CLASS}>
       {CALENDAR_SCOPES.map((name) => (
         <button
           key={name}
@@ -21,8 +22,8 @@ export function ScopeSwitcher({ scope, onChange }: ScopeSwitcherProps) {
           aria-pressed={name === scope}
           onClick={() => onChange(name)}
           className={cn(
-            "flex min-h-11 flex-1 items-center justify-center rounded-md px-4 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            name === scope ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+            SEGMENT_CLASS,
+            name === scope ? SEGMENT_SELECTED_CLASS : SEGMENT_IDLE_CLASS,
           )}
         >
           {CALENDAR_COPY.scopes[name]}

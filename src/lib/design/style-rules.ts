@@ -56,10 +56,10 @@ export const STYLE_RULES: StyleRule[] = [
   {
     id: "default-radius",
     pattern: new RegExp(
-      String.raw`${START}rounded(?:-(?:${RADIUS_SIDES}))?(?:-(?!(?:control|panel|full)${END})[\w\[\].\/]+)?${END}`,
+      String.raw`${START}rounded(?:-(?:${RADIUS_SIDES}))?(?:-(?!(?:control|panel|full|none)${END})[\w\[\].\/]+)?${END}`,
       "g",
     ),
-    message: "Use rounded-control, rounded-panel or rounded-full (DESIGN.md, Radius).",
+    message: "Use rounded-control, rounded-panel, rounded-full or rounded-none (DESIGN.md, Radius).",
   },
   {
     id: "oversized-text",

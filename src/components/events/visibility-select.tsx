@@ -1,6 +1,8 @@
 import { FieldError } from "@/components/auth/field-error";
 import { EVENT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { VISIBILITIES, type Visibility } from "@/lib/events/schema";
+import { cn } from "@/lib/utils";
+import { CHOICE_INPUT_CLASS, CHOICE_ROW_CLASS } from "@/components/ui/choice";
 
 type VisibilitySelectProps = {
   value: Visibility;
@@ -16,17 +18,17 @@ export function VisibilitySelect({ value, onChange, disabled, hint, error }: Vis
     .filter(Boolean)
     .join(" ");
   return (
-    <fieldset disabled={disabled} aria-describedby={describedBy || undefined} className="flex flex-col gap-1.5">
+    <fieldset disabled={disabled} aria-describedby={describedBy || undefined} className="flex flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">{EVENT_COPY.visibilityLabel}</legend>
       {VISIBILITIES.map((option) => (
-        <label key={option} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm has-[:disabled]:opacity-60">
+        <label key={option} className={cn(CHOICE_ROW_CLASS, "items-center text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60")}>
           <input
             type="radio"
             name="visibility"
             value={option}
             checked={value === option}
             onChange={() => onChange(option)}
-            className="size-4 accent-primary"
+            className={CHOICE_INPUT_CLASS}
           />
           {VISIBILITY_LABELS[option]}
         </label>

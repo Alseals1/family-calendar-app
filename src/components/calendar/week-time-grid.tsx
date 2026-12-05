@@ -46,7 +46,7 @@ function Block({
         backgroundColor: background,
         color: readableTextColor(background),
       }}
-      className="absolute z-10 overflow-hidden rounded-md border border-background px-1.5 py-0.5 text-left leading-tight text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="absolute z-10 overflow-hidden rounded-control border border-background px-1.5 py-0.5 text-left leading-tight text-xs font-medium focus-ring"
     >
       {event.title}
     </button>
@@ -71,7 +71,7 @@ export function WeekTimeGrid({ week, events, members, timeZone, onOpenEvent }: W
       <div className="grid" style={{ gridTemplateColumns: WEEK_GRID_COLUMNS }}>
         <div aria-hidden="true">
           {HOURS.map((hour) => (
-            <div key={hour} style={{ height: HOUR_HEIGHT }} className="pr-1 text-right text-xs text-muted-foreground">
+            <div key={hour} style={{ height: HOUR_HEIGHT }} className="pr-1 text-right text-xs text-muted-foreground tabular-nums">
               {hourLabel(hour)}
             </div>
           ))}

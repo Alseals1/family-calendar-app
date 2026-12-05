@@ -21,7 +21,7 @@ export function MemberToggleChip({ member, selected, onToggle }: MemberToggleChi
         selected ? { backgroundColor: member.calendar_color, color: readableTextColor(member.calendar_color) } : undefined
       }
       className={cn(
-        "relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-sm font-medium has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+        "relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-input bg-surface px-4 text-sm font-medium transition-colors duration-(--duration-fast)",
         selected && "border-transparent",
       )}
     >

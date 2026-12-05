@@ -1,6 +1,7 @@
 import { MemberAvatar } from "@/components/family/member-avatar";
 import { HOME_COPY } from "@/lib/copy";
 import type { ChildView, MemberView } from "@/lib/family/queries";
+import { SECTION_HEADING_CLASS } from "@/components/layout/section";
 
 type MembersRowProps = { adults: MemberView[]; kids: ChildView[] };
 
@@ -9,7 +10,7 @@ export function MembersRow({ adults, kids }: MembersRowProps) {
   const people = [...adults, ...kids];
   return (
     <section aria-labelledby="home-members-heading" className="flex flex-col gap-2">
-      <h2 id="home-members-heading" className="text-sm font-semibold text-muted-foreground">
+      <h2 id="home-members-heading" className={SECTION_HEADING_CLASS}>
         {HOME_COPY.membersHeading}
       </h2>
       {/* Scrolls sideways inside itself on a phone; the page never does. */}

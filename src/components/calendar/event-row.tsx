@@ -19,7 +19,7 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
       type="button"
       aria-label={label}
       onClick={() => onOpen(event.id)}
-      className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset"
     >
       <span
         aria-hidden="true"
@@ -27,7 +27,7 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
         style={{ backgroundColor: eventColor(event, members) }}
       />
       <span className="min-w-0 flex-1 break-words font-medium">{event.title}</span>
-      <span className="shrink-0 text-sm text-muted-foreground">{time}</span>
+      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{time}</span>
     </button>
   );
 }
