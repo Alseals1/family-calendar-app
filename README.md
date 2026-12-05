@@ -36,7 +36,7 @@ You need:
 
 - **Node 24.** `nvm use` reads `.nvmrc`.
 - **Docker**, running. The local Supabase stack runs in containers.
-- **Supabase CLI 2.75 or newer.** Install it with `brew install supabase/tap/supabase`, or use it through `npx supabase`.
+- **Supabase CLI 2.75 or newer.** Install it with `brew install supabase/tap/supabase`, then check that `supabase --version` prints 2.75 or higher. The commands in this README call `supabase` directly.
 
 ```sh
 git clone <repository-url> family-calendar
@@ -58,8 +58,8 @@ cp .env.example .env.local
 
 | Variable | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Locally: `API_URL` from `npx supabase status -o env`. In production: the Supabase project URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Locally: `ANON_KEY` from `npx supabase status -o env`. In production: the project's anon (public) key. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Locally: `API_URL` from `supabase status -o env`. In production: the Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Locally: `ANON_KEY` from `supabase status -o env`. In production: the project's anon (public) key. |
 | `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. The code does not read this variable today: invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase. Keep it set so it stays in step with that setting. |
 
 - `.env.local` is ignored by git. Never commit it.
@@ -71,8 +71,8 @@ cp .env.example .env.local
 The app only ever talks to a local Supabase stack with made-up data while you develop and test. Never point it at a hosted project.
 
 1. Start Docker.
-2. Start the stack: `npx supabase start`. The first start downloads the images and applies every migration. If the stack is already running, the command just says so.
-3. Copy `API_URL` and `ANON_KEY` from `npx supabase status -o env` into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Start the stack: `supabase start`. The first start downloads the images and applies every migration. If the stack is already running, the command just says so.
+3. Copy `API_URL` and `ANON_KEY` from `supabase status -o env` into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
 There is one local stack, shared by every checkout and worktree on the machine (project id `family-calendar`). Do not change its ports or project id, and do not stop it while another checkout is using it.
 
@@ -86,20 +86,20 @@ Auth emails (the confirmation link after you register, the password reset link) 
 
 `npm run test:db` and `npm run test:integration` need the stack running. The integration tests read the URL and key from the environment, or from `supabase status` when those are not set.
 
-If `npm run db:types` or `npm run test:db` reports `invalid keys` in `config.toml`, an older Supabase CLI is ahead of Homebrew's on your `PATH` (for example one in a parent folder's `node_modules/.bin`). Check with `npm exec -- supabase --version`.
+If `npm run db:types` or `npm run test:db` reports `invalid keys` in `config.toml`, an older Supabase CLI is ahead of Homebrew's on your `PATH` (for example one in a parent folder's `node_modules/.bin`, which npm scripts and `npx` also pick up). Check with `npm exec -- supabase --version`, and remove the older copy.
 
 ## Database migrations
 
 Every database change is a migration file in `supabase/migrations/`, never a manual edit. Do not edit a migration once it is merged: add a new one.
 
 ```sh
-npx supabase migration new <name>   # create an empty, timestamped migration
-npx supabase migration up           # apply pending migrations to the running local database
-npx supabase db reset               # rebuild the local database from all migrations and supabase/seed.sql
+supabase migration new <name>   # create an empty, timestamped migration
+supabase migration up           # apply pending migrations to the running local database
+supabase db reset               # rebuild the local database from all migrations and supabase/seed.sql
 npm run db:types                    # regenerate src/types/database.ts after a schema change
 ```
 
-- `npx supabase db reset` wipes the local database. On a machine where other checkouts or agents share the stack, it wipes their test data too, so use `migration up` unless you need a clean slate.
+- `supabase db reset` wipes the local database. On a machine where other checkouts or agents share the stack, it wipes their test data too, so use `migration up` unless you need a clean slate.
 - Every table has Row Level Security on, with a policy for each way the app reads or writes it. Every database change adds pgTAP tests in `supabase/tests/`, including a test that proves who cannot read or write.
 - `supabase/seed.sql` is local sample data only. It is never used in production.
 - Applying migrations to the production database is described under [Deployment](#deployment).
@@ -146,8 +146,8 @@ A first run, with the stack started and `.env.local` filled in:
 2. **Apply the migrations** from your own machine, with the project ref from the dashboard:
 
    ```sh
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push
+   supabase link --project-ref <project-ref>
+   supabase db push
    ```
 
    This also creates the private `avatars` storage bucket, which a migration defines. Do not seed production: `supabase/seed.sql` is local sample data.
