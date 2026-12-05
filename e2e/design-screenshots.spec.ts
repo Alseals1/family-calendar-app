@@ -16,6 +16,8 @@ test.skip(!process.env.DESIGN_SCREENSHOTS, "opt-in: set DESIGN_SCREENSHOTS=1");
 
 test("design screenshots of the main screens", async ({ page }) => {
   test.setTimeout(120_000);
+  // Shots of the finished state: dialogs fade in, and reduced motion turns the fade off.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const project = test.info().project.name;
   const shot = (screen: string) =>
     page.screenshot({ path: join(OUT_DIR, `${screen}-${project}.png`), fullPage: true });
