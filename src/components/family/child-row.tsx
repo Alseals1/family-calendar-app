@@ -8,6 +8,8 @@ import { deleteChild } from "@/lib/family/actions";
 import type { ChildView } from "@/lib/family/queries";
 import { ChildForm } from "./child-form";
 import { MemberAvatar } from "./member-avatar";
+import { cn } from "@/lib/utils";
+import { RULED_ROW_CLASS } from "@/components/layout/section";
 
 type Step = "view" | "edit" | "confirm" | "failed" | "deleted";
 
@@ -27,7 +29,7 @@ export function ChildRow({ familyId, child }: { familyId: string; child: ChildVi
 
   if (step === "deleted") return null;
   return (
-    <li aria-labelledby={labelId} className="flex flex-col gap-3 px-4 py-2">
+    <li aria-labelledby={labelId} className={cn("flex flex-col gap-3", RULED_ROW_CLASS)}>
       <div className="flex min-h-11 flex-wrap items-center gap-3">
         <MemberAvatar name={child.name} color={child.color} avatarUrl={child.avatarUrl} />
         <span id={labelId} className="min-w-0 flex-1 break-words">
@@ -40,7 +42,7 @@ export function ChildRow({ familyId, child }: { familyId: string; child: ChildVi
               <Button type="button" variant="outline" onClick={() => setStep("view")} disabled={pending}>
                 {FAMILY_COPY.cancel}
               </Button>
-              <Button type="button" onClick={confirmDelete} disabled={pending}>
+              <Button type="button" variant="destructive" onClick={confirmDelete} disabled={pending}>
                 {FAMILY_COPY.confirmDelete}
               </Button>
             </span>

@@ -7,6 +7,8 @@ import type { PendingInvitation } from "@/lib/family/queries";
 import { INVITE_COPY } from "@/lib/copy";
 import { Button } from "@/components/ui/button";
 import { useInviteLink } from "./invite-link-context";
+import { cn } from "@/lib/utils";
+import { RULED_ROW_CLASS } from "@/components/layout/section";
 
 type Step = "idle" | "confirm" | "failed" | "revoked";
 
@@ -30,7 +32,7 @@ export function PendingInvitationRow({ invitation }: { invitation: PendingInvita
 
   if (step === "revoked") return null;
   return (
-    <li aria-labelledby={labelId} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2">
+    <li aria-labelledby={labelId} className={cn("flex min-h-11 flex-wrap items-center gap-2", RULED_ROW_CLASS)}>
       <span id={labelId} className="min-w-0 flex-1 break-all">
         {invitation.email}
       </span>
@@ -39,7 +41,7 @@ export function PendingInvitationRow({ invitation }: { invitation: PendingInvita
           <Button type="button" variant="outline" onClick={() => setStep("idle")} disabled={pending}>
             {INVITE_COPY.cancel}
           </Button>
-          <Button type="button" onClick={confirm} disabled={pending}>
+          <Button type="button" variant="destructive" onClick={confirm} disabled={pending}>
             {INVITE_COPY.confirmRevoke}
           </Button>
         </span>

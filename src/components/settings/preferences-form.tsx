@@ -11,6 +11,9 @@ import { CALENDAR_COPY, SETTINGS_COPY } from "@/lib/copy";
 import type { CalendarView, WeekStartsOn } from "@/lib/dates/ranges";
 import { updatePreferences } from "@/lib/settings/actions";
 import { preferencesSchema } from "@/lib/settings/schemas";
+import { cn } from "@/lib/utils";
+import { CHOICE_INPUT_CLASS, CHOICE_ROW_CLASS } from "@/components/ui/choice";
+import { FIELD_CLASS } from "@/components/ui/field-classes";
 
 type PreferencesFormProps = { weekStartsOn: WeekStartsOn; defaultView: CalendarView };
 type Errors = Partial<Record<"weekStartsOn" | "defaultView", string>>;
@@ -60,15 +63,15 @@ export function PreferencesForm({ weekStartsOn, defaultView }: PreferencesFormPr
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <fieldset aria-describedby={errors.weekStartsOn ? weekErrorId : undefined} className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">{SETTINGS_COPY.weekStartsOnLabel}</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <div className="flex flex-wrap gap-3">
           {WEEK_STARTS.map(({ value, label }) => (
-            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <label key={value} className={cn(CHOICE_ROW_CLASS, "items-center text-sm")}>
               <input
                 type="radio"
                 name="weekStartsOn"
                 value={value}
                 defaultChecked={value === weekStartsOn}
-                className="size-5 accent-primary"
+                className={CHOICE_INPUT_CLASS}
               />
               {label}
             </label>
@@ -84,7 +87,7 @@ export function PreferencesForm({ weekStartsOn, defaultView }: PreferencesFormPr
           defaultValue={defaultView}
           aria-invalid={errors.defaultView ? true : undefined}
           aria-describedby={errors.defaultView ? `${viewId}-error` : undefined}
-          className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+          className={cn(FIELD_CLASS, "min-h-11")}
         >
           {CALENDAR_VIEWS.map((view) => (
             <option key={view} value={view}>

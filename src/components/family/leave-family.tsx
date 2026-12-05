@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FAMILY_COPY } from "@/lib/copy";
 import { leaveFamily } from "@/lib/family/actions";
 import { leaveCase } from "@/lib/family/leave-case";
+import { PANEL_CLASS } from "@/components/layout/section";
 
 type LeaveFamilyProps = { viewerIsOwner: boolean; adultCount: number; otherAdultName?: string };
 
@@ -42,13 +43,13 @@ export function LeaveFamily({ viewerIsOwner, adultCount, otherAdultName = "" }: 
     );
   }
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <div className={PANEL_CLASS}>
       <p className="text-sm">{prompt}</p>
       <div className="flex gap-2">
         <Button type="button" variant="outline" onClick={() => setConfirming(false)} disabled={pending}>
           {FAMILY_COPY.cancel}
         </Button>
-        <Button type="button" onClick={confirm} disabled={pending}>
+        <Button type="button" variant="destructive" onClick={confirm} disabled={pending}>
           {pending ? FAMILY_COPY.leavingFamily : FAMILY_COPY.confirmLeave}
         </Button>
       </div>

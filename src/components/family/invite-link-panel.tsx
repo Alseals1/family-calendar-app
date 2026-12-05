@@ -6,6 +6,8 @@ import { INVITE_COPY } from "@/lib/copy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { PANEL_CLASS } from "@/components/layout/section";
 
 /**
  * The new invite link, read-only, with a Copy button (D-02: the app sends no email). The
@@ -28,7 +30,7 @@ export function InviteLinkPanel({ invitePath }: { invitePath: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-4">
+    <div className={cn(PANEL_CLASS, "gap-2")}>
       <Label htmlFor="invite-link">{INVITE_COPY.linkLabel}</Label>
       <div className="flex gap-2">
         <Input
