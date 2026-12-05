@@ -101,3 +101,51 @@ test("switch Month → Week → Agenda", { tag: ["@ac-13"] }, async ({ page }) =
   await expect(page.getByRole("heading", { level: 2, name: monthLabel(monthOf(today())) })).toBeVisible();
   await expect(link(CALENDAR_COPY.views.month)).toHaveAttribute("aria-current", "page");
 });
+
+test("an overnight event's row stays readable in Week and Agenda", async ({ page }) => {
+  await registerAndConfirm(page, "calendar-overnight");
+  await createFamily(page, { familyName: "The Haases", colorName: COLOR_NAMES.teal });
+
+  const next = addMonths(monthOf(today()), 1);
+  const start = `${next}-15`;
+  const end = `${next}-16`;
+  await page.goto(`/calendar?month=${next}`);
+  await page.getByRole("button", { name: CALENDAR_COPY.newEventOn(dayLabel(start)) }).click();
+  const dialog = page.getByRole("dialog", { name: EVENT_COPY.createTitle });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Sleepover");
+  await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill("22:00");
+  await dialog.getByLabel(EVENT_COPY.endDateLabel).fill(end);
+  await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill("02:00");
+  await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(dialog).toBeHidden();
+
+  const rowOn = (day: string) =>
+    page
+      .locator("section", { has: page.getByRole("heading", { level: 3, name: dayLabel(day) }) })
+      .getByRole("button", { name: /^Sleepover,/ });
+
+  // The title stays on one line and the row stays short; `stacked` says whether the time sits under the title.
+  async function expectReadableRow(day: string, stacked: boolean) {
+    const row = rowOn(day);
+    await expect(row).toBeVisible();
+    const title = await row.getByText("Sleepover", { exact: true }).boundingBox();
+    const time = await row.getByText(/10:00 PM/).boundingBox();
+    const box = await row.boundingBox();
+    expect(box!.height).toBeLessThan(120);
+    expect(title!.height).toBeLessThan(40);
+    if (stacked) expect(time!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
+    else expect(time!.y).toBeLessThan(title!.y + title!.height);
+  }
+
+  const phone = page.viewportSize()!.width < 640;
+  await page.goto(`/calendar?view=agenda&date=${start}`);
+  await expectReadableRow(start, phone);
+  await expectReadableRow(end, phone);
+
+  // The desktop week is a time grid, which does not use the row.
+  if (phone) {
+    await page.goto(`/calendar?view=week&date=${start}`);
+    await expectReadableRow(start, true);
+  }
+});
