@@ -25,7 +25,7 @@ function childRow(page: Page, name: string) {
   return page.getByRole("listitem", { name, exact: true });
 }
 
-test("an adult adds Mia and Leo, edits Mia's color, and deletes Leo", async ({ page }) => {
+test("an adult adds Mia and Leo, edits Mia's color, and deletes Leo", { tag: ["@ac-5"] }, async ({ page }) => {
   await newFamilyOnFamilyScreen(page);
   await expect(page.getByText(FAMILY_COPY.childrenEmpty)).toBeVisible();
 

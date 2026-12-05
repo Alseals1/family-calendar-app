@@ -12,7 +12,7 @@ function pendingRow(page: Page, email: string) {
   return page.getByRole("listitem", { name: email });
 }
 
-test("an adult invites a spouse, who registers, accepts, and both see each other", async ({
+test("an adult invites a spouse, who registers, accepts, and both see each other", { tag: ["@ac-3", "@ac-4"] }, async ({
   page,
   context,
   browser,
