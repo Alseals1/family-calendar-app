@@ -31,7 +31,7 @@ export default async function SettingsPage() {
   const preferences = await getMyPreferences(supabase);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex max-w-2xl flex-col gap-8 md:gap-10">
       <PageHeader title={NAV_COPY.settings} />
       <AccountSection email={user.email ?? ""} />
       <ProfileSection familyId={family.id} name={me.name} color={me.color} avatarUrl={me.avatarUrl} />

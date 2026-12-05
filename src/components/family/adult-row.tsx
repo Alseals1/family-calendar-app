@@ -7,6 +7,8 @@ import { FAMILY_COPY } from "@/lib/copy";
 import { removeAdult } from "@/lib/family/actions";
 import { MemberAvatar } from "./member-avatar";
 import { OwnColorForm } from "./own-color-form";
+import { cn } from "@/lib/utils";
+import { RULED_ROW_CLASS } from "@/components/layout/section";
 
 export type AdultRowMember = {
   id: string;
@@ -46,7 +48,7 @@ export function AdultRow({ member, viewerIsOwner }: { member: AdultRowMember; vi
 
   if (step === "removed") return null;
   return (
-    <li aria-labelledby={labelId} className="flex flex-col gap-3 px-4 py-2">
+    <li aria-labelledby={labelId} className={cn("flex flex-col gap-3", RULED_ROW_CLASS)}>
       <div className="flex min-h-11 flex-wrap items-center gap-3">
         <MemberAvatar name={member.name} color={member.color} avatarUrl={member.avatarUrl} />
         <span id={labelId} className="min-w-0 flex-1 break-words">
@@ -60,7 +62,7 @@ export function AdultRow({ member, viewerIsOwner }: { member: AdultRowMember; vi
               <Button type="button" variant="outline" onClick={() => setStep("view")} disabled={pending}>
                 {FAMILY_COPY.cancel}
               </Button>
-              <Button type="button" onClick={confirmRemove} disabled={pending}>
+              <Button type="button" variant="destructive" onClick={confirmRemove} disabled={pending}>
                 {FAMILY_COPY.confirmRemove}
               </Button>
             </span>

@@ -11,6 +11,7 @@ import { FAMILY_COPY, INVITE_COPY } from "@/lib/copy";
 import { MAX_ADULTS } from "@/lib/family/limits";
 import { getMyFamily, getPendingInvitations } from "@/lib/family/queries";
 import { createClient } from "@/lib/supabase/server";
+import { SECTION_HEADING_CLASS } from "@/components/layout/section";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +29,10 @@ export default async function FamilyPage() {
   const hasRoom = family.members.length < MAX_ADULTS;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8 md:gap-10">
       <PageHeader title={FAMILY_COPY.familyHeading} description={family.name} />
-      <section className="flex flex-col gap-2" aria-labelledby="adults-heading">
-        <h2 id="adults-heading" className="text-sm font-medium text-muted-foreground">
+      <section className="flex flex-col gap-3" aria-labelledby="adults-heading">
+        <h2 id="adults-heading" className={SECTION_HEADING_CLASS}>
           {FAMILY_COPY.adultsHeading}
         </h2>
         <MemberList members={family.members} viewerIsOwner={family.viewerIsOwner} />
@@ -39,7 +40,7 @@ export default async function FamilyPage() {
       <ChildrenSection familyId={family.id} childProfiles={family.children} />
       <InviteLinkProvider>
         <section className="flex flex-col gap-3" aria-labelledby="invite-heading">
-          <h2 id="invite-heading" className="text-sm font-medium text-muted-foreground">
+          <h2 id="invite-heading" className={SECTION_HEADING_CLASS}>
             {INVITE_COPY.inviteHeading}
           </h2>
           {hasRoom ? (

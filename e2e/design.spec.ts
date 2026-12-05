@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES, NAV_COPY } from "../src/lib/copy";
+import { AUTH_COPY, COLOR_NAMES, NAV_COPY, SETTINGS_COPY } from "../src/lib/copy";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
@@ -18,7 +18,7 @@ function fontOf(locator: Locator): Promise<string> {
 }
 
 /** Presses Tab until `target` has focus, so the browser shows it as keyboard focus (:focus-visible). */
-async function tabTo(page: Page, target: Locator, maxPresses = 40) {
+async function tabTo(page: Page, target: Locator, maxPresses = 80) {
   for (let i = 0; i < maxPresses; i++) {
     await page.keyboard.press("Tab");
     if (await target.evaluate((element) => element === document.activeElement)) return;
@@ -98,4 +98,23 @@ test("signed-in screens: display titles, nav focus and targets, no sideways scro
       expect(box!.height).toBeGreaterThanOrEqual(24);
     }
   }
+});
+
+test("forms: the focus ring shows on a native radio and on a color swatch", async ({ page }) => {
+  await registerAndConfirm(page, "design-forms");
+  await createFamily(page, { familyName: "The Forms", colorName: COLOR_NAMES.teal });
+
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const weekStart = page
+    .getByRole("group", { name: SETTINGS_COPY.weekStartsOnLabel })
+    .getByRole("radio", { checked: true });
+  await tabTo(page, weekStart);
+  await expectFocusRing(weekStart);
+
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const swatch = page.getByRole("radio", { name: COLOR_NAMES.teal });
+  await tabTo(page, swatch);
+  await expectFocusRing(swatch);
 });
