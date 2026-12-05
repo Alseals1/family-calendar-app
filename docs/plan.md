@@ -18,7 +18,7 @@ The project folder was empty on 2026-11-23. No git repo, no code. Tools on the d
 | Backend | Supabase: Postgres, Auth, Storage (avatars) | `@supabase/supabase-js`, `@supabase/ssr` |
 | Unit / component tests | Vitest, React Testing Library, jsdom | |
 | Database tests | pgTAP via `supabase test db` | Runs against local Supabase in Docker |
-| End-to-end tests | Playwright (Chromium; desktop 1280×800 and phone 390×844 projects) | Uses local Supabase + Mailpit for emails |
+| End-to-end tests | Playwright (Chromium; desktop 1280×800 and phone 390×844 projects) | Uses local Supabase + Mailpit for emails. `@axe-core/playwright` 4.14.1 (dev only, D-18) runs axe in `e2e/a11y.spec.ts` |
 | CI | GitHub Actions: lint, typecheck, unit, db tests, e2e | Free minutes; needs the repo first |
 | Package manager | npm | |
 

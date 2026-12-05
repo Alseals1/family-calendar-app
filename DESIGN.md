@@ -142,6 +142,8 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 - Targets: 44 px for controls (`min-h-11`), 24 px minimum for every target (the phone tab bar is checked).
 - Color independence: selected states use weight, a rule or a check icon; errors use an icon and text; member colors always sit next to a name.
 - Reduced motion: respected. No sideways scroll at 390 px (checked on every screen).
+- Axe: `e2e/a11y.spec.ts` runs axe (WCAG 2.2 A and AA rules, zero violations allowed, no rule disabled) at 1280×800 and 390×844 on every screen and dialog: auth, invite, onboarding, reset password, month, week and agenda, the event form, details, edit and delete confirm, Home, Family (and its forms and confirms) and Settings.
+- Label in name (WCAG 2.5.3): a control's accessible name contains the text it shows. Event rows are named by title and shown time; week headers start with the weekday and number. A space between flex items keeps the visible texts apart for axe.
 
 ## Tokens (source of truth)
 
@@ -203,3 +205,4 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 
 - 2026-12-04: First version (#54, D-17). Wall Planner direction, OKLCH tokens, Fraunces + Atkinson Hyperlegible Next, the masthead, the component state matrix, the contrast test and the style guard. Deviation from the plan: the sidebar sits on sunken, so its selected item is a surface fill with a 2 px ink rule on the left edge (a sunken fill would not show on a sunken sidebar).
 - 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.
+- 2026-12-05: Axe suite added (#18, D-18). One finding, `label-content-name-mismatch`, fixed in the event rows and week headers; no token, color, label or icon changed.
