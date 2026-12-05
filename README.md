@@ -1,47 +1,80 @@
 # Family Calendar
 
+## Overview
+
 A private family calendar web app. Two adults each keep a personal calendar, choose which events the other can see, and share a family calendar for household events and the children's activities.
 
-**Status:** Phase 1 MVP in development. Built by [G.O.A.T. AI](https://github.com/Alseals1/goat-ai) agents from this repo's issues.
+- Every event is **Private** (only its creator sees it), **Shared** (the other adult sees it) or **Family** (on the family calendar for both adults, and either can edit it).
+- Children are profiles without logins.
+- Invites are copyable links. The app sends no invite email.
+- Times are stored in UTC and shown in the viewer's local time zone. All-day events never shift a day.
+
+**Status:** Phase 1 is feature-complete and waiting for the production deploy (task T20, done by the owner). Built by [G.O.A.T. AI](https://github.com/Alseals1/goat-ai) agents from this repo's issues.
 
 - What we are building: [docs/prd.md](docs/prd.md)
 - How: [docs/plan.md](docs/plan.md)
 - Work order: [docs/tasks.md](docs/tasks.md)
+- Look and feel: [DESIGN.md](DESIGN.md)
 - Rules for agents: [CLAUDE.md](CLAUDE.md)
 
-Stack: Next.js, TypeScript, Tailwind CSS, shadcn/ui, Supabase (Postgres, Auth, Row Level Security). Full install, test and deploy instructions arrive with task T19.
+## Tech stack
 
-## Run it locally
+| Area | What we use |
+| --- | --- |
+| App | Next.js 16 (App Router), React, TypeScript (strict) |
+| UI | Tailwind CSS v4, shadcn/ui (Radix), Lucide icons, sonner toasts |
+| Forms and dates | zod, react-hook-form, date-fns, @date-fns/tz |
+| Backend | Supabase: Postgres, Auth, Storage, Row Level Security, through `@supabase/ssr` |
+| Tests | Vitest and React Testing Library, pgTAP, Playwright with `@axe-core/playwright` |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
+| Package manager | npm |
+| Hosting (production) | Vercel Hobby and Supabase Free |
 
-You need Node 24 (`nvm use` reads `.nvmrc`).
+## Installation
+
+You need:
+
+- **Node 24.** `nvm use` reads `.nvmrc`.
+- **Docker**, running. The local Supabase stack runs in containers.
+- **Supabase CLI 2.75 or newer.** Install it with `brew install supabase/tap/supabase`, or use it through `npx supabase`.
 
 ```sh
-npm install
-cp .env.example .env.local        # then fill in the Supabase values (see "Local Supabase")
+git clone <repository-url> family-calendar
+cd family-calendar
+nvm use
+npm ci                            # installs from the committed lock file, like CI
 npx playwright install chromium   # once, for the end-to-end tests
-npm run dev                       # http://localhost:3000
 ```
 
-| Command | What it does |
+Then set up the [environment variables](#environment-variables) and the [local Supabase stack](#supabase-setup).
+
+## Environment variables
+
+Copy the example file, then fill it in:
+
+```sh
+cp .env.example .env.local
+```
+
+| Variable | Value |
 | --- | --- |
-| `npm run dev` | Next.js dev server |
-| `npm run build` / `npm start` | Production build, and serve it |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` (generates Next's route types first) |
-| `npm test` | Vitest unit and component tests |
-| `npm run test:db` | pgTAP database tests (`supabase test db`). Needs the local stack running |
-| `npm run test:integration` | supabase-js integration tests against the local stack. Needs it running |
-| `npm run db:types` | Regenerate `src/types/database.ts` from the local database. Run after a migration |
-| `npm run test:e2e` | Playwright at 1280×800 (desktop) and 390×844 (phone). Starts its own server on port 3100; set `E2E_PORT` to use another |
+| `NEXT_PUBLIC_SUPABASE_URL` | Locally: `API_URL` from `npx supabase status -o env`. In production: the Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Locally: `ANON_KEY` from `npx supabase status -o env`. In production: the project's anon (public) key. |
+| `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. The code does not read this variable today: invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase. Keep it set so it stays in step with that setting. |
 
-## Local Supabase
+- `.env.local` is ignored by git. Never commit it.
+- The app never uses the Supabase service-role key. It does not go in the repo, in `.env.local` or in Vercel.
+- Resend SMTP credentials (production auth emails) live only in the hosted Supabase dashboard.
 
-The app only ever talks to a local Supabase stack with made-up data. Never point it at a hosted project.
+## Supabase setup
 
-1. Install and start Docker.
-2. Install the Supabase CLI 2.75 or newer: `brew install supabase/tap/supabase`.
-3. Start the stack: `npx supabase start`. There is one stack, shared by every worktree (project id `family-calendar`). Never stop it and never change its ports or project id.
-4. Copy `API_URL` and `ANON_KEY` from `npx supabase status -o env` into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+The app only ever talks to a local Supabase stack with made-up data while you develop and test. Never point it at a hosted project.
+
+1. Start Docker.
+2. Start the stack: `npx supabase start`. The first start downloads the images and applies every migration. If the stack is already running, the command just says so.
+3. Copy `API_URL` and `ANON_KEY` from `npx supabase status -o env` into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+There is one local stack, shared by every checkout and worktree on the machine (project id `family-calendar`). Do not change its ports or project id, and do not stop it while another checkout is using it.
 
 | Service | URL |
 | --- | --- |
@@ -49,6 +82,89 @@ The app only ever talks to a local Supabase stack with made-up data. Never point
 | Studio | http://127.0.0.1:54323 |
 | Mailpit (auth emails) | http://127.0.0.1:54324 |
 
+Auth emails (the confirmation link after you register, the password reset link) never leave your machine. Open Mailpit to read them. The email templates are in `supabase/templates/`.
+
 `npm run test:db` and `npm run test:integration` need the stack running. The integration tests read the URL and key from the environment, or from `supabase status` when those are not set.
 
 If `npm run db:types` or `npm run test:db` reports `invalid keys` in `config.toml`, an older Supabase CLI is ahead of Homebrew's on your `PATH` (for example one in a parent folder's `node_modules/.bin`). Check with `npm exec -- supabase --version`.
+
+## Database migrations
+
+Every database change is a migration file in `supabase/migrations/`, never a manual edit. Do not edit a migration once it is merged: add a new one.
+
+```sh
+npx supabase migration new <name>   # create an empty, timestamped migration
+npx supabase migration up           # apply pending migrations to the running local database
+npx supabase db reset               # rebuild the local database from all migrations and supabase/seed.sql
+npm run db:types                    # regenerate src/types/database.ts after a schema change
+```
+
+- `npx supabase db reset` wipes the local database. On a machine where other checkouts or agents share the stack, it wipes their test data too, so use `migration up` unless you need a clean slate.
+- Every table has Row Level Security on, with a policy for each way the app reads or writes it. Every database change adds pgTAP tests in `supabase/tests/`, including a test that proves who cannot read or write.
+- `supabase/seed.sql` is local sample data only. It is never used in production.
+- Applying migrations to the production database is described under [Deployment](#deployment).
+
+## Local development
+
+```sh
+npm run dev         # http://localhost:3000
+npm run build       # production build
+npm start           # serve the production build
+npm run lint        # ESLint
+npm run typecheck   # tsc --noEmit (generates Next's route types first)
+```
+
+A first run, with the stack started and `.env.local` filled in:
+
+1. Open http://localhost:3000/register and create an account with a made-up address such as `ana@example.test`.
+2. Open the confirmation email in Mailpit (http://127.0.0.1:54324) and follow its link.
+3. Create a family, then copy the invite link from the Family page (`/family`).
+4. Open the invite link in a second browser profile, register a second made-up account, and join as the second adult.
+
+## Testing
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Vitest unit and component tests |
+| `npm run test:watch` | Vitest in watch mode, while you work |
+| `npm run test:db` | pgTAP database tests (`supabase test db`). Needs the local stack running |
+| `npm run test:integration` | supabase-js integration tests against the local stack. Needs it running |
+| `npm run test:e2e` | Playwright at 1280×800 (desktop) and 390×844 (phone). Needs the local stack running |
+| `npm run test:acceptance` | The PRD §8 acceptance criteria 1–16 (tests tagged `@ac-<n>`), desktop and phone |
+
+- The end-to-end tests start their own server on port 3100. Set `E2E_PORT` to use another port.
+- `DESIGN_SCREENSHOTS=1 npm run test:e2e` is an opt-in run that writes design screenshots.
+- Test data is always made up (`@example.test` addresses). Never use real people or real keys.
+- Write the failing tests first and commit them on their own. Every user-facing change adds or extends a Playwright spec in `e2e/`.
+- Before a pull request, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db`, `npm run test:integration` and `npm run test:e2e` must all pass. CI (`.github/workflows/ci.yml`) runs them on every pull request into `dev`.
+
+## Deployment
+
+**Done by a person (the owner), as task T20. Agents never run these steps, or any command against a hosted project.** Everything below uses the owner's own accounts and machine. Do not put a secret in the repo, a pull request or a comment.
+
+1. **Create a Supabase project** on the **Free** plan in the Supabase dashboard. Note the project URL and the anon (public) key. Never copy the service-role key anywhere.
+2. **Apply the migrations** from your own machine, with the project ref from the dashboard:
+
+   ```sh
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+
+   This also creates the private `avatars` storage bucket, which a migration defines. Do not seed production: `supabase/seed.sql` is local sample data.
+3. **Set the auth options** in the Supabase dashboard (the local `supabase/config.toml` only configures the local stack):
+   - Site URL: the production URL, `https://<your-domain>`.
+   - Redirect URLs: add `https://<your-domain>/auth/confirm`.
+   - Keep email confirmation on, as it is locally.
+   - Email templates: paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". The app's `/auth/confirm` route needs the `token_hash` links that these templates build from the Site URL.
+4. **Set up custom SMTP with Resend** for auth emails. Create a Resend account on the free plan, verify a sending domain (or use Resend's test sender for a first try), then enter Resend's SMTP host, port, user name and an API key as the password under Authentication → SMTP in Supabase. These credentials stay in the Supabase dashboard only: not in the repo, `.env.local` or Vercel.
+5. **Deploy on Vercel Hobby.** Import the GitHub repo (framework Next.js, Node.js 24, production branch `main`; a person promotes `main` from `dev`). Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL` for the Production environment, using the values from steps 1 and 3. Deploy.
+6. **Smoke test** in production with two test accounts:
+   1. Register, and confirm by email.
+   2. Create a family, and join it as the second adult with the invite link.
+   3. Create a private event, and check that the other adult cannot see it.
+   4. Create a family event, and check that both adults can.
+
+**Free-tier notes**
+
+- A Supabase Free project can pause after about 7 days with no activity. Open the dashboard, or visit the app, to resume it. There are no backups you can restore yourself on the Free plan.
+- Vercel Hobby is for personal, non-commercial use.
