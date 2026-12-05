@@ -166,5 +166,5 @@ A first run, with the stack started and `.env.local` filled in:
 
 **Free-tier notes**
 
-- A Supabase Free project can pause after about 7 days with no activity. Open the dashboard, or visit the app, to resume it. There are no backups you can restore yourself on the Free plan.
+- A Supabase Free project can pause after about 7 days with no activity, so regular use keeps it awake. Visiting the app does not wake a paused project: API requests fail until you restore it from the Supabase dashboard ("Restore project"). There are no backups you can restore yourself on the Free plan.
 - Vercel Hobby is for personal, non-commercial use.
