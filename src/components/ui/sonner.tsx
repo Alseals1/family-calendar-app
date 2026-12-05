@@ -4,7 +4,9 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /**
  * Toast host, mounted once in the root layout. Top-center so a toast never covers the bottom
- * tab bar. Hand-written (no next-themes): Phase 1 is light only.
+ * tab bar. Hand-written (no next-themes): Phase 1 is light only. Colors come from the tokens:
+ * surface with a 1 px border, the panel radius, the message surfaces for success and error, and no
+ * shadow (DESIGN.md). Every toast keeps sonner's icon, so its kind is never told by color alone.
  */
 export function Toaster(props: ToasterProps) {
   return (
@@ -13,11 +15,22 @@ export function Toaster(props: ToasterProps) {
       position="top-center"
       richColors
       closeButton
+      toastOptions={{ style: { boxShadow: "none", fontFamily: "var(--font-sans)" } }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
+          "--normal-bg": "var(--surface)",
+          "--normal-text": "var(--foreground)",
           "--normal-border": "var(--border)",
+          "--success-bg": "var(--success-surface)",
+          "--success-text": "var(--success)",
+          "--success-border": "var(--border)",
+          "--error-bg": "var(--destructive-surface)",
+          "--error-text": "var(--destructive)",
+          "--error-border": "var(--border)",
+          "--warning-bg": "var(--warning-surface)",
+          "--warning-text": "var(--warning)",
+          "--warning-border": "var(--border)",
+          "--border-radius": "var(--radius-panel)",
         } as React.CSSProperties
       }
       {...props}

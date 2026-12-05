@@ -52,14 +52,18 @@ export function ResponsiveDialog({ open, onClose, title, description, children, 
         if (wasBackdropPress && event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-background p-0 text-foreground backdrop:bg-foreground/50",
-        "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-xl",
+        "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-panel border border-border bg-surface p-0 text-foreground backdrop:bg-foreground/40",
+        "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-panel",
+        // Opacity only: the geometry never moves, so tests that measure the dialog stay stable.
+        "transition-[opacity,display,overlay] transition-discrete duration-(--duration-fast) ease-out starting:opacity-0",
+        "backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-(--duration-fast) starting:backdrop:opacity-0",
+        "motion-reduce:transition-none motion-reduce:backdrop:transition-none",
       )}
     >
       {open ? (
         <div className="flex flex-col gap-4 p-4 sm:p-6">
           <div className="flex flex-col gap-1">
-            <h2 id={titleId} className="break-words text-lg font-semibold">
+            <h2 id={titleId} className="break-words font-display text-lg font-semibold">
               {title}
             </h2>
             {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
