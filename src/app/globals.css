@@ -138,9 +138,6 @@
   --focus-ring-width: 0.125rem;
   --focus-ring-offset: 0.125rem;
 
-  /* Rules: the masthead and selected-state rule, and the hairline */
-  --rule-bold: 0.125rem;
-
   /* Motion: opacity and color only */
   --duration-fast: 150ms;
   --duration-normal: 200ms;
