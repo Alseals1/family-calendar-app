@@ -144,6 +144,7 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 - Reduced motion: respected. No sideways scroll at 390 px (checked on every screen).
 - Axe: `e2e/a11y.spec.ts` runs axe (WCAG 2.2 A and AA rules, zero violations allowed, no rule disabled) at 1280×800 and 390×844 on every screen and dialog: auth, invite, onboarding, reset password, month, week and agenda, the event form, details, edit and delete confirm, Home, Family (and its forms and confirms) and Settings.
 - Label in name (WCAG 2.5.3): a control's accessible name contains the text it shows. Event rows are named by title and shown time; week headers start with the weekday and number. A space between flex items keeps the visible texts apart for axe.
+- Page title (WCAG 2.4.2): every page keeps `<title>`. `next.config.ts` sets `htmlLimitedBots: /.*/` (blocking metadata), because with streaming metadata a server action that sets a cookie removed the title after the reset-password request. `e2e/a11y.spec.ts` pins it.
 
 ## Tokens (source of truth)
 
