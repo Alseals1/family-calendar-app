@@ -109,6 +109,7 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 
 - Inputs: label above the field (`text-sm` medium), validation on submit and in the server action, errors below the field with an icon.
 - Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. The browser traps and returns focus. Surface, 1 px border, `rounded-t-panel` / `rounded-panel`, a Fraunces `text-lg` title.
+- Event rows (`event-row.tsx`): the member color dot, the title, then the time. Title and time share one wrapping line: side by side when both fit, the time drops under the title when not (overnight spans on phones). The title is never squeezed to fit the time.
 - Empty, loading, error: the empty state above; loading keeps the existing pending copy on the button; errors are text with an icon in `--destructive`, or an error toast.
 - Shared class strings: `src/components/ui/field-classes.ts` (text fields), `src/components/ui/choice.ts` (radios, checkboxes, choice rows), `src/components/ui/segmented.ts` (view and scope switchers), `src/components/layout/masthead.ts` (the signature rule), `src/components/layout/section.ts` (ruled section headings, ruled lists, panels).
 
@@ -203,3 +204,4 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 
 - 2026-12-04: First version (#54, D-17). Wall Planner direction, OKLCH tokens, Fraunces + Atkinson Hyperlegible Next, the masthead, the component state matrix, the contrast test and the style guard. Deviation from the plan: the sidebar sits on sunken, so its selected item is a surface fill with a 2 px ink rule on the left edge (a sunken fill would not show on a sunken sidebar).
 - 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.
+- 2026-12-05: Event rows wrap the time under the title when both do not fit, so overnight titles stay readable on phones (#60).
