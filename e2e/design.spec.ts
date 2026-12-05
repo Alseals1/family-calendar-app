@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { AUTH_COPY, COLOR_NAMES, NAV_COPY, SETTINGS_COPY } from "../src/lib/copy";
+import { openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
@@ -117,4 +118,32 @@ test("forms: the focus ring shows on a native radio and on a color swatch", asyn
   const swatch = page.getByRole("radio", { name: COLOR_NAMES.teal });
   await tabTo(page, swatch);
   await expectFocusRing(swatch);
+});
+
+test("calendar: the period masthead and dialog titles are display type, and today is an ink disc", async ({
+  page,
+}) => {
+  await registerAndConfirm(page, "design-calendar");
+  await createFamily(page, { familyName: "The Planners", colorName: COLOR_NAMES.amber });
+
+  await page.goto("/calendar?view=month");
+  const period = page.locator("h2[aria-live]");
+  await expect(period).toBeVisible();
+  expect(await fontOf(period)).toMatch(DISPLAY_FONT);
+
+  const todayDisc = page.locator('button[aria-current="date"] span').first();
+  await expect(todayDisc).toBeVisible();
+  const { disc, primary } = await todayDisc.evaluate((element) => {
+    // Resolve --primary the same way the browser resolves the disc's background.
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--primary)";
+    document.body.append(probe);
+    const primary = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { disc: getComputedStyle(element).backgroundColor, primary };
+  });
+  expect(disc).toBe(primary);
+
+  const dialog = await openNewEvent(page);
+  expect(await fontOf(dialog.getByRole("heading", { level: 2 }).first())).toMatch(DISPLAY_FONT);
 });

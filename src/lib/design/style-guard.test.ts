@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { findStyleViolations } from "./style-rules";
 
 /**
- * The folders that follow DESIGN.md. The list grows as each part of #54 restyles more of the app,
- * until it covers every component folder.
+ * The folders that follow DESIGN.md: every route and component folder. A new component folder
+ * is added here, so it follows the design system from its first commit.
  */
 const RESTYLED_PATHS = [
   "src/app",
@@ -15,6 +15,10 @@ const RESTYLED_PATHS = [
   "src/components/auth",
   "src/components/family",
   "src/components/settings",
+  "src/components/calendar",
+  "src/components/events",
+  "src/components/home",
+  "src/components/members",
 ];
 
 function sourceFiles(dir: string): string[] {
@@ -47,6 +51,7 @@ describe("style rules", () => {
 
   it.each([
     ["the two radii and full", `<div className="rounded-control rounded-t-panel sm:rounded-panel rounded-full" />`],
+    ["a radius reset on one side", `<div className="rounded-control rounded-l-none sm:rounded-none" />`],
     ["semantic color classes", `<p className="bg-primary text-primary-foreground border-input" />`],
     ["a dvh arbitrary value", `<dialog className="max-h-[90dvh]" />`],
     ["an issue number in a comment", `// Restyled in #123 for the redesign\nconst a = 1;`],

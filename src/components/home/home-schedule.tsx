@@ -10,6 +10,7 @@ import { EVENT_COPY, HOME_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { SECTION_HEADING_CLASS } from "@/components/layout/section";
 
 type HomeScheduleProps = {
   /** The viewer's current local day. */
@@ -39,22 +40,22 @@ export function HomeSchedule({ today, timeZone, events, members, onOpenEvent, on
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
       <section aria-labelledby={todayId} className="flex flex-col gap-2">
-        <h2 id={todayId} className="text-lg font-semibold">
+        <h2 id={todayId} className={SECTION_HEADING_CLASS}>
           {HOME_COPY.todayHeading}
         </h2>
         <p className="text-sm text-muted-foreground">{dayLabel(today)}</p>
         {schedule.today.length > 0 ? (
-          <div className="overflow-hidden rounded-lg border border-border">
+          <div className="border-b border-border">
             <EventList events={schedule.today} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
           </div>
         ) : (
           <p className="py-3 text-muted-foreground">{HOME_COPY.noEventsToday}</p>
         )}
       </section>
-      <section aria-labelledby={upcomingId} className="flex flex-col gap-3">
-        <h2 id={upcomingId} className="text-lg font-semibold">
+      <section aria-labelledby={upcomingId} className="flex flex-col gap-6">
+        <h2 id={upcomingId} className={SECTION_HEADING_CLASS}>
           {HOME_COPY.upcomingHeading}
         </h2>
         {schedule.upcoming.length > 0 ? (

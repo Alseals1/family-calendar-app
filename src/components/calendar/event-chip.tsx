@@ -40,9 +40,9 @@ export function EventChip({ segment, firstDate, lastDate, members, timeZone, onO
         color: readableTextColor(background),
       }}
       className={cn(
-        "relative z-10 mb-0.5 min-h-6 truncate px-1 text-left text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        continuesBefore ? "ml-0 rounded-l-none" : "ml-0.5 rounded-l-md",
-        continuesAfter ? "mr-0 rounded-r-none" : "mr-0.5 rounded-r-md",
+        "relative z-10 mb-0.5 min-h-6 truncate px-1 text-left text-xs font-medium focus-ring",
+        continuesBefore ? "ml-0 rounded-l-none" : "ml-0.5 rounded-l-control",
+        continuesAfter ? "mr-0 rounded-r-none" : "mr-0.5 rounded-r-control",
       )}
     >
       {event.title}

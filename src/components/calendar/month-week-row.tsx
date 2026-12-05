@@ -66,15 +66,15 @@ export function MonthWeekRow({
               onClick={() => onSelectDate(date)}
               style={{ gridColumn: col + 1, gridRow: "1 / -1" }}
               className={cn(
-                "flex min-h-20 flex-col items-start border-l border-border p-0.5 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex min-h-20 flex-col items-start border-l border-border p-0.5 transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset",
                 col === 0 && "border-l-0",
-                monthOf(date) !== month && "bg-muted/40 text-muted-foreground",
+                monthOf(date) !== month && "bg-sunken text-muted-foreground",
                 date === selectedDate && "ring-2 ring-inset ring-ring",
               )}
             >
               <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full text-xs",
+                  "flex size-6 items-center justify-center rounded-full font-display text-sm tabular-nums",
                   isToday && "bg-primary font-semibold text-primary-foreground",
                 )}
               >
@@ -101,7 +101,7 @@ export function MonthWeekRow({
                 aria-label={CALENDAR_COPY.moreEventsLabel(hidden[col], label)}
                 onClick={() => onShowMore(date)}
                 style={{ gridColumn: col + 1, gridRow: moreRow }}
-                className="relative z-10 min-h-6 truncate rounded-md px-0.5 text-left text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="relative z-10 min-h-6 truncate rounded-control px-0.5 text-left text-xs font-medium text-muted-foreground hover:bg-accent focus-ring-inset"
               >
                 {CALENDAR_COPY.moreEvents(hidden[col])}
               </button>

@@ -42,8 +42,8 @@ The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product r
   | `text-xs` | 12 px | 1.35 | chips, "+N more", tab labels |
   | `text-sm` | 14 px | 1.45 | labels, buttons, meta |
   | `text-base` | 16 px | 1.55 | body |
-  | `text-lg` | 20 px | 1.35 | dialog, section and empty-state titles |
-  | `text-xl` | 25 px | 1.2 | page title on phones |
+  | `text-lg` | 20 px | 1.35 | dialog, section, day and empty-state titles; the calendar period title below `sm` |
+  | `text-xl` | 25 px | 1.2 | page title on phones; the calendar period title from `sm` |
   | `text-2xl` | 31.25 px | 1.15 | page title on desktop |
   | `text-3xl` | 39 px | 1.1 | calendar masthead on desktop only |
 
@@ -102,7 +102,7 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 | Radio, checkbox | native, `accent-color: var(--primary)`, `size-5` | none | ring on the input | native | none | none | choice rows: a 2 px rule turns from `--border` to ink and the row fills sunken (`choice.ts`) |
 | Nav, sidebar | muted-fg text | hover tint, ink text | inset ring | none | none | none | surface fill, ink text, semibold, a 2 px ink rule on the left edge, `aria-current` |
 | Nav, tab bar | muted-fg text | none | inset ring | none | none | none | ink text, semibold, a 2 px ink rule on the top edge, `aria-current` |
-| View switcher | outline segments | hover tint | ring | none | none | none | ink-filled segment |
+| View and scope switchers (`segmented.ts`) | outline segments | hover tint | ring | none | none | none | ink-filled segment |
 | Member chips, color swatches | member color, readable text | none | ring | none | none | none | a check icon on the swatch or chip, not color alone |
 | Toasts (sonner) | surface, 1 px border, `rounded-panel`, no shadow | none | ring on the close button | none | none | error and success surfaces with their icon | none |
 | Empty state | lucide icon `size-6` in muted-fg (no tile), Fraunces `text-lg` title, muted body | none | none | none | none | none | none |
@@ -110,7 +110,7 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 - Inputs: label above the field (`text-sm` medium), validation on submit and in the server action, errors below the field with an icon.
 - Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. The browser traps and returns focus. Surface, 1 px border, `rounded-t-panel` / `rounded-panel`, a Fraunces `text-lg` title.
 - Empty, loading, error: the empty state above; loading keeps the existing pending copy on the button; errors are text with an icon in `--destructive`, or an error toast.
-- Shared class strings: `src/components/ui/field-classes.ts` (text fields), `src/components/ui/choice.ts` (radios, checkboxes, choice rows), `src/components/layout/masthead.ts` (the signature rule).
+- Shared class strings: `src/components/ui/field-classes.ts` (text fields), `src/components/ui/choice.ts` (radios, checkboxes, choice rows), `src/components/ui/segmented.ts` (view and scope switchers), `src/components/layout/masthead.ts` (the signature rule), `src/components/layout/section.ts` (ruled section headings, ruled lists, panels).
 
 ## Motion
 
@@ -184,9 +184,22 @@ Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover
 
 ## Slop audit
 
-- Date: 2026-12-04 | Result: pending the screen-by-screen restyle in parts 2 and 3 of #54.
-- Notes: part 1 (tokens, fonts, primitives, shell) is in place; the final audit is recorded here when every screen is restyled.
+- Date: 2026-12-04 | Result: pass after fixing 3 tells.
+- How: before and after screenshots of Login, Onboarding, Calendar (month), the new-event dialog, Home, Family and Settings at 1280x800 and 390x844 (`DESIGN_SCREENSHOTS=1 npx playwright test e2e/design-screenshots.spec.ts`, written to the gitignored `test-results/`). A reviewer compared them against this file and `references/slop-checklist.md`.
+- Fixed:
+  - Dialog shots were taken mid-fade, so the spec now emulates reduced motion.
+  - The native file input (photo) looked unstyled. Its button is now a small outline control on sunken, and the text is centered.
+  - On phones the calendar toolbar wrapped under the period title. The title is `text-lg` below `sm`, so title and controls share one row.
+- Accepted, with reasons:
+  - Settings has one primary Save per section: each section is its own form with its own save.
+  - The two segmented controls on the calendar: view and scope are separate decisions (CAL-4, D-16).
+  - Atkinson's slashed zero: it is part of the hyperlegible design.
+  - "Family Calendar" wraps to two centered lines inside the scope switcher at 390 px. The copy is fixed (PRD), and control text stays at 14 px. Segments are tighter below `sm` (`px-2`, `leading-tight`).
+  - The calendar keeps two masthead rules (the page title, then the period title). The period title is the calendar's masthead by design.
+- Accessibility gate: contrast is checked by test. A 2 px focus ring is checked on nav links, the primary button, a radio and a swatch. Phone tab targets are 24 px or more. Nothing scrolls sideways on any screen. Selection shows as weight, a rule or a check. Reduced motion is respected.
+- Bare-structure check: the chrome is achromatic; without the member colors, the app reads as ink rules and serif titles on paper, not stock shadcn.
 
 ## Changelog
 
 - 2026-12-04: First version (#54, D-17). Wall Planner direction, OKLCH tokens, Fraunces + Atkinson Hyperlegible Next, the masthead, the component state matrix, the contrast test and the style guard. Deviation from the plan: the sidebar sits on sunken, so its selected item is a surface fill with a 2 px ink rule on the left edge (a sunken fill would not show on a sunken sidebar).
+- 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.

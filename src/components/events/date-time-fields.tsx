@@ -2,6 +2,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { TextField } from "@/components/auth/text-field";
 import { EVENT_COPY } from "@/lib/copy";
 import { moveStart, type EventFormErrors, type EventFormValues } from "@/lib/events/form-values";
+import { CHOICE_INPUT_CLASS } from "@/components/ui/choice";
 
 type DateTimeFieldsProps = {
   values: EventFormValues;
@@ -21,7 +22,7 @@ export function DateTimeFields({ values, errors, onChange }: DateTimeFieldsProps
           type="checkbox"
           checked={values.isAllDay}
           onChange={(event) => onChange({ isAllDay: event.target.checked })}
-          className="size-4 accent-primary"
+          className={CHOICE_INPUT_CLASS}
         />
         {EVENT_COPY.allDayLabel}
       </label>

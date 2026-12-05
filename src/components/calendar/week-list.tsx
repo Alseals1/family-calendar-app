@@ -21,7 +21,7 @@ type WeekListProps = {
 /** The week on a phone (CAL-1): seven day sections in order, each with its events. */
 export function WeekList({ date, today, timeZone, weekStartsOn, events, members, onSelectDate, onOpenEvent }: WeekListProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       {weekDays(date, weekStartsOn).map((day) => (
         <DaySection
           key={day}

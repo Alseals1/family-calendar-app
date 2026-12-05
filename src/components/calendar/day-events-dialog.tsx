@@ -8,6 +8,7 @@ import { formatEventTime } from "@/lib/events/format";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { EventRow } from "./event-row";
+import { RULED_LIST_CLASS } from "@/components/layout/section";
 
 type DayEventsDialogProps = {
   /** The day to list; `null` keeps the dialog closed. */
@@ -32,7 +33,7 @@ export function DayEventsDialog({ date, events, members, timeZone, onOpenEvent, 
         </Button>
       }
     >
-      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+      <ul className={RULED_LIST_CLASS}>
         {date
           ? eventsOnDay(events, date, timeZone).map((event) => (
               <li key={event.id}>
