@@ -5,7 +5,7 @@
 export const SEGMENTED_GROUP_CLASS = "flex rounded-control border border-input bg-surface p-0.5";
 
 export const SEGMENT_CLASS =
-  "flex min-h-11 flex-1 items-center justify-center rounded-control px-4 text-sm font-medium transition-colors duration-(--duration-fast) focus-ring";
+  "flex min-h-11 flex-1 items-center justify-center rounded-control px-2 text-center text-sm font-medium leading-tight transition-colors duration-(--duration-fast) focus-ring sm:px-4";
 
 export const SEGMENT_SELECTED_CLASS = "bg-primary text-primary-foreground";
 
