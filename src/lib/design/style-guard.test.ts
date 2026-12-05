@@ -8,7 +8,14 @@ import { findStyleViolations } from "./style-rules";
  * The folders that follow DESIGN.md. The list grows as each part of #54 restyles more of the app,
  * until it covers every component folder.
  */
-const RESTYLED_PATHS = ["src/app", "src/components/ui", "src/components/layout"];
+const RESTYLED_PATHS = [
+  "src/app",
+  "src/components/ui",
+  "src/components/layout",
+  "src/components/auth",
+  "src/components/family",
+  "src/components/settings",
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
