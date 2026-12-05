@@ -27,6 +27,8 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
         style={{ backgroundColor: eventColor(event, members) }}
       />
       <span className="min-w-0 flex-1 break-words font-medium">{event.title}</span>
+      {/* A space between the flex items is not drawn, but it keeps the title and time apart in the
+          button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
       <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{time}</span>
     </button>
   );

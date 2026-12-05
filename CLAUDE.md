@@ -17,6 +17,7 @@ npm test                  # Vitest unit + component tests
 npm run test:db           # pgTAP via `supabase test db` (needs `npx supabase start`)
 npm run test:integration  # supabase-js against local Supabase
 npm run test:e2e          # Playwright, desktop + phone
+npm run test:acceptance   # PRD §8 criteria 1–16 (tests tagged @ac-<n>), desktop + phone
 ```
 
 **Before a PR, all of `lint`, `typecheck`, `test`, `test:db`, `test:integration` and `test:e2e` must pass.** Say so in the PR if one fails for a reason your change did not cause.

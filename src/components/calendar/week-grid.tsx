@@ -1,7 +1,6 @@
-import { dayLabel, dayNumber, weekdayLabels } from "@/lib/calendar/labels";
+import { dayNumber, weekdayLabels, weekHeaderLabel } from "@/lib/calendar/labels";
 import { isLongEvent } from "@/lib/calendar/day-layout";
 import { weekDays } from "@/lib/calendar/week";
-import { CALENDAR_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import type { WeekStartsOn } from "@/lib/dates/ranges";
 import type { FilterMember } from "@/lib/events/scope-filter";
@@ -38,7 +37,7 @@ export function WeekGrid({ date, today, timeZone, weekStartsOn, events, members,
             <button
               key={day}
               type="button"
-              aria-label={CALENDAR_COPY.newEventOn(dayLabel(day))}
+              aria-label={weekHeaderLabel(day, weekdays[col])}
               aria-current={day === today ? "date" : undefined}
               data-selected={day === selectedDate ? "true" : undefined}
               onClick={() => onSelectDate(day)}
@@ -47,7 +46,8 @@ export function WeekGrid({ date, today, timeZone, weekStartsOn, events, members,
                 day === selectedDate && "ring-2 ring-inset ring-ring",
               )}
             >
-              <span>{weekdays[col]}</span>
+              <span>{weekdays[col]}</span>{" "}
+              {/* The space is not drawn in a flex column; it keeps the weekday and number apart in the button's text (WCAG 2.5.3). */}
               <span
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full font-display text-sm font-medium tabular-nums text-foreground",

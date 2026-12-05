@@ -71,7 +71,7 @@ describe("AgendaView", () => {
 
   it("opens an event from its row", () => {
     const { onOpenEvent } = show([timed("a", "2026-12-03", "09:00", "10:00", "Assembly")]);
-    fireEvent.click(screen.getByRole("button", { name: "Assembly, Thu, Dec 3 · 9:00 AM" }));
+    fireEvent.click(screen.getByRole("button", { name: "Assembly, 9:00 AM – 10:00 AM" }));
     expect(onOpenEvent).toHaveBeenCalledWith("a");
   });
 

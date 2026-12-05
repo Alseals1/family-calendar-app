@@ -15,7 +15,7 @@ async function openNewEvent(page: Page) {
   return dialog;
 }
 
-test("create, view, edit and delete an event", async ({ page }) => {
+test("create, view, edit and delete an event", { tag: ["@ac-14"] }, async ({ page }) => {
   await registerAndConfirm(page, "events");
   await createFamily(page, { familyName: "The Smiths", colorName: COLOR_NAMES.blue });
 
@@ -81,7 +81,7 @@ test("an end before the start shows an error and does not save", async ({ page }
   await expect(dialog).toBeVisible();
 });
 
-test("an event assigned to a child with Family visibility shows both in the details", async ({ page }) => {
+test("an event assigned to a child with Family visibility shows both in the details", { tag: ["@ac-7", "@ac-8"] }, async ({ page }) => {
   const adult = await registerAndConfirm(page, "events-mia");
   await createFamily(page, { familyName: "The Garcias", colorName: COLOR_NAMES.purple });
   await addChild(adult, { name: "Mia", color: "#16a34a" });
@@ -115,7 +115,7 @@ test("an all-day event shows All day in the details", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: EVENT_COPY.detailsTitle }).getByText(/All day/)).toBeVisible();
 });
 
-test("the form is a bottom sheet on a phone and a centred dialog on desktop, and Esc closes it", async ({ page }, testInfo) => {
+test("the form is a bottom sheet on a phone and a centred dialog on desktop, and Esc closes it", { tag: ["@ac-16"] }, async ({ page }, testInfo) => {
   await registerAndConfirm(page, "events-layout");
   await createFamily(page, { familyName: "The Okafors", colorName: COLOR_NAMES.pink });
 

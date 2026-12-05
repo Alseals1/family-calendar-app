@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayLabel } from "@/lib/calendar/labels";
+import { dayLabel, weekdayLabels, weekHeaderLabel } from "@/lib/calendar/labels";
 import { CALENDAR_COPY } from "@/lib/copy";
 import { toAllDayRange } from "@/lib/dates/all-day";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
@@ -60,7 +60,9 @@ function show(over: Partial<Parameters<typeof WeekView>[0]> = {}) {
   return { ...handlers, ...utils };
 }
 
-const dayButtons = () => screen.getAllByRole("button", { name: /^New event on / });
+const dayButtons = () => screen.getAllByRole("button", { name: /New event on / });
+const headerName = (date: string, column: number, weekStartsOn: 0 | 1 = 0) =>
+  weekHeaderLabel(date, weekdayLabels(weekStartsOn)[column]);
 const eventButton = (title: string) => screen.getByRole("button", { name: new RegExp(`^${title},`) });
 
 describe("WeekView on a wide screen", () => {
@@ -69,26 +71,26 @@ describe("WeekView on a wide screen", () => {
   it("shows 7 day buttons from Sunday to Saturday across a year boundary", () => {
     show({ date: "2026-12-31" });
     expect(dayButtons()).toHaveLength(7);
-    expect(dayButtons()[0]).toHaveAccessibleName(CALENDAR_COPY.newEventOn(dayLabel("2026-12-27")));
-    expect(dayButtons()[6]).toHaveAccessibleName(CALENDAR_COPY.newEventOn(dayLabel("2027-01-02")));
+    expect(dayButtons()[0]).toHaveAccessibleName(headerName("2026-12-27", 0));
+    expect(dayButtons()[6]).toHaveAccessibleName(headerName("2027-01-02", 6));
   });
 
   it("starts on Monday when asked to", () => {
     show({ date: "2026-12-31", weekStartsOn: 1 });
-    expect(dayButtons()[0]).toHaveAccessibleName(CALENDAR_COPY.newEventOn(dayLabel("2026-12-28")));
-    expect(dayButtons()[6]).toHaveAccessibleName(CALENDAR_COPY.newEventOn(dayLabel("2027-01-03")));
+    expect(dayButtons()[0]).toHaveAccessibleName(headerName("2026-12-28", 0, 1));
+    expect(dayButtons()[6]).toHaveAccessibleName(headerName("2027-01-03", 6, 1));
   });
 
   it("marks only today", () => {
     show();
     const current = dayButtons().filter((b) => b.getAttribute("aria-current") === "date");
     expect(current).toHaveLength(1);
-    expect(current[0]).toHaveAccessibleName(CALENDAR_COPY.newEventOn(dayLabel("2026-12-03")));
+    expect(current[0]).toHaveAccessibleName(headerName("2026-12-03", 4));
   });
 
   it("selects a day when its header is clicked", () => {
     const { onSelectDate } = show();
-    fireEvent.click(screen.getByRole("button", { name: CALENDAR_COPY.newEventOn(dayLabel("2026-12-01")) }));
+    fireEvent.click(screen.getByRole("button", { name: headerName("2026-12-01", 2) }));
     expect(onSelectDate).toHaveBeenCalledWith("2026-12-01");
   });
 
