@@ -83,9 +83,9 @@ All Phase 1 issues in this repo are worked by G.O.A.T. AI **on autopilot**: agen
 - **Local services:** all agents share one local Supabase stack on this machine. Run `npx supabase start` if it is not running; never stop it, and never change its ports or project id.
 - **Never deploy:** no `vercel` commands, no hosted Supabase changes, no secrets. A person does T20.
 
-### Phase 1 questions (temporary rule — removed when Phase 1 is complete)
+### Questions in Phase 2 (owner rule)
 
-During Phase 1 the owner has asked **Claude, the owner's assistant session, to answer G.O.A.T. questions on the owner's behalf.**
+Phase 1 is complete (production deployed, smoke test passed 2026-12-06). From Phase 2 the owner has asked **Claude, the owner's assistant session, to keep answering G.O.A.T. questions on the owner's behalf.** This rule is removed when the owner says so.
 
 - **How to ping:** ask exactly as protocol section 7 says: post a `question` and release with `--goat-status answer-question`. That label is the ping; Claude checks for it every few minutes.
 - **Use `question`, not `chat`.** Claude cannot join a live chat. Put everything in one question: the options, your recommendation and why, and the doc sections that bear on it (`docs/prd.md`, `docs/plan.md`, `docs/tasks.md`).
