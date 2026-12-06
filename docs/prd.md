@@ -80,7 +80,7 @@ IDs are referenced by tasks and tests.
 - **EVT-6** Display in the viewer's local time zone. Timestamps are stored in UTC (`timestamptz`). All-day events are stored as calendar dates so they never shift a day across time zones. *(D-08.)*
 - **EVT-7** Defaults: start = now rounded up to the next 30 minutes; duration 1 hour; visibility = Family when created from the Family calendar, otherwise Private. *(D-09.)*
 - **EVT-8** Edit and delete rights: the creator can always edit or delete their own events. Any adult in the family can edit or delete a **family** event (D-03). Private and shared events can be changed only by their creator.
-- **EVT-9** No recurrence in Phase 1 (D-04). Each event is a single occurrence.
+- **EVT-9** Weekly and monthly repeats with an optional end date; edit or delete one, this and following, or all (D-20, D-24, D-27).
 
 ### 5.5 Calendar
 - **CAL-1** Month, week and agenda (list) views.
