@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
-import { createEventAction, updateEventAction } from "@/lib/events/actions";
+import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { createEventAction, editOccurrenceAction, updateEventAction } from "@/lib/events/actions";
 import { newEventFormValues, type EventFormValues } from "@/lib/events/form-values";
 import type { AssignableMember } from "@/lib/events/members";
 import { EventForm } from "./event-form";
@@ -10,6 +10,7 @@ import { EventForm } from "./event-form";
 vi.mock("@/lib/events/actions", () => ({
   createEventAction: vi.fn(),
   updateEventAction: vi.fn(),
+  editOccurrenceAction: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -27,6 +28,7 @@ function renderForm(
   over: {
     initialValues?: EventFormValues;
     eventId?: string;
+    occurrence?: { eventId: string; occurrenceDate: string };
     canChangeVisibility?: boolean;
     timeZone?: string;
     onSaved?: (id: string) => void;
@@ -52,6 +54,7 @@ const save = () => fireEvent.click(screen.getByRole("button", { name: EVENT_COPY
 beforeEach(() => {
   vi.mocked(createEventAction).mockReset();
   vi.mocked(updateEventAction).mockReset();
+  vi.mocked(editOccurrenceAction).mockReset();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
 });
@@ -298,5 +301,81 @@ describe("EventForm start moves the end (keeps the length)", () => {
     save();
     expect(screen.getByText(EVENT_COPY.endBeforeStart)).toBeInTheDocument();
     expect(createEventAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("EventForm repeat (T21)", () => {
+  const SERIES = "11111111-1111-4111-8111-111111111111";
+  const occurrence = { eventId: SERIES, occurrenceDate: "2026-12-10" };
+  const seriesValues = (): EventFormValues => ({
+    ...defaults(),
+    title: "Practice",
+    startDate: "2026-12-10",
+    endDate: "2026-12-10",
+    repeatRule: "weekly",
+    repeatUntil: "",
+  });
+
+  it("creates a weekly series with an end date in the browser's zone", async () => {
+    vi.mocked(createEventAction).mockResolvedValue({ status: "ok", id: "evt-1" });
+    renderForm({ timeZone: "America/New_York" });
+    type(EVENT_COPY.titleLabel, "Practice");
+    fireEvent.change(screen.getByLabelText(REPEAT_COPY.fieldLabel), { target: { value: "weekly" } });
+    type(REPEAT_COPY.untilLabel, "2027-03-01");
+    save();
+    await waitFor(() => expect(createEventAction).toHaveBeenCalled());
+    expect(createEventAction).toHaveBeenCalledWith(
+      expect.objectContaining({ repeatRule: "weekly", repeatUntil: "2027-03-01", timeZone: "America/New_York" }),
+    );
+  });
+
+  it("asks which events to change before saving an occurrence, then saves with that scope", async () => {
+    vi.mocked(editOccurrenceAction).mockResolvedValue({ status: "ok", id: SERIES });
+    const onSaved = vi.fn();
+    renderForm({ eventId: SERIES, occurrence, initialValues: seriesValues(), onSaved });
+    type(EVENT_COPY.titleLabel, "Practice moved");
+    save();
+    const dialog = await screen.findByRole("dialog", { name: REPEAT_COPY.editScopeTitle });
+    expect(dialog).toBeVisible();
+    expect(editOccurrenceAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: REPEAT_COPY.scopes.all }));
+    const saves = screen.getAllByRole("button", { name: EVENT_COPY.save });
+    fireEvent.click(saves[saves.length - 1]);
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(SERIES));
+    expect(editOccurrenceAction).toHaveBeenCalledWith(
+      { ...occurrence, scope: "all" },
+      expect.objectContaining({ title: "Practice moved", repeatRule: "weekly" }),
+    );
+    expect(updateEventAction).not.toHaveBeenCalled();
+  });
+
+  it("does not offer This event when the visibility changed (spec criterion 8)", async () => {
+    renderForm({ eventId: SERIES, occurrence, initialValues: seriesValues() });
+    fireEvent.click(screen.getByRole("radio", { name: VISIBILITY_LABELS.family }));
+    save();
+    await screen.findByRole("dialog", { name: REPEAT_COPY.editScopeTitle });
+    expect(screen.queryByRole("radio", { name: REPEAT_COPY.scopes.this })).toBeNull();
+    expect(screen.getByRole("radio", { name: REPEAT_COPY.scopes.following })).toBeChecked();
+  });
+
+  it("does not offer This event when the repeat changed", async () => {
+    renderForm({ eventId: SERIES, occurrence, initialValues: seriesValues() });
+    fireEvent.change(screen.getByLabelText(REPEAT_COPY.fieldLabel), { target: { value: "monthly" } });
+    save();
+    await screen.findByRole("dialog", { name: REPEAT_COPY.editScopeTitle });
+    expect(screen.queryByRole("radio", { name: REPEAT_COPY.scopes.this })).toBeNull();
+  });
+
+  it("keeps the edit open and shows a refusal from the server", async () => {
+    vi.mocked(editOccurrenceAction).mockResolvedValue({ status: "error", formError: REPEAT_COPY.seriesEnded });
+    const onSaved = vi.fn();
+    renderForm({ eventId: SERIES, occurrence, initialValues: seriesValues(), onSaved });
+    save();
+    await screen.findByRole("dialog", { name: REPEAT_COPY.editScopeTitle });
+    const saves = screen.getAllByRole("button", { name: EVENT_COPY.save });
+    fireEvent.click(saves[saves.length - 1]);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(REPEAT_COPY.seriesEnded));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(REPEAT_COPY.seriesEnded);
   });
 });

@@ -8,11 +8,12 @@ import {
   EVENT_COPY,
   FAMILY_COPY,
   INVITE_COPY,
+  REPEAT_COPY,
   VISIBILITY_LABELS,
 } from "../src/lib/copy";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChild } from "./helpers/children";
-import { createEvent } from "./helpers/events";
+import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { recoveryPathFor } from "./helpers/mailpit";
 import { registerAndConfirm } from "./helpers/users";
@@ -168,6 +169,53 @@ test("the calendar and its event dialogs have no axe violations", async ({ page 
   const confirm = page.getByRole("dialog", { name: EVENT_COPY.deleteConfirmTitle });
   await expect(confirm).toBeVisible();
   await scan(page, "delete event confirm");
+});
+
+test("recurring events: the Repeat field, the scope choice and a cancelled occurrence have no axe violations (T21)", async ({ page }) => {
+  await registerAndConfirm(page, "a11y-repeat");
+  await createFamily(page, { familyName: "The Axe Repeaters", colorName: COLOR_NAMES.purple });
+  await page.goto("/calendar?view=agenda");
+
+  const form = await openNewEvent(page);
+  await form.getByLabel(EVENT_COPY.titleLabel).fill("Practice");
+  await form.getByLabel(EVENT_COPY.startDateLabel).fill("2027-01-31");
+  await form.getByLabel(EVENT_COPY.startTimeLabel).fill("17:00");
+  await form.getByLabel(REPEAT_COPY.fieldLabel, { exact: true }).selectOption("monthly");
+  await expect(form.getByLabel(REPEAT_COPY.untilLabel, { exact: true })).toBeVisible();
+  await scan(page, "new event form with Repeat set");
+  await form.getByLabel(REPEAT_COPY.fieldLabel, { exact: true }).selectOption("weekly");
+  await form.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(form).toBeHidden();
+
+  await page.goto("/calendar?view=agenda&date=2027-01-31");
+  await event(page, "Practice").first().click();
+  const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
+  await expect(details.getByText(/^Repeats weekly on Sunday/)).toBeVisible();
+  await scan(page, "details of a repeating event");
+  await details.getByRole("button", { name: EVENT_COPY.edit }).click();
+  const edit = page.getByRole("dialog", { name: EVENT_COPY.editTitle });
+  await edit.getByRole("button", { name: EVENT_COPY.save }).click();
+  const choice = page.getByRole("dialog", { name: REPEAT_COPY.editScopeTitle });
+  await expect(choice).toBeVisible();
+  await scan(page, "edit scope choice");
+  await choice.getByRole("button", { name: EVENT_COPY.cancel }).click();
+  await edit.getByRole("button", { name: EVENT_COPY.cancel }).click();
+
+  await details.getByRole("button", { name: EVENT_COPY.delete }).click();
+  const remove = page.getByRole("dialog", { name: REPEAT_COPY.deleteScopeTitle });
+  await expect(remove).toBeVisible();
+  await scan(page, "delete scope choice");
+  await remove.getByRole("button", { name: EVENT_COPY.delete }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const cancelled = page.getByRole("button", { name: /^Cancelled Practice,/ });
+  await expect(cancelled).toHaveCount(1);
+  await scan(page, "agenda with a cancelled occurrence");
+  for (const url of ["/calendar?view=month&month=2027-01", "/calendar?view=week&date=2027-01-31"]) {
+    await page.goto(url);
+    await expect(page.getByRole("button", { name: /^Cancelled Practice,/ }).first()).toBeVisible();
+    await scan(page, `${url} with a cancelled occurrence`);
+  }
 });
 
 test("home, family and settings have no axe violations", async ({ page }) => {

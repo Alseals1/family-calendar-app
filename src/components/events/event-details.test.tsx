@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { EVENT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
 import { canEditEvent } from "@/lib/events/permissions";
@@ -83,6 +83,32 @@ describe("EventDetails", () => {
   it("shows Edit and Delete for a family event another adult created", () => {
     show(base, canEditEvent(makeEvent({ id: "e6", created_by: ME, visibility: "family" }), SPOUSE));
     expect(screen.getByRole("button", { name: EVENT_COPY.edit })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: EVENT_COPY.delete })).toBeInTheDocument();
+  });
+});
+
+describe("EventDetails for a series (T21)", () => {
+  const occurrence = {
+    ...base,
+    key: "e1:2026-12-01",
+    seriesId: "e1",
+    occurrenceDate: "2026-12-01",
+    repeat: { rule: "weekly" as const, until: "2027-06-29", timeZone: "UTC" },
+  };
+
+  it("shows the repeat summary with the repeat marker", () => {
+    const { container } = render(
+      <EventDetails event={occurrence} members={members} timeZone="UTC" canEdit onEdit={() => {}} onDelete={() => {}} />,
+    );
+    expect(screen.getByText("Repeats weekly on Tuesday until June 29, 2027")).toBeInTheDocument();
+    expect(container.querySelector("svg.lucide-repeat")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("labels a cancelled occurrence, strikes its title, and offers Delete but no Edit", () => {
+    show({ ...occurrence, isCancelled: true });
+    expect(screen.getByText(REPEAT_COPY.cancelled)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Soccer Practice" })).toHaveClass("line-through");
+    expect(screen.queryByRole("button", { name: EVENT_COPY.edit })).toBeNull();
     expect(screen.getByRole("button", { name: EVENT_COPY.delete })).toBeInTheDocument();
   });
 });
