@@ -55,7 +55,13 @@ export type Database = {
           family_id: string
           id: string
           is_all_day: boolean
+          is_cancelled: boolean
           location: string | null
+          occurrence_date: string | null
+          repeat_rule: string | null
+          repeat_time_zone: string | null
+          repeat_until: string | null
+          series_id: string | null
           start_time: string
           title: string
           updated_at: string
@@ -70,7 +76,13 @@ export type Database = {
           family_id: string
           id?: string
           is_all_day?: boolean
+          is_cancelled?: boolean
           location?: string | null
+          occurrence_date?: string | null
+          repeat_rule?: string | null
+          repeat_time_zone?: string | null
+          repeat_until?: string | null
+          series_id?: string | null
           start_time: string
           title: string
           updated_at?: string
@@ -85,7 +97,13 @@ export type Database = {
           family_id?: string
           id?: string
           is_all_day?: boolean
+          is_cancelled?: boolean
           location?: string | null
+          occurrence_date?: string | null
+          repeat_rule?: string | null
+          repeat_time_zone?: string | null
+          repeat_until?: string | null
+          series_id?: string | null
           start_time?: string
           title?: string
           updated_at?: string
@@ -105,6 +123,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "families"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_series_fk"
+            columns: ["series_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id", "family_id"]
           },
         ]
       }
@@ -286,6 +311,29 @@ export type Database = {
         Returns: string
       }
       create_invitation: { Args: { email: string }; Returns: string }
+      delete_event_occurrence: {
+        Args: { p_event_id: string; p_occurrence_date: string; p_scope: string }
+        Returns: undefined
+      }
+      edit_event_occurrence: {
+        Args: {
+          p_description: string
+          p_end: string
+          p_event_id: string
+          p_is_all_day: boolean
+          p_location: string
+          p_member_ids: string[]
+          p_occurrence_date: string
+          p_repeat_rule: string
+          p_repeat_time_zone: string
+          p_repeat_until: string
+          p_scope: string
+          p_start: string
+          p_title: string
+          p_visibility: string
+        }
+        Returns: string
+      }
       get_my_preferences: {
         Args: never
         Returns: {

@@ -40,21 +40,25 @@ async function insertSeries(user: TestUser, visibility: "private" | "family", ti
   return data.id;
 }
 
+// The generated RPC Args type every parameter as non-null, but PostgREST passes JSON null as
+// SQL null, which these optional fields mean.
+const NULL_TEXT = null as unknown as string;
+
 function editArgs(eventId: string, occurrenceDate: string, title: string, visibility: string) {
   return {
     p_event_id: eventId,
     p_occurrence_date: occurrenceDate,
     p_scope: "this",
     p_title: title,
-    p_description: null as unknown as string,
-    p_location: null as unknown as string,
+    p_description: NULL_TEXT,
+    p_location: NULL_TEXT,
     p_start: `${occurrenceDate}T14:00:00Z`,
     p_end: `${occurrenceDate}T15:00:00Z`,
     p_is_all_day: false,
     p_visibility: visibility,
-    p_repeat_rule: null as unknown as string,
-    p_repeat_until: null as unknown as string,
-    p_repeat_time_zone: null as unknown as string,
+    p_repeat_rule: NULL_TEXT,
+    p_repeat_until: NULL_TEXT,
+    p_repeat_time_zone: NULL_TEXT,
     p_member_ids: [],
   };
 }
