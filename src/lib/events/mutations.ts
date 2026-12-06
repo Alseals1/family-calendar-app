@@ -217,7 +217,9 @@ export async function editOccurrence(
   if (!(await hasUser(supabase))) return failure(EVENT_COPY.notSignedIn);
 
   // "This event" never changes the rule (spec criterion 8): the database refuses one that does.
-  const repeat = target.scope === "this" ? { repeat_rule: null, repeat_until: null, repeat_time_zone: null } : repeatColumns(input);
+  // A series keeps the zone it was created in (criterion 4), so the viewer's zone is never sent:
+  // someone editing from another zone must not move the series' wall-clock time or weekday.
+  const repeat = target.scope === "this" ? { repeat_rule: null, repeat_until: null } : repeatColumns(input);
   const { data, error } = await supabase.rpc("edit_event_occurrence", {
     p_event_id: target.eventId,
     p_occurrence_date: target.occurrenceDate,
@@ -231,7 +233,7 @@ export async function editOccurrence(
     p_visibility: input.visibility,
     p_repeat_rule: nullable(repeat.repeat_rule),
     p_repeat_until: nullable(repeat.repeat_until),
-    p_repeat_time_zone: nullable(repeat.repeat_time_zone),
+    p_repeat_time_zone: nullable<string>(null),
     p_member_ids: input.assignedMemberIds,
   });
   if (error) return occurrenceError(error, EVENT_COPY.saveFailed);
