@@ -11,6 +11,7 @@ import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
 import { createEventAction, editOccurrenceAction, updateEventAction } from "@/lib/events/actions";
 import type { EventActionResult } from "@/lib/events/form-state";
 import {
+  repeatRuleDate,
   toEventInput,
   type EventFormErrors,
   type EventFormValues,
@@ -115,7 +116,7 @@ export function EventForm({
         />
         <DateTimeFields values={values} errors={errors} onChange={patch} />
         <RepeatFields
-          startDate={values.startDate}
+          startDate={repeatRuleDate(values, initialValues, occurrence?.occurrenceDate)}
           repeatRule={values.repeatRule}
           repeatUntil={values.repeatUntil}
           errors={errors}

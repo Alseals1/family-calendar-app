@@ -154,6 +154,16 @@ export function moveStart(
   return { ...next, endDate: moved.date, endTime: moved.time };
 }
 
+/**
+ * The date that names the Repeat choices ("Weekly on Tuesday"). For an occurrence of a series it is
+ * the occurrence's date under the rule until the person changes the start date, so a one-off moved
+ * to Wednesday still reads as the Tuesday series it belongs to; the database keeps the series' day
+ * unless the date is changed (review F2). Otherwise it is the start date.
+ */
+export function repeatRuleDate(values: EventFormValues, initial: EventFormValues, occurrenceDate?: DateKey): string {
+  return occurrenceDate && values.startDate === initial.startDate ? occurrenceDate : values.startDate;
+}
+
 /** A conversion that fails becomes an empty string, which the schema reports as `timeInvalid`. */
 function attempt(convert: () => string): string {
   try {
