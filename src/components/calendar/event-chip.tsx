@@ -14,7 +14,7 @@ type EventChipProps = {
   lastDate: DateKey;
   members: FilterMember[];
   timeZone: string;
-  onOpen: (eventId: string) => void;
+  onOpen: (eventKey: string) => void;
 };
 
 /**
@@ -27,7 +27,7 @@ export function EventChip({ segment, firstDate, lastDate, members, timeZone, onO
   return (
     <button
       type="button"
-      onClick={() => onOpen(event.id)}
+      onClick={() => onOpen(event.key)}
       aria-label={CALENDAR_COPY.eventLabel(event.title, formatEventTime(event, timeZone))}
       data-start={firstDate}
       data-end={lastDate}

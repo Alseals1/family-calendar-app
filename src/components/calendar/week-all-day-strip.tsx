@@ -11,7 +11,7 @@ type WeekAllDayStripProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 /** The all-day strip above the time grid: the same bars as the month view, every lane shown. */
@@ -24,7 +24,7 @@ export function WeekAllDayStrip({ week, events, members, timeZone, onOpenEvent }
       <div className="col-start-2 -col-end-1 grid grid-cols-7">
         {segments.map((segment) => (
           <EventChip
-            key={segment.event.id}
+            key={segment.event.key}
             segment={segment}
             firstDate={week[segment.startCol]}
             lastDate={week[segment.startCol + segment.span - 1]}

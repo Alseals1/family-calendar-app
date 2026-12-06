@@ -102,9 +102,9 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
     setOpenedAt(new Date());
     dialogs.openCreate(day);
   };
-  const openEdit = (eventId: string) => {
+  const openEdit = (eventKey: string) => {
     setOpenedAt(new Date());
-    dialogs.openEdit(eventId);
+    dialogs.openEdit(eventKey);
   };
   const newEventDay = (now: DateKey, shown: DateKey) =>
     view === "month"

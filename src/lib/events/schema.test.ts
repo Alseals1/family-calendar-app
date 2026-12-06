@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_COPY } from "@/lib/copy";
-import { calendarTypeFor, eventIdSchema, eventInputSchema } from "./schema";
+import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
+import { calendarTypeFor, eventIdSchema, eventInputSchema, occurrenceTargetSchema } from "./schema";
 
 const M1 = "11111111-1111-4111-8111-111111111111";
 const M2 = "22222222-2222-4222-8222-222222222222";
@@ -170,5 +170,64 @@ describe("eventIdSchema", () => {
     expect(eventIdSchema.safeParse(M1).success).toBe(true);
     expect(eventIdSchema.safeParse("abc").success).toBe(false);
     expect(eventIdSchema.safeParse(undefined).success).toBe(false);
+  });
+});
+
+describe("repeat fields (T21)", () => {
+  const weekly = (over: Record<string, unknown> = {}) =>
+    valid({ repeatRule: "weekly", repeatUntil: null, timeZone: "America/New_York", ...over });
+
+  it("defaults to not repeating, with no end date and no zone", () => {
+    const r = eventInputSchema.parse(valid());
+    expect(r.repeatRule).toBe("none");
+    expect(r.repeatUntil).toBeNull();
+    expect(r.timeZone).toBeNull();
+  });
+
+  it("accepts a weekly series with a zone and an end date", () => {
+    const r = eventInputSchema.safeParse(weekly({ repeatUntil: "2026-07-01" }));
+    expect(r.success).toBe(true);
+  });
+
+  it("rejects an unknown rule (no daily, D-24)", () => {
+    expect(eventInputSchema.safeParse(weekly({ repeatRule: "daily" })).success).toBe(false);
+  });
+
+  it("needs a real IANA zone when repeating", () => {
+    expect(messageFor(weekly({ timeZone: null }), "timeZone")).toBe(REPEAT_COPY.timeZoneInvalid);
+    expect(messageFor(weekly({ timeZone: "Mars/Olympus" }), "timeZone")).toBe(REPEAT_COPY.timeZoneInvalid);
+  });
+
+  it("rejects an end date before the start's local date", () => {
+    // 22:00 UTC on 3 June is 18:00 on 3 June in New York.
+    expect(messageFor(weekly({ repeatUntil: "2026-06-02" }), "repeatUntil")).toBe(REPEAT_COPY.untilBeforeStart);
+    expect(messageFor(weekly({ repeatUntil: "2026-06-03" }), "repeatUntil")).toBeUndefined();
+    expect(messageFor(weekly({ repeatUntil: "2026-02-30" }), "repeatUntil")).toBe(REPEAT_COPY.untilInvalid);
+  });
+
+  it("limits a weekly occurrence to 7 days and a monthly one to 28 (spec criterion 3)", () => {
+    expect(messageFor(weekly({ endTime: "2026-06-10T22:00:00Z" }), "endTime")).toBeUndefined();
+    expect(messageFor(weekly({ endTime: "2026-06-10T22:01:00Z" }), "endTime")).toBe(REPEAT_COPY.weeklyTooLong);
+    expect(messageFor(weekly({ repeatRule: "monthly", endTime: "2026-07-01T22:01:00Z" }), "endTime")).toBe(
+      REPEAT_COPY.monthlyTooLong,
+    );
+  });
+
+  it("ignores the end date and zone of an event that does not repeat", () => {
+    const r = eventInputSchema.parse(valid({ repeatRule: "none", repeatUntil: "2026-01-01", timeZone: "nowhere" }));
+    expect(r.repeatUntil).toBeNull();
+    expect(r.timeZone).toBeNull();
+  });
+});
+
+describe("occurrenceTargetSchema", () => {
+  it("accepts an event id, a real date and a scope", () => {
+    expect(occurrenceTargetSchema.safeParse({ eventId: M1, occurrenceDate: "2027-02-28", scope: "following" }).success).toBe(true);
+  });
+
+  it("rejects a bad id, date or scope", () => {
+    expect(occurrenceTargetSchema.safeParse({ eventId: "x", occurrenceDate: "2027-02-28", scope: "this" }).success).toBe(false);
+    expect(occurrenceTargetSchema.safeParse({ eventId: M1, occurrenceDate: "2027-02-30", scope: "this" }).success).toBe(false);
+    expect(occurrenceTargetSchema.safeParse({ eventId: M1, occurrenceDate: "2027-02-28", scope: "some" }).success).toBe(false);
   });
 });

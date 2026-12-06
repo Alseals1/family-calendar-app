@@ -9,7 +9,7 @@ type EventRowProps = {
   time: string;
   /** The accessible name, when it should differ from the visible text. */
   label?: string;
-  onOpen: (eventId: string) => void;
+  onOpen: (eventKey: string) => void;
 };
 
 /** One event as a list row: its color dot (CAL-6), the title and the time. They share one wrapping line, so the time drops under the title when both do not fit. Opens the details. */
@@ -18,7 +18,7 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
     <button
       type="button"
       aria-label={label}
-      onClick={() => onOpen(event.id)}
+      onClick={() => onOpen(event.key)}
       className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset"
     >
       <span

@@ -22,7 +22,7 @@ type EventDialogsProps = {
   timeZone: string;
   /** When the open dialog was opened: the defaults for a new event are "now", so take it at open. */
   openedAt: Date;
-  onOpenEdit: (eventId: string) => void;
+  onOpenEdit: (eventKey: string) => void;
 };
 
 /** The create, edit, details and delete dialogs of an event, driven by `useEventDialogs`. */
@@ -30,7 +30,7 @@ export function EventDialogs({ dialogs, events, members, userId, scope, timeZone
   const state = dialogs.state;
   const selected =
     state.kind === "details" || state.kind === "edit" || state.kind === "delete"
-      ? events.find((e) => e.id === state.eventId)
+      ? events.find((e) => e.key === state.eventKey)
       : undefined;
 
   return (
@@ -75,13 +75,13 @@ export function EventDialogs({ dialogs, events, members, userId, scope, timeZone
             members={members}
             timeZone={timeZone}
             canEdit={canEditEvent(selected, userId)}
-            onEdit={() => onOpenEdit(selected.id)}
-            onDelete={() => dialogs.openDelete(selected.id)}
+            onEdit={() => onOpenEdit(selected.key)}
+            onDelete={() => dialogs.openDelete(selected.key)}
           />
         ) : null}
       </ResponsiveDialog>
-      {state.kind === "delete" ? (
-        <DeleteEventDialog open eventId={state.eventId} onClose={dialogs.backToDetails} onDeleted={dialogs.close} />
+      {state.kind === "delete" && selected ? (
+        <DeleteEventDialog open eventId={selected.id} onClose={dialogs.backToDetails} onDeleted={dialogs.close} />
       ) : null}
     </>
   );

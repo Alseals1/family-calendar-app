@@ -22,7 +22,7 @@ type WeekTimeGridProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 function Block({
@@ -36,7 +36,7 @@ function Block({
   return (
     <button
       type="button"
-      onClick={() => onOpenEvent(event.id)}
+      onClick={() => onOpenEvent(event.key)}
       aria-label={CALENDAR_COPY.eventLabel(event.title, formatEventTime(event, timeZone))}
       style={{
         top: percent(startMinutes),
@@ -92,7 +92,7 @@ export function WeekTimeGrid({ week, events, members, timeZone, onOpenEvent }: W
               />
             ))}
             {blocksPerDay[col].map((block) => (
-              <Block key={block.event.id} block={block} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
+              <Block key={block.event.key} block={block} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
             ))}
           </div>
         ))}

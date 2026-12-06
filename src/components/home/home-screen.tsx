@@ -40,9 +40,9 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
     setOpenedAt(new Date());
     dialogs.openCreate(today);
   };
-  const openEdit = (eventId: string) => {
+  const openEdit = (eventKey: string) => {
     setOpenedAt(new Date());
-    dialogs.openEdit(eventId);
+    dialogs.openEdit(eventKey);
   };
 
   return (

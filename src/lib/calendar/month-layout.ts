@@ -27,7 +27,7 @@ function compare(a: Placed, b: Placed): number {
     Number(b.event.is_all_day) - Number(a.event.is_all_day) ||
     a.event.start_time.localeCompare(b.event.start_time) ||
     a.event.title.localeCompare(b.event.title) ||
-    a.event.id.localeCompare(b.event.id)
+    a.event.key.localeCompare(b.event.key)
   );
 }
 
@@ -86,7 +86,7 @@ export function eventsOnDay(events: CalendarEvent[], date: DateKey, timeZone: st
         Number(long(b)) - Number(long(a)) ||
         a.event.start_time.localeCompare(b.event.start_time) ||
         a.event.title.localeCompare(b.event.title) ||
-        a.event.id.localeCompare(b.event.id),
+        a.event.key.localeCompare(b.event.key),
     )
     .map(({ event }) => event);
 }

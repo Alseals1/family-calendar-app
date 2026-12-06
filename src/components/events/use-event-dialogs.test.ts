@@ -13,15 +13,15 @@ describe("useEventDialogs", () => {
     act(() => result.current.openCreate());
     expect(result.current.state).toEqual({ kind: "create" });
     act(() => result.current.openDetails("e1"));
-    expect(result.current.state).toEqual({ kind: "details", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "details", eventKey: "e1" });
     act(() => result.current.openEdit("e1"));
-    expect(result.current.state).toEqual({ kind: "edit", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "edit", eventKey: "e1" });
     act(() => result.current.backToDetails());
-    expect(result.current.state).toEqual({ kind: "details", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "details", eventKey: "e1" });
     act(() => result.current.openDelete("e1"));
-    expect(result.current.state).toEqual({ kind: "delete", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "delete", eventKey: "e1" });
     act(() => result.current.backToDetails());
-    expect(result.current.state).toEqual({ kind: "details", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "details", eventKey: "e1" });
     act(() => result.current.close());
     expect(result.current.state).toEqual({ kind: "closed" });
   });
@@ -49,6 +49,6 @@ describe("useEventDialogs", () => {
     expect(result.current.state).toEqual({ kind: "closed" });
     act(() => result.current.openDay("2026-11-20"));
     act(() => result.current.openDetails("e1"));
-    expect(result.current.state).toEqual({ kind: "details", eventId: "e1" });
+    expect(result.current.state).toEqual({ kind: "details", eventKey: "e1" });
   });
 });

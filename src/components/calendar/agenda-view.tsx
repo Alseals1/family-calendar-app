@@ -13,7 +13,7 @@ type AgendaViewProps = {
   timeZone: string;
   events: CalendarEvent[];
   members: FilterMember[];
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 /** The agenda (CAL-7): the next 30 days that have events, grouped by day. */

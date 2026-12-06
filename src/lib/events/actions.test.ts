@@ -7,12 +7,20 @@ vi.mock("./mutations", () => ({
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
+  editOccurrence: vi.fn(),
+  deleteOccurrence: vi.fn(),
 }));
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createEventAction, deleteEventAction, updateEventAction } from "./actions";
-import { createEvent, deleteEvent, updateEvent } from "./mutations";
+import {
+  createEventAction,
+  deleteEventAction,
+  deleteOccurrenceAction,
+  editOccurrenceAction,
+  updateEventAction,
+} from "./actions";
+import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const fakeClient = { fake: true };
@@ -118,6 +126,57 @@ describe("deleteEventAction", () => {
   it("does not revalidate when the mutation fails", async () => {
     vi.mocked(deleteEvent).mockResolvedValue({ status: "error", formError: EVENT_COPY.notFound });
     await deleteEventAction(ID);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+const TARGET = { eventId: ID, occurrenceDate: "2026-06-10", scope: "following" };
+
+describe("editOccurrenceAction (T21)", () => {
+  it("rejects a bad target before anything else", async () => {
+    const result = await editOccurrenceAction({ ...TARGET, scope: "every" }, input());
+    expect(result).toEqual({ status: "error", formError: EVENT_COPY.notFound });
+    expect(createClient).not.toHaveBeenCalled();
+    expect(editOccurrence).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors for invalid input and calls nothing", async () => {
+    const result = await editOccurrenceAction(TARGET, input({ title: "" }));
+    expect(result).toEqual({ status: "error", fieldErrors: { title: EVENT_COPY.titleRequired } });
+    expect(editOccurrence).not.toHaveBeenCalled();
+  });
+
+  it("calls the mutation with the parsed target and input, and revalidates on success", async () => {
+    vi.mocked(editOccurrence).mockResolvedValue({ status: "ok", id: ID });
+    const result = await editOccurrenceAction(TARGET, input({ repeatRule: "weekly", timeZone: "America/New_York" }));
+    expect(result).toEqual({ status: "ok", id: ID });
+    expect(editOccurrence).toHaveBeenCalledWith(
+      fakeClient,
+      TARGET,
+      expect.objectContaining({ title: "Dentist", repeatRule: "weekly", timeZone: "America/New_York" }),
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/calendar");
+    expect(revalidatePath).toHaveBeenCalledWith("/home");
+  });
+});
+
+describe("deleteOccurrenceAction (T21)", () => {
+  it("rejects a bad target", async () => {
+    expect(await deleteOccurrenceAction({ ...TARGET, occurrenceDate: "June 10" })).toEqual({
+      status: "error",
+      formError: EVENT_COPY.notFound,
+    });
+    expect(deleteOccurrence).not.toHaveBeenCalled();
+  });
+
+  it("calls the mutation and revalidates on success, not on failure", async () => {
+    vi.mocked(deleteOccurrence).mockResolvedValueOnce({ status: "ok", id: ID });
+    expect(await deleteOccurrenceAction(TARGET)).toEqual({ status: "ok", id: ID });
+    expect(deleteOccurrence).toHaveBeenCalledWith(fakeClient, TARGET);
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    vi.mocked(revalidatePath).mockClear();
+    vi.mocked(deleteOccurrence).mockResolvedValueOnce({ status: "error", formError: EVENT_COPY.forbidden });
+    await deleteOccurrenceAction(TARGET);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
