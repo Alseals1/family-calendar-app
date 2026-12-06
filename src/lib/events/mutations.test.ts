@@ -319,7 +319,7 @@ describe("editOccurrence", () => {
     });
   });
 
-  it("sends the new repeat for \"following\" and \"all\", and null when it no longer repeats", async () => {
+  it("sends the new rule for \"following\" and \"all\", and null when it no longer repeats", async () => {
     const { client, rpcs } = fakeClient({
       ...inFamily,
       "rpc.edit_event_occurrence": [
@@ -329,9 +329,18 @@ describe("editOccurrence", () => {
     });
     await editOccurrence(client, { ...TARGET, scope: "following" }, weeklyInput());
     await editOccurrence(client, { ...TARGET, scope: "all" }, input({ repeatRule: "none" }));
-    expect(rpcs[0].args).toMatchObject({ p_scope: "following", p_repeat_rule: "weekly", p_repeat_until: "2027-03-01", p_repeat_time_zone: "America/New_York" });
+    expect(rpcs[0].args).toMatchObject({ p_scope: "following", p_repeat_rule: "weekly", p_repeat_until: "2027-03-01", p_repeat_time_zone: null });
     expect(rpcs[1].args).toMatchObject({ p_scope: "all", p_repeat_rule: null, p_repeat_until: null, p_repeat_time_zone: null });
   });
+
+  it.each(["following", "all"] as const)(
+    "never sends the viewer's zone for %s: the series keeps the zone it was created in (review F3, criterion 4)",
+    async (scope) => {
+      const { client, rpcs } = fakeClient({ ...inFamily, "rpc.edit_event_occurrence": [{ data: EVENT_ID, error: null }] });
+      await editOccurrence(client, { ...TARGET, scope }, weeklyInput({ timeZone: "Pacific/Auckland" }));
+      expect(rpcs[0].args).toMatchObject({ p_scope: scope, p_repeat_rule: "weekly", p_repeat_time_zone: null });
+    },
+  );
 
   it.each([
     ["event_not_found", { formError: EVENT_COPY.notFound }],
