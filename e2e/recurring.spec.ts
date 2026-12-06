@@ -107,10 +107,10 @@ test("a weekly series with an end date shows each week until the end, in Agenda 
   await closeDetailsIfOpen(page);
 
   // Week: one in each of the three weeks from the start, none in the fourth.
-  await page.goto(`/calendar?view=week&date=${start}`);
-  for (const expected of [1, 1, 1, 0]) {
+  for (const [week, expected] of [1, 1, 1, 0].entries()) {
+    await page.goto(`/calendar?view=week&date=${addDays(start, 7 * week)}`);
+    await expect(page.getByRole("link", { name: CALENDAR_COPY.nextWeek })).toBeVisible();
     await expect(rows(page, "Swim")).toHaveCount(expected);
-    await page.getByRole("button", { name: CALENDAR_COPY.nextWeek }).click();
   }
 });
 
