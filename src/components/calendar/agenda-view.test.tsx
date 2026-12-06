@@ -75,6 +75,16 @@ describe("AgendaView", () => {
     expect(onOpenEvent).toHaveBeenCalledWith("a");
   });
 
+  it("shows two occurrences of one series and opens each by its own key (T21)", () => {
+    const first = { ...timed("series", "2026-12-03", "17:00", "18:00", "Practice"), key: "series:2026-12-03" };
+    const second = { ...timed("series", "2026-12-10", "17:00", "18:00", "Practice"), key: "series:2026-12-10" };
+    const { onOpenEvent } = show([first, second]);
+    const rows = screen.getAllByRole("button", { name: /^Practice/ });
+    expect(rows).toHaveLength(2);
+    fireEvent.click(rows[1]);
+    expect(onOpenEvent).toHaveBeenCalledWith("series:2026-12-10");
+  });
+
   it("says so when the next 30 days are empty", () => {
     show([timed("far", "2027-02-01", "09:00", "10:00")]);
     expect(screen.getByText(CALENDAR_COPY.noEventsAgenda)).toBeInTheDocument();

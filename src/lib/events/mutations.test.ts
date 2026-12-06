@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_COPY } from "@/lib/copy";
-import { createEvent, deleteEvent, updateEvent } from "./mutations";
+import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
+import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
 import type { EventInput } from "./schema";
 
 // Unit tests for the error handling and the creator rules, with a scripted fake client.
@@ -18,17 +18,26 @@ const RAW = "duplicate key value violates unique constraint secret_name";
 
 function fakeClient(script: Record<string, Result[]>, user: { id: string } | null = { id: ME }) {
   const calls: Call[] = [];
+  const payloads: { table: string; op: string; payload: unknown }[] = [];
+  const rpcs: { name: string; args: Record<string, unknown> }[] = [];
   const queues = Object.fromEntries(Object.entries(script).map(([k, v]) => [k, [...v]]));
   const client = {
     auth: { getUser: async () => ({ data: { user } }) },
+    rpc(name: string, args: Record<string, unknown>) {
+      rpcs.push({ name, args });
+      const next = queues[`rpc.${name}`]?.shift();
+      if (!next) throw new Error(`Unscripted rpc: ${name}`);
+      return Promise.resolve(next);
+    },
     from(table: string) {
       let op = "select";
       const builder = {
-        insert: () => ((op = "insert"), builder),
-        update: () => ((op = "update"), builder),
+        insert: (payload: unknown) => ((op = "insert"), payloads.push({ table, op, payload }), builder),
+        update: (payload: unknown) => ((op = "update"), payloads.push({ table, op, payload }), builder),
         delete: () => ((op = "delete"), builder),
         select: () => builder,
         eq: () => builder,
+        is: () => builder,
         in: () => builder,
         limit: () => builder,
         single: () => builder,
@@ -43,7 +52,7 @@ function fakeClient(script: Record<string, Result[]>, user: { id: string } | nul
       return builder;
     },
   };
-  return { client: client as never, calls };
+  return { client: client as never, calls, payloads, rpcs };
 }
 
 function input(over: Partial<EventInput> = {}): EventInput {
@@ -211,7 +220,11 @@ describe("deleteEvent", () => {
   });
 
   it("says not found when no row was deleted", async () => {
-    const { client } = fakeClient({ ...inFamily, "events.delete": [{ data: [], error: null }] });
+    const { client } = fakeClient({
+      ...inFamily,
+      "events.delete": [{ data: [], error: null }],
+      "events.select": [{ data: null, error: null }],
+    });
     expect(await deleteEvent(client, EVENT_ID)).toEqual({ status: "error", formError: EVENT_COPY.notFound });
   });
 
@@ -221,5 +234,150 @@ describe("deleteEvent", () => {
       "events.delete": [{ data: null, error: { code: "XX000", message: RAW } }],
     });
     expect(await deleteEvent(client, EVENT_ID)).toEqual({ status: "error", formError: EVENT_COPY.deleteFailed });
+  });
+});
+
+const TARGET = { eventId: EVENT_ID, occurrenceDate: "2026-12-08", scope: "this" as const };
+
+function weeklyInput(over: Partial<EventInput> = {}): EventInput {
+  return input({ repeatRule: "weekly", repeatUntil: "2027-03-01", timeZone: "America/New_York", ...over });
+}
+
+describe("series rows through the single-event paths (T21)", () => {
+  it("createEvent writes the repeat columns of a new series", async () => {
+    const { client, payloads } = fakeClient({ ...inFamily, "events.insert": [{ data: { id: EVENT_ID }, error: null }] });
+    expect(await createEvent(client, weeklyInput())).toEqual({ status: "ok", id: EVENT_ID });
+    expect(payloads[0].payload).toMatchObject({
+      repeat_rule: "weekly",
+      repeat_until: "2027-03-01",
+      repeat_time_zone: "America/New_York",
+    });
+  });
+
+  it("createEvent writes no repeat columns for a single event", async () => {
+    const { client, payloads } = fakeClient({ ...inFamily, "events.insert": [{ data: { id: EVENT_ID }, error: null }] });
+    await createEvent(client, input());
+    expect(payloads[0].payload).toMatchObject({ repeat_rule: null, repeat_until: null, repeat_time_zone: null });
+  });
+
+  it("updateEvent refuses a series master or occurrence and writes nothing", async () => {
+    for (const row of [
+      storedEvent({ created_by: ME, repeat_rule: "weekly", repeat_time_zone: "UTC" }),
+      storedEvent({ created_by: ME, series_id: "33333333-3333-4333-8333-333333333333", occurrence_date: "2026-12-08" }),
+    ]) {
+      const { client, calls } = fakeClient({ ...inFamily, "events.select": [{ data: row, error: null }] });
+      expect(await updateEvent(client, EVENT_ID, input())).toEqual({ status: "error", formError: EVENT_COPY.seriesNeedsScope });
+      expect(calls.filter((c) => c.op !== "select")).toEqual([]);
+    }
+  });
+
+  it("updateEvent turns a single event into a series (spec criterion 11)", async () => {
+    const { client, payloads } = fakeClient({
+      ...inFamily,
+      "events.select": [{ data: storedEvent({ created_by: ME }), error: null }],
+      "events.update": [{ data: [{ id: EVENT_ID }], error: null }],
+    });
+    expect(await updateEvent(client, EVENT_ID, weeklyInput())).toEqual({ status: "ok", id: EVENT_ID });
+    expect(payloads[0].payload).toMatchObject({ repeat_rule: "weekly", repeat_time_zone: "America/New_York" });
+  });
+
+  it("deleteEvent says a series needs a scope when nothing single was deleted", async () => {
+    const { client } = fakeClient({
+      ...inFamily,
+      "events.delete": [{ data: [], error: null }],
+      "events.select": [{ data: storedEvent({ repeat_rule: "weekly", repeat_time_zone: "UTC" }), error: null }],
+    });
+    expect(await deleteEvent(client, EVENT_ID)).toEqual({ status: "error", formError: EVENT_COPY.seriesNeedsScope });
+  });
+});
+
+describe("editOccurrence", () => {
+  it("sends one occurrence's fields with no repeat arguments for \"this\"", async () => {
+    const { client, rpcs } = fakeClient({ ...inFamily, "rpc.edit_event_occurrence": [{ data: EVENT_ID, error: null }] });
+    expect(await editOccurrence(client, TARGET, weeklyInput({ assignedMemberIds: [KID] }))).toEqual({ status: "ok", id: EVENT_ID });
+    expect(rpcs[0]).toEqual({
+      name: "edit_event_occurrence",
+      args: {
+        p_event_id: EVENT_ID,
+        p_occurrence_date: "2026-12-08",
+        p_scope: "this",
+        p_title: "Swim",
+        p_description: null,
+        p_location: null,
+        p_start: "2026-12-01T15:00:00.000Z",
+        p_end: "2026-12-01T16:00:00.000Z",
+        p_is_all_day: false,
+        p_visibility: "family",
+        p_repeat_rule: null,
+        p_repeat_until: null,
+        p_repeat_time_zone: null,
+        p_member_ids: [KID],
+      },
+    });
+  });
+
+  it("sends the new repeat for \"following\" and \"all\", and null when it no longer repeats", async () => {
+    const { client, rpcs } = fakeClient({
+      ...inFamily,
+      "rpc.edit_event_occurrence": [
+        { data: EVENT_ID, error: null },
+        { data: EVENT_ID, error: null },
+      ],
+    });
+    await editOccurrence(client, { ...TARGET, scope: "following" }, weeklyInput());
+    await editOccurrence(client, { ...TARGET, scope: "all" }, input({ repeatRule: "none" }));
+    expect(rpcs[0].args).toMatchObject({ p_scope: "following", p_repeat_rule: "weekly", p_repeat_until: "2027-03-01", p_repeat_time_zone: "America/New_York" });
+    expect(rpcs[1].args).toMatchObject({ p_scope: "all", p_repeat_rule: null, p_repeat_until: null, p_repeat_time_zone: null });
+  });
+
+  it.each([
+    ["event_not_found", { formError: EVENT_COPY.notFound }],
+    ["forbidden", { formError: EVENT_COPY.forbidden }],
+    ["not_an_occurrence", { formError: REPEAT_COPY.notAnOccurrence }],
+    ["series_ended", { formError: REPEAT_COPY.seriesEnded }],
+    ["occurrence_cancelled", { formError: REPEAT_COPY.occurrenceCancelled }],
+    ["scope_this_series_fields", { formError: REPEAT_COPY.scopeThisSeriesFields }],
+    ["visibility_creator_only", { fieldErrors: { visibility: EVENT_COPY.visibilityLocked } }],
+    ["invalid_member", { fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember } }],
+    ["repeat_until_before_start", { fieldErrors: { repeatUntil: REPEAT_COPY.untilBeforeStart } }],
+    ["occurrence_too_long", { fieldErrors: { endTime: REPEAT_COPY.occurrenceTooLong } }],
+    ["invalid_time_zone", { formError: REPEAT_COPY.timeZoneInvalid }],
+    [RAW, { formError: EVENT_COPY.saveFailed }],
+  ])("maps %s to copy, never the database's text", async (key, expected) => {
+    const { client } = fakeClient({
+      ...inFamily,
+      "rpc.edit_event_occurrence": [{ data: null, error: { code: "P0001", message: key } }],
+    });
+    const result = await editOccurrence(client, TARGET, input());
+    expect(result).toEqual({ status: "error", ...expected });
+    expect(JSON.stringify(result)).not.toContain("secret_name");
+  });
+
+  it("asks the person to log in again when there is no user", async () => {
+    const { client } = fakeClient({}, null);
+    expect(await editOccurrence(client, TARGET, input())).toEqual({ status: "error", formError: EVENT_COPY.notSignedIn });
+  });
+});
+
+describe("deleteOccurrence", () => {
+  it("calls the RPC with the target and returns the event id", async () => {
+    const { client, rpcs } = fakeClient({ ...inFamily, "rpc.delete_event_occurrence": [{ data: null, error: null }] });
+    expect(await deleteOccurrence(client, { ...TARGET, scope: "following" })).toEqual({ status: "ok", id: EVENT_ID });
+    expect(rpcs[0]).toEqual({
+      name: "delete_event_occurrence",
+      args: { p_event_id: EVENT_ID, p_occurrence_date: "2026-12-08", p_scope: "following" },
+    });
+  });
+
+  it("maps refusals to copy and anything else to the delete failure", async () => {
+    const { client } = fakeClient({
+      ...inFamily,
+      "rpc.delete_event_occurrence": [
+        { data: null, error: { code: "P0001", message: "forbidden" } },
+        { data: null, error: { code: "XX000", message: RAW } },
+      ],
+    });
+    expect(await deleteOccurrence(client, TARGET)).toEqual({ status: "error", formError: EVENT_COPY.forbidden });
+    expect(await deleteOccurrence(client, TARGET)).toEqual({ status: "error", formError: EVENT_COPY.deleteFailed });
   });
 });

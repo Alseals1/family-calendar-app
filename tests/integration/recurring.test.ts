@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { listEventsInRange } from "@/lib/events/queries";
 import {
   anonClient,
   cleanup,
@@ -177,5 +178,25 @@ describe("a family series (D-03)", () => {
       p_repeat_time_zone: "Europe/London",
     });
     expect(error?.message).toBe("visibility_creator_only");
+  });
+});
+
+describe("listEventsInRange (part 2)", () => {
+  const january = { start: new Date("2030-01-01T00:00:00Z"), end: new Date("2030-02-01T00:00:00Z") };
+
+  it("expands the creator's series into occurrences, keeping the cancelled week", async () => {
+    const events = await listEventsInRange(a.client, january);
+    const therapy = events.filter((e) => e.seriesId === privateSeries);
+    expect(therapy.map((e) => e.occurrenceDate)).toEqual(["2030-01-01", "2030-01-08", "2030-01-15", "2030-01-22", "2030-01-29"]);
+    expect(therapy.find((e) => e.occurrenceDate === "2030-01-08")?.isCancelled).toBe(true);
+    expect(new Set(events.map((e) => e.key)).size).toBe(events.length);
+  });
+
+  it("gives the other adult no occurrence of a private series, and the family series with B's change", async () => {
+    const events = await listEventsInRange(b.client, january);
+    expect(events.some((e) => e.seriesId === privateSeries || e.title === "Therapy")).toBe(false);
+    const swim = events.filter((e) => e.seriesId === familySeries);
+    expect(swim).toHaveLength(5);
+    expect(swim.find((e) => e.occurrenceDate === "2030-01-15")?.title).toBe("Swim moved");
   });
 });

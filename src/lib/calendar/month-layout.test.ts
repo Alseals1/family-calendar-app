@@ -76,6 +76,14 @@ describe("layoutWeek", () => {
   });
 });
 
+describe("occurrence keys (T21)", () => {
+  it("breaks a full tie by key, so occurrences sharing an id keep a stable order", () => {
+    const base = timed("series", "2026-11-03T18:00:00Z", "2026-11-03T19:00:00Z", "Same");
+    const events = [{ ...base, key: "series:b" }, { ...base, key: "series:a" }];
+    expect(layoutWeek(WEEK, events, CHICAGO).map((s) => s.event.key)).toEqual(["series:a", "series:b"]);
+  });
+});
+
 describe("hiddenCounts", () => {
   it("counts the events in hidden lanes on each day", () => {
     const events = Array.from({ length: 5 }, (_, i) =>
