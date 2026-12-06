@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
-import { EVENT_COPY } from "@/lib/copy";
+import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
 import { fromAllDayRange } from "@/lib/dates/all-day";
 import { eventDays } from "@/lib/dates/ranges";
 import type { CalendarEvent } from "./schema";
@@ -59,4 +59,9 @@ export function formatDayTime(event: CalendarEvent, timeZone: string): string {
   const start = zoned(event.start_time, timeZone);
   const end = zoned(event.end_time, timeZone);
   return `${format(start, CLOCK)}${RANGE_DASH}${format(end, CLOCK)}`;
+}
+
+/** The parts of an event's accessible name after its title and time (T21): cancelled, and how it repeats. */
+export function eventLabelParts(event: CalendarEvent): { cancelled: boolean; repeats?: string } {
+  return { cancelled: event.isCancelled, repeats: event.repeat ? REPEAT_COPY.repeatsLabel[event.repeat.rule] : undefined };
 }

@@ -1,4 +1,3 @@
-import { CALENDAR_COPY } from "@/lib/copy";
 import { formatDayTime } from "@/lib/events/format";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
@@ -12,8 +11,8 @@ type EventListProps = {
 };
 
 /**
- * A day's events as rows. A row is named by its title, then the time it shows: WCAG 2.5.3 wants the
- * accessible name to contain the visible text. The day is the heading of the section above it.
+ * A day's events as rows. A row is named by its title, then the time it shows (EventRow): WCAG 2.5.3
+ * wants the accessible name to contain the visible text. The day is the heading of the section above it.
  */
 export function EventList({ events, members, timeZone, onOpenEvent }: EventListProps) {
   return (
@@ -24,7 +23,6 @@ export function EventList({ events, members, timeZone, onOpenEvent }: EventListP
             event={event}
             members={members}
             time={formatDayTime(event, timeZone)}
-            label={CALENDAR_COPY.eventLabel(event.title, formatDayTime(event, timeZone))}
             onOpen={onOpenEvent}
           />
         </li>

@@ -119,6 +119,9 @@ describe("toEventInput", () => {
         endTime: "2026-12-03T18:00:00.000Z",
         visibility: "private",
         assignedMemberIds: [],
+        repeatRule: "none",
+        repeatUntil: null,
+        timeZone: "America/Los_Angeles",
       },
     });
   });
