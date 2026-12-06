@@ -4,7 +4,9 @@
 -- "not found" and nothing changes, B on A's shared series is forbidden, B cannot change a family
 -- series' visibility, C and anon get nothing); each scope's effect on rows (past occurrences
 -- untouched by "all", the "following" split, later one-off changes kept or dropped per D-27,
--- the delete scopes per D-27); daylight saving time; and D-05 on leave_family.
+-- the delete scopes per D-27); daylight saving time; and D-05 on leave_family. Review round 1:
+-- a series edit from a moved one-off keeps the series' day and time (F2), a series keeps its own
+-- zone (F3), and the 7/28-day limit is measured on the wall clock (F4).
 --
 -- People (made up): A = alex (owner) and B = sam, adults of F1; K1 = child of F1;
 -- C = jordan, adult of F2 (with child K2).
@@ -12,7 +14,7 @@
 -- occurrences fall on d - 20, d - 13, d - 6, d + 1, d + 8, whatever the time of day.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(72);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -95,6 +97,53 @@ select '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000
     ('Past one-off', (now() at time zone 'UTC')::date - 13),
     ('Future one-off', (now() at time zone 'UTC')::date + 8)
   ) as v(title, d);
+
+-- Review round 1 (F2, F3, F4). Weekly on Tuesdays from 2030-01-01 10:00 UTC (UTC zone), each with
+-- the 2030-01-08 occurrence moved to Wednesday 2030-01-09 by a one-off change.
+insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type,
+                           repeat_rule, repeat_time_zone)
+select v.id::uuid, '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', v.title,
+       '2030-01-01 10:00+00', '2030-01-01 11:00+00', 'shared', 'personal', 'weekly', 'UTC'
+  from (values
+    ('00000000-0000-0000-0000-00000000055d', 'SM moved'),
+    ('00000000-0000-0000-0000-00000000055e', 'SN moved'),
+    ('00000000-0000-0000-0000-00000000055f', 'SO moved')
+  ) as v(id, title);
+insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type,
+                           series_id, occurrence_date, is_cancelled)
+select v.id::uuid, '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', v.title,
+       v.s::timestamptz, v.e::timestamptz, 'shared', 'personal', v.series::uuid, v.d::date, v.cancelled
+  from (values
+    ('00000000-0000-0000-0000-0000000006d1', 'SM Wednesday', '2030-01-09 10:00+00', '2030-01-09 11:00+00',
+     '00000000-0000-0000-0000-00000000055d', '2030-01-08', false),
+    ('00000000-0000-0000-0000-0000000006d2', 'SM later one-off', '2030-01-22 12:00+00', '2030-01-22 13:00+00',
+     '00000000-0000-0000-0000-00000000055d', '2030-01-22', false),
+    ('00000000-0000-0000-0000-0000000006d3', 'SM later cancelled', '2030-01-29 10:00+00', '2030-01-29 11:00+00',
+     '00000000-0000-0000-0000-00000000055d', '2030-01-29', true),
+    ('00000000-0000-0000-0000-0000000006e1', 'SN Wednesday', '2030-01-09 10:00+00', '2030-01-09 11:00+00',
+     '00000000-0000-0000-0000-00000000055e', '2030-01-08', false),
+    ('00000000-0000-0000-0000-0000000006e2', 'SN later one-off', '2030-01-22 12:00+00', '2030-01-22 13:00+00',
+     '00000000-0000-0000-0000-00000000055e', '2030-01-22', false),
+    ('00000000-0000-0000-0000-0000000006f1', 'SO Wednesday', '2030-01-09 10:00+00', '2030-01-09 11:00+00',
+     '00000000-0000-0000-0000-00000000055f', '2030-01-08', false)
+  ) as v(id, title, s, e, series, d, cancelled);
+
+-- F3: 17:00 New York on Tuesdays from 2030-01-01 (22:00 UTC), with a one-off on Tuesday 2030-01-22.
+insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type,
+                           repeat_rule, repeat_time_zone) values
+  ('00000000-0000-0000-0000-000000000560', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1',
+   'NY zone', '2030-01-01 22:00+00', '2030-01-01 23:00+00', 'shared', 'personal', 'weekly', 'America/New_York');
+insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type,
+                           series_id, occurrence_date) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'NY zone one-off',
+   '2030-01-22 23:00+00', '2030-01-23 00:00+00', 'shared', 'personal', '00000000-0000-0000-0000-000000000560', '2030-01-22');
+
+-- F4: exactly 7 days long, Mondays 10:00 New York from 2027-10-25; the 2027-11-01 occurrence spans
+-- the 2027-11-07 fall-back, so it is 7 days and 1 hour in absolute time.
+insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type,
+                           repeat_rule, repeat_time_zone) values
+  ('00000000-0000-0000-0000-000000000561', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1',
+   'Week long', '2027-10-25 14:00+00', '2027-11-01 14:00+00', 'shared', 'personal', 'weekly', 'America/New_York');
 
 insert into public.event_assignments (event_id, family_member_id, family_id)
 select e.id, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1'
@@ -380,6 +429,100 @@ select is_empty(
   $$select id from public.events where id = '00000000-0000-0000-0000-00000000055b'
        or series_id = '00000000-0000-0000-0000-00000000055b'$$,
   '"all" deletes the series with its one-off changes');
+
+-- ---------------------------------------------------------------------------
+-- Review round 1, F2: a series edit from a moved one-off keeps the series' own day and time
+-- unless the person changed them; the one-off keeps its own difference.
+-- ---------------------------------------------------------------------------
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+
+-- Title only, "following", from the one-off moved to Wednesday.
+select public.edit_event_occurrence('00000000-0000-0000-0000-0000000006d1', '2030-01-08', 'following', 'SM renamed', null, null,
+  '2030-01-09 10:00+00', '2030-01-09 11:00+00', false, 'shared', 'weekly', null, null, '{}');
+select is(
+  (select start_time from public.events where title = 'SM renamed' and repeat_rule is not null),
+  '2030-01-08 10:00+00'::timestamptz,
+  'F2: "following" from a moved one-off keeps the series on Tuesday at its own time');
+select is(
+  (select (o.start_time, o.title)::text from public.events o join public.events n on n.id = o.series_id
+    where n.title = 'SM renamed' and n.repeat_rule is not null and o.occurrence_date = '2030-01-08'),
+  ('2030-01-09 10:00+00'::timestamptz, 'SM renamed')::text,
+  'F2: the edited one-off keeps its own Wednesday, with the new title');
+select is(
+  (select array_agg(o.occurrence_date order by o.occurrence_date) from public.events o
+     join public.events n on n.id = o.series_id
+    where n.title = 'SM renamed' and n.repeat_rule is not null),
+  array['2030-01-08', '2030-01-22', '2030-01-29']::date[],
+  'F2: later one-off changes and cancellations stay with the series');
+
+-- Title only, "all", from the one-off moved to Wednesday (nothing has started: in place).
+select public.edit_event_occurrence('00000000-0000-0000-0000-0000000006e1', '2030-01-08', 'all', 'SN renamed', null, null,
+  '2030-01-09 10:00+00', '2030-01-09 11:00+00', false, 'shared', 'weekly', null, null, '{}');
+select is(
+  (select (start_time, title)::text from public.events where id = '00000000-0000-0000-0000-00000000055e'),
+  ('2030-01-01 10:00+00'::timestamptz, 'SN renamed')::text,
+  'F2: "all" from a moved one-off renames the series without moving it');
+select is(
+  (select array_agg((occurrence_date, start_time)::text order by occurrence_date) from public.events
+    where series_id = '00000000-0000-0000-0000-00000000055e'),
+  array[('2030-01-08'::date, '2030-01-09 10:00+00'::timestamptz)::text,
+        ('2030-01-22'::date, '2030-01-22 12:00+00'::timestamptz)::text],
+  'F2: "all" keeps the moved one-off on Wednesday and the later one-off');
+
+-- Time changed on the moved one-off, "following": the series takes the new time on its own day.
+select public.edit_event_occurrence('00000000-0000-0000-0000-00000000055e', '2030-01-08', 'following', 'SN later', null, null,
+  '2030-01-09 12:00+00', '2030-01-09 13:00+00', false, 'shared', 'weekly', null, null, '{}');
+select is(
+  (select start_time from public.events where title = 'SN later' and repeat_rule is not null),
+  '2030-01-08 12:00+00'::timestamptz,
+  'F2: a changed time applies to the series on its own day');
+select is(
+  (select o.start_time from public.events o join public.events n on n.id = o.series_id
+    where n.title = 'SN later' and n.repeat_rule is not null and o.occurrence_date = '2030-01-08'),
+  '2030-01-09 12:00+00'::timestamptz,
+  'F2: the moved one-off keeps its Wednesday at the new time');
+
+-- The moved one-off put back on Tuesday, "following": the series stays on Tuesday, no one-off left.
+select public.edit_event_occurrence('00000000-0000-0000-0000-0000000006f1', '2030-01-08', 'following', 'SO back', null, null,
+  '2030-01-08 10:00+00', '2030-01-08 11:00+00', false, 'shared', 'weekly', null, null, '{}');
+select is(
+  (select start_time from public.events where title = 'SO back' and repeat_rule is not null),
+  '2030-01-08 10:00+00'::timestamptz,
+  'F2: putting a moved one-off back on its day keeps the series on Tuesday');
+select is_empty(
+  $$select o.id from public.events o join public.events n on n.id = o.series_id
+     where n.title = 'SO back' and n.repeat_rule is not null$$,
+  'F2: no one-off is left once it matches the series');
+
+-- ---------------------------------------------------------------------------
+-- Review round 1, F3: a series keeps the zone it was created in, whatever zone the editor sends
+-- ---------------------------------------------------------------------------
+
+select public.edit_event_occurrence('00000000-0000-0000-0000-000000000560', '2030-01-08', 'all', 'NY zone renamed', null, null,
+  '2030-01-08 22:00+00', '2030-01-08 23:00+00', false, 'shared', 'weekly', null, 'Pacific/Auckland', '{}');
+select is(
+  (select (repeat_time_zone, start_time)::text from public.events where id = '00000000-0000-0000-0000-000000000560'),
+  ('America/New_York', '2030-01-01 22:00+00'::timestamptz)::text,
+  'F3: "all" from another zone keeps the series in New York on Tuesday 17:00');
+select isnt_empty(
+  $$select id from public.events where title = 'NY zone one-off'
+       and series_id = '00000000-0000-0000-0000-000000000560'$$,
+  'F3: the later one-off on a New York Tuesday survives');
+select public.edit_event_occurrence('00000000-0000-0000-0000-000000000560', '2030-01-15', 'following', 'NY zone later', null, null,
+  '2030-01-15 22:00+00', '2030-01-15 23:00+00', false, 'shared', 'weekly', null, 'Pacific/Auckland', '{}');
+select is(
+  (select repeat_time_zone from public.events where title = 'NY zone later' and repeat_rule is not null),
+  'America/New_York',
+  'F3: "following" from another zone keeps the series in New York');
+
+-- ---------------------------------------------------------------------------
+-- Review round 1, F4: the length limit is measured on the wall clock in the series' zone
+-- ---------------------------------------------------------------------------
+
+select lives_ok(
+  $$select public.delete_event_occurrence('00000000-0000-0000-0000-000000000561', '2027-11-01', 'this')$$,
+  'F4: a 7-day occurrence across the fall-back can be cancelled');
 
 -- ---------------------------------------------------------------------------
 -- Daylight saving time: 17:00 New York before and after 2027-03-14

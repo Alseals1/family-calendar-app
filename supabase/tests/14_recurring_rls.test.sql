@@ -11,7 +11,7 @@
 -- (x1..x3). K1 is assigned to every master and override.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -125,7 +125,27 @@ select throws_ok(
     values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'forged',
             '2030-01-22 10:00+00', '2030-01-22 11:00+00', 'private', 'personal',
             '00000000-0000-0000-0000-0000000005a1', '2030-01-22')$$,
-  '42501', null, 'B cannot insert an override into A''s private series as A');
+  '23514', 'series_mismatch', 'B cannot insert an override into A''s private series as A (on-rule date)');
+-- F1 (review round 1): a probe into a series B cannot read gets the same error whatever the date,
+-- the length or the id, so it reveals nothing about the series (PRD section 4).
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-23 10:00+00', '2030-01-23 11:00+00', 'private', 'personal',
+            '00000000-0000-0000-0000-0000000005a1', '2030-01-23')$$,
+  '23514', 'series_mismatch', 'B''s probe on an off-rule date of A''s private series gets the same error');
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-22 10:00+00', '2030-01-31 11:00+00', 'private', 'personal',
+            '00000000-0000-0000-0000-0000000005a1', '2030-01-22')$$,
+  '23514', 'series_mismatch', 'B''s probe with a too-long occurrence of A''s private series gets the same error');
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-22 10:00+00', '2030-01-22 11:00+00', 'private', 'personal',
+            '00000000-0000-0000-0000-0000000005ff', '2030-01-22')$$,
+  '23514', 'series_mismatch', 'B''s probe with a missing series id gets the same error');
 select throws_ok(
   $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
     values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a2', 'forged',
@@ -200,12 +220,31 @@ select is_empty(
 select is_empty(
   $$update public.events set title = 'x' where id = '00000000-0000-0000-0000-0000000006a3' returning id$$,
   'C cannot update an override of F1''s family series');
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-22 10:00+00', '2030-01-22 11:00+00', 'shared', 'personal',
+            '00000000-0000-0000-0000-0000000005a2', '2030-01-22')$$,
+  '23514', 'series_mismatch', 'C''s probe on an on-rule date of F1''s shared series reveals nothing');
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-23 10:00+00', '2030-01-23 11:00+00', 'shared', 'personal',
+            '00000000-0000-0000-0000-0000000005a2', '2030-01-23')$$,
+  '23514', 'series_mismatch', 'C''s probe on an off-rule date of F1''s shared series gets the same error');
 
 reset role;
 set local role anon;
 select is_empty(
   $$select id from public.events where family_id = '00000000-0000-0000-0000-0000000000f1'$$,
   'anon reads no series or override');
+set local request.jwt.claims = '{"role":"anon"}';
+select throws_ok(
+  $$insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type, series_id, occurrence_date)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'probe',
+            '2030-01-23 10:00+00', '2030-01-23 11:00+00', 'family', 'family',
+            '00000000-0000-0000-0000-0000000005a3', '2030-01-23')$$,
+  '23514', 'series_mismatch', 'anon''s probe on an off-rule date of F1''s family series reveals nothing');
 
 -- ---------------------------------------------------------------------------
 -- A makes the family series private: every override is hidden from B at once
