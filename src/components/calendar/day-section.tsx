@@ -15,7 +15,7 @@ type DaySectionProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
   /** When given, the section has an "add event" button for this day. */
   onAdd?: (date: DateKey) => void;
 };

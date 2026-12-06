@@ -8,7 +8,7 @@ type EventListProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 /**
@@ -19,7 +19,7 @@ export function EventList({ events, members, timeZone, onOpenEvent }: EventListP
   return (
     <ul className="flex flex-col divide-y divide-border">
       {events.map((event) => (
-        <li key={event.id}>
+        <li key={event.key}>
           <EventRow
             event={event}
             members={members}

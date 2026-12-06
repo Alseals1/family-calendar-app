@@ -6,8 +6,8 @@ import { fieldErrors } from "@/lib/auth/schemas";
 import { EVENT_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
 import type { EventActionResult } from "./form-state";
-import { createEvent, deleteEvent, updateEvent } from "./mutations";
-import { eventIdSchema, eventInputSchema } from "./schema";
+import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
+import { eventIdSchema, eventInputSchema, occurrenceTargetSchema } from "./schema";
 
 // Thin layer: validate with the shared zod schema first, then call the mutation with the
 // request's Supabase client. Row level security and the database checks are the other lines.
@@ -41,4 +41,20 @@ export async function deleteEventAction(id: unknown): Promise<EventActionResult>
   const parsedId = eventIdSchema.safeParse(id);
   if (!parsedId.success) return notFound;
   return done(await deleteEvent(await createClient(), parsedId.data));
+}
+
+/** T21: save an edited occurrence of a series with the chosen scope. */
+export async function editOccurrenceAction(target: unknown, input: unknown): Promise<EventActionResult> {
+  const parsedTarget = occurrenceTargetSchema.safeParse(target);
+  if (!parsedTarget.success) return notFound;
+  const parsed = eventInputSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed) };
+  return done(await editOccurrence(await createClient(), parsedTarget.data, parsed.data));
+}
+
+/** T21: cancel one occurrence, or delete this and following, or the whole series. */
+export async function deleteOccurrenceAction(target: unknown): Promise<EventActionResult> {
+  const parsedTarget = occurrenceTargetSchema.safeParse(target);
+  if (!parsedTarget.success) return notFound;
+  return done(await deleteOccurrence(await createClient(), parsedTarget.data));
 }

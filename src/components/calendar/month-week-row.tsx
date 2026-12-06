@@ -22,7 +22,7 @@ type MonthWeekRowProps = {
   timeZone: string;
   maxLanes: number;
   onSelectDate: (date: DateKey) => void;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
   onShowMore: (date: DateKey) => void;
 };
 
@@ -85,7 +85,7 @@ export function MonthWeekRow({
               const last = week[segment.startCol + segment.span - 1];
               return (
                 <EventChip
-                  key={segment.event.id}
+                  key={segment.event.key}
                   segment={segment}
                   firstDate={date}
                   lastDate={last}

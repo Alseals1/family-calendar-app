@@ -16,7 +16,7 @@ type DayEventsDialogProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
   onClose: () => void;
 };
 
@@ -36,7 +36,7 @@ export function DayEventsDialog({ date, events, members, timeZone, onOpenEvent, 
       <ul className={RULED_LIST_CLASS}>
         {date
           ? eventsOnDay(events, date, timeZone).map((event) => (
-              <li key={event.id}>
+              <li key={event.key}>
                 <EventRow event={event} members={members} time={formatEventTime(event, timeZone)} onOpen={onOpenEvent} />
               </li>
             ))

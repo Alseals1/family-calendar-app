@@ -269,6 +269,36 @@ export const EVENT_COPY = {
   deleted: "Event deleted",
   allDay: "All day",
   noMembers: "No one assigned",
+  seriesNeedsScope: "This event repeats. Choose which events to change.",
+} as const;
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd … 31st. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  const suffix = ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${suffix}`;
+}
+
+/** Recurring events (T21, #76; D-20, D-24, D-27). */
+export const REPEAT_COPY = {
+  weekdayName: (weekday: number) => WEEKDAYS[weekday],
+  summary: (rule: "weekly" | "monthly", weekday: number, day: number, until: string | null) =>
+    `${rule === "weekly" ? `Repeats weekly on ${WEEKDAYS[weekday]}` : `Repeats monthly on day ${day}`}${
+      until ? ` until ${until}` : ""
+    }`,
+  timeZoneInvalid: "We could not tell your time zone. Reload the page and try again.",
+  untilInvalid: "Enter a valid end date.",
+  untilBeforeStart: "The end date must be on or after the start date.",
+  weeklyTooLong: "An event that repeats weekly can last up to 7 days.",
+  monthlyTooLong: "An event that repeats monthly can last up to 28 days.",
+  occurrenceTooLong: "This event is too long for how often it repeats.",
+  notAnOccurrence: "This event changed. Close it and try again.",
+  scopeThisSeriesFields: "Who can see it and how it repeats can only change for this and following events or all events.",
+  occurrenceCancelled: "This event was cancelled and can't be changed.",
+  seriesEnded: "This series has ended. Edit a single event instead.",
 } as const;
 
 export const SETTINGS_COPY = {

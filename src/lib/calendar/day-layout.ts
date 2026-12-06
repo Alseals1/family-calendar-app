@@ -62,7 +62,7 @@ export function layoutDay(events: CalendarEvent[], date: DateKey, timeZone: stri
         a.startMinutes - b.startMinutes ||
         b.endMinutes - a.endMinutes ||
         a.event.title.localeCompare(b.event.title) ||
-        a.event.id.localeCompare(b.event.id),
+        a.event.key.localeCompare(b.event.key),
     );
 
   const blocks: TimedBlock[] = [];

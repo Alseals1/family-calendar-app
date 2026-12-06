@@ -15,7 +15,7 @@ type WeekListProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   onSelectDate: (date: DateKey) => void;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 /** The week on a phone (CAL-1): seven day sections in order, each with its events. */

@@ -208,7 +208,7 @@ describe("repeat fields (T21)", () => {
   it("limits a weekly occurrence to 7 days and a monthly one to 28 (spec criterion 3)", () => {
     expect(messageFor(weekly({ endTime: "2026-06-10T22:00:00Z" }), "endTime")).toBeUndefined();
     expect(messageFor(weekly({ endTime: "2026-06-10T22:01:00Z" }), "endTime")).toBe(REPEAT_COPY.weeklyTooLong);
-    expect(messageFor(weekly({ repeatRule: "monthly", endTime: "2026-07-01T22:00:00Z" }), "endTime")).toBe(
+    expect(messageFor(weekly({ repeatRule: "monthly", endTime: "2026-07-01T22:01:00Z" }), "endTime")).toBe(
       REPEAT_COPY.monthlyTooLong,
     );
   });

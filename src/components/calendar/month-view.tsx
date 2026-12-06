@@ -19,7 +19,7 @@ type MonthViewProps = {
   maxLanes: number;
   selectedDate: DateKey | null;
   onSelectDate: (date: DateKey) => void;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
   onShowMore: (date: DateKey) => void;
 };
 

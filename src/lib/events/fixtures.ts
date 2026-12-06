@@ -25,6 +25,11 @@ export function makeEvent(over: Partial<CalendarEvent> & { id: string }): Calend
     visibility: "shared",
     calendar_type: "personal",
     assignedMemberIds: [],
+    key: over.key ?? over.id,
+    seriesId: null,
+    occurrenceDate: null,
+    isCancelled: false,
+    repeat: null,
     ...over,
   };
 }

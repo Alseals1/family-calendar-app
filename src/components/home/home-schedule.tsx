@@ -18,7 +18,7 @@ type HomeScheduleProps = {
   timeZone: string;
   events: CalendarEvent[];
   members: FilterMember[];
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
   onAdd: () => void;
 };
 

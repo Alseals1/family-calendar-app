@@ -19,7 +19,7 @@ type WeekGridProps = {
   members: FilterMember[];
   selectedDate: DateKey | null;
   onSelectDate: (date: DateKey) => void;
-  onOpenEvent: (eventId: string) => void;
+  onOpenEvent: (eventKey: string) => void;
 };
 
 /** The week on a wide screen (CAL-1): day buttons, the all-day strip, then the 24-hour time grid. */
