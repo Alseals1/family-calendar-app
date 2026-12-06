@@ -154,3 +154,27 @@ T01 → T02 → T03 → T04 ─┬→ T07 → T08 ──────────
 ```
 
 After T04 and T05, the family track (T07–T09) and the events track (T10–T14) can run in parallel.
+
+## Phase 2 — proposed tasks
+
+These are research proposals (from #76–#79), not Phase 1. They start only when the owner gives them a `prio:` label, after Phase 1 is complete (T20). Each one is one GitHub issue with the same number as its issue.
+
+### T21 · Recurring events — L · **proposed (#76)**
+- **Depends on:** T20 (Phase 1 close-out)
+- **Gate:** migration, RLS (a private series and its exceptions stay private), D-04 changed by D-20
+- **Scope:** edit one occurrence, this and following, or all; past occurrences stay as they were; an optional end date; a cancelled occurrence is shown labelled.
+
+### T22 · Overlap warning for the events you can see — S · **proposed (#77)**
+- **Depends on:** T21
+- **Gate:** none (no migration, no new dependency)
+- **Scope:** a visible flag in week, agenda and Home when two events the viewer can see overlap; never reveals a private event (a test covers this).
+
+### T23 · Subscribe to school and activity calendars by link (read-only) — L · **proposed (#78)**
+- **Depends on:** T21 (recurring feeds)
+- **Gate:** new dependency (ICS parser), SSRF safety for user URLs, a refresh scheduler on the free tier
+- **Scope:** read-only ICS subscribe; imported events are marked and de-duplicated on the event UID; a last-refreshed time is shown.
+
+### T24 · Reminder controls and a morning digest — L · **proposed (#79), scope open (D-21)**
+- **Depends on:** T22 (not a hard dependency); D-21 decided by the owner
+- **Gate:** background sender and service-role question (permission gate), web push
+- **Scope:** per-person frequency; optional morning digest; one alert per event per adult; no nagging, no guilt wording.
