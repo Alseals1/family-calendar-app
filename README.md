@@ -9,7 +9,7 @@ A private family calendar web app. Two adults each keep a personal calendar, cho
 - Invites are copyable links. The app sends no invite email.
 - Times are stored in UTC and shown in the viewer's local time zone. All-day events never shift a day.
 
-**Status:** Phase 1 is feature-complete and waiting for the production deploy (task T20, done by the owner). Built by [G.O.A.T. AI](https://github.com/Alseals1/goat-ai) agents from this repo's issues.
+**Status:** Phase 1 is complete and deployed to production (task T20, done by the owner). Phase 2 is in planning. Built by [G.O.A.T. AI](https://github.com/Alseals1/goat-ai) agents from this repo's issues.
 
 - What we are building: [docs/prd.md](docs/prd.md)
 - How: [docs/plan.md](docs/plan.md)
