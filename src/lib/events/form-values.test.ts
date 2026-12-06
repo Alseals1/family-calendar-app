@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_COPY } from "@/lib/copy";
 import { makeEvent } from "./fixtures";
-import { eventFormValuesFrom, moveStart, newEventFormValues, toEventInput, type EventFormValues } from "./form-values";
+import {
+  eventFormValuesFrom,
+  moveStart,
+  newEventFormValues,
+  repeatRuleDate,
+  toEventInput,
+  type EventFormValues,
+} from "./form-values";
 
 const NOW = new Date("2026-12-03T14:10:00Z");
 // A made-up member id (a valid UUID, as the shared schema requires).
@@ -289,5 +296,21 @@ describe("repeat values (T21)", () => {
     const result = toEventInput(values({ repeatRule: "weekly", repeatUntil: "2026-12-02" }), "UTC");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.fieldErrors.repeatUntil).toBeDefined();
+  });
+});
+
+describe("repeatRuleDate (review F2)", () => {
+  const on = (startDate: string) => values({ startDate });
+
+  it("is the start date for a new or single event", () => {
+    expect(repeatRuleDate(on("2026-12-09"), on("2026-12-09"))).toBe("2026-12-09");
+  });
+
+  it("is the occurrence's date under the rule while the start date is unchanged, even on a moved one-off", () => {
+    expect(repeatRuleDate(on("2026-12-09"), on("2026-12-09"), "2026-12-08")).toBe("2026-12-08");
+  });
+
+  it("is the new start date once the person changes it", () => {
+    expect(repeatRuleDate(on("2026-12-10"), on("2026-12-09"), "2026-12-08")).toBe("2026-12-10");
   });
 });

@@ -349,6 +349,18 @@ describe("EventForm repeat (T21)", () => {
     expect(updateEventAction).not.toHaveBeenCalled();
   });
 
+  it("names the series' own weekday on a one-off moved to another day, until the date is changed (review F2)", () => {
+    // A Tuesday series whose 2026-12-08 occurrence was moved to Wednesday 2026-12-09.
+    renderForm({
+      eventId: SERIES,
+      occurrence: { eventId: SERIES, occurrenceDate: "2026-12-08" },
+      initialValues: { ...seriesValues(), startDate: "2026-12-09", endDate: "2026-12-09" },
+    });
+    expect(screen.getByRole("option", { name: REPEAT_COPY.weeklyOn(2) })).toBeInTheDocument();
+    type(EVENT_COPY.startDateLabel, "2026-12-10");
+    expect(screen.getByRole("option", { name: REPEAT_COPY.weeklyOn(4) })).toBeInTheDocument();
+  });
+
   it("does not offer This event when the visibility changed (spec criterion 8)", async () => {
     renderForm({ eventId: SERIES, occurrence, initialValues: seriesValues() });
     fireEvent.click(screen.getByRole("radio", { name: VISIBILITY_LABELS.family }));
