@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { HomeScreen } from "@/components/home/home-screen";
-import { MembersRow } from "@/components/home/members-row";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
 import { listAssignableMembers } from "@/lib/events/members";
 import { listEventsInRange } from "@/lib/events/queries";
@@ -24,12 +23,5 @@ export default async function HomePage() {
   ]);
   if (!family) redirect(ONBOARDING_PATH);
 
-  return (
-    <HomeScreen
-      events={events}
-      members={members}
-      userId={user.id}
-      membersRow={<MembersRow adults={family.members} kids={family.children} />}
-    />
-  );
+  return <HomeScreen events={events} members={members} userId={user.id} />;
 }

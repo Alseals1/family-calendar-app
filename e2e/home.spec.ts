@@ -86,7 +86,7 @@ test.describe("signed in", () => {
 
     const upcoming = page.getByRole("region", { name: HOME_COPY.upcomingHeading });
     // The time column says where each day of the event stands: its start, all day in the middle, its end.
-    const timeOn = { [start]: "11:00 PM", [addDays(start, 1)]: HOME_COPY.allDay, [end]: HOME_COPY.until("1:00 AM") };
+    const timeOn = { [start]: "11:00 PM", [addDays(start, 1)]: EVENT_COPY.allDay, [end]: HOME_COPY.until("1:00 AM") };
     for (const day of [start, addDays(start, 1), end]) {
       const section = upcoming.locator("section", { has: page.getByRole("heading", { level: 3, name: dayTag(day) }) });
       const row = section.getByRole("button", { name: new RegExp(`^${title},`) });

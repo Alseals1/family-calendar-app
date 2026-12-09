@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { AppNav } from "@/components/layout/app-nav";
+import { NewEventProvider } from "@/components/layout/new-event-context";
 
 export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className="flex min-h-dvh">
-      <AppNav variant="sidebar" />
-      {/* min-w-0 stops wide children from causing sideways scroll; pb-24 clears the bottom bar. */}
-      <main className="min-w-0 flex-1 pb-24 md:pb-0">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">{children}</div>
-      </main>
-      <AppNav variant="tabbar" />
-    </div>
+    <NewEventProvider>
+      <div className="flex min-h-dvh">
+        <AppNav variant="sidebar" />
+        {/* min-w-0 stops wide children from causing sideways scroll; pb-24 clears the bottom bar. */}
+        <main className="min-w-0 flex-1 pb-24 md:pb-0">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">{children}</div>
+        </main>
+        <AppNav variant="tabbar" />
+      </div>
+    </NewEventProvider>
   );
 }

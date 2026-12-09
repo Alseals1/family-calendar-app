@@ -62,8 +62,20 @@ export const NAV_COPY = {
 } as const;
 
 export const HOME_COPY = {
+  // The Pulse bar's region name. A column below is also called "Family": the region holds the columns.
   membersHeading: "Family",
+  // The prefix of the Today region's name ("Today · 2 events"); `todayTitle` is the whole heading.
   todayHeading: "Today",
+  todayTitle: (n: number) => `Today · ${n} ${n === 1 ? "event" : "events"}`,
+  pulseYou: "You",
+  pulseFamily: "Family",
+  /** A Pulse column's accessible name; it contains the visible name, "You" and the count (WCAG 2.5.3). */
+  pulseCount: (name: string, n: number, isYou: boolean) =>
+    `${name}${isYou ? ", you" : ""}, ${n} ${n === 1 ? "event" : "events"} today`,
+  showAll: "Show all",
+  nothingElseToday: "Nothing else today",
+  nowLabel: (time: string) => `Now, ${time}`,
+  until: (time: string) => `to ${time}`,
   upcomingHeading: "Next 7 days",
   noEventsToday: "Nothing on today.",
   noEventsUpcoming: "Nothing in the next 7 days.",

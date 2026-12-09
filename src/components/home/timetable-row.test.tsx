@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { HOME_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { EVENT_COPY, HOME_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
@@ -48,7 +48,7 @@ describe("TimetableRow", () => {
 
   it("shows All day and no duration for an all-day event", () => {
     show(make({ is_all_day: true, start_time: "2026-12-09T00:00:00.000Z", end_time: "2026-12-10T00:00:00.000Z" }));
-    expect(screen.getByText(HOME_COPY.allDay)).toBeInTheDocument();
+    expect(screen.getByText(EVENT_COPY.allDay)).toBeInTheDocument();
   });
 
   it("has a name badge: the first assigned member", () => {

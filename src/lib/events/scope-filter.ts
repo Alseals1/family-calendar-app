@@ -18,6 +18,16 @@ export function applyScope(events: CalendarEvent[], scope: CalendarScope, me: st
 }
 
 /**
+ * Whether an event involves a member (CAL-5): it is assigned to them, or it is a personal event
+ * created by that adult. Family events an adult only created involve nobody until they are assigned.
+ */
+export function involvesMember(event: CalendarEvent, memberId: string, members: FilterMember[]): boolean {
+  if (event.assignedMemberIds.includes(memberId)) return true;
+  const member = members.find((m) => m.id === memberId);
+  return member?.user_id != null && event.calendar_type === "personal" && event.created_by === member.user_id;
+}
+
+/**
  * Keeps events that involve any selected member (CAL-5): assigned to them, or a personal event
  * created by a selected adult. An empty selection keeps everything.
  */
@@ -27,15 +37,7 @@ export function applyMemberFilter(
   members: FilterMember[],
 ): CalendarEvent[] {
   if (selectedMemberIds.length === 0) return events;
-  const selected = new Set(selectedMemberIds);
-  const selectedAdults = new Set(
-    members.filter((m) => selected.has(m.id) && m.user_id !== null).map((m) => m.user_id),
-  );
-  return events.filter(
-    (event) =>
-      event.assignedMemberIds.some((id) => selected.has(id)) ||
-      (event.calendar_type === "personal" && selectedAdults.has(event.created_by)),
-  );
+  return events.filter((event) => selectedMemberIds.some((id) => involvesMember(event, id, members)));
 }
 
 /**

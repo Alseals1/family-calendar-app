@@ -38,7 +38,7 @@ function at(id: string, date: string, time: string, over: Partial<CalendarEvent>
   });
 }
 const today = (id: string, over: Partial<CalendarEvent> = {}) => at(id, TODAY, "13:00", over);
-const forMia = { visibility: "family", calendar_type: "family", assignedMemberIds: [MIA] } as const;
+const forMia: Partial<CalendarEvent> = { visibility: "family", calendar_type: "family", assignedMemberIds: [MIA] };
 
 beforeEach(() => {
   // Only the clock: timers stay real so the dialogs and waitFor behave. 18:00 UTC is 12:00 in Chicago.
@@ -132,10 +132,20 @@ describe("HomeScreen", () => {
       expect(screen.queryByRole("button", { name: /^Surprise gift,/ })).toBeNull();
     });
 
-    it("never adds another adult's private event to any Pulse count", () => {
+    it("never adds another adult's private event to any Pulse count, or to the Today count", () => {
+      // One shared event of Sam's, to keep the Today list on screen.
+      show([today("a", { title: "Date night", created_by: SPOUSE, visibility: "shared" }), ...leaked]);
+      expect(column("Pat")).toHaveAccessibleName("Pat, you, 0 events today");
+      expect(column("Sam")).toHaveAccessibleName("Sam, 1 event today");
+      expect(column("Mia")).toHaveAccessibleName("Mia, 0 events today");
+      expect(column("Family")).toHaveAccessibleName("Family, 0 events today");
+      expect(screen.getByRole("region", { name: /^Today/ })).toHaveTextContent(HOME_COPY.todayTitle(1));
+    });
+
+    it("shows the empty state, and counts nothing, when the only events are another adult's private ones", () => {
       show(leaked);
+      expect(screen.getByRole("heading", { name: HOME_COPY.emptyTitle })).toBeInTheDocument();
       for (const name of ["Pat", "Sam", "Mia", "Family"]) expect(column(name)).toHaveAccessibleName(/, 0 events today$/);
-      expect(screen.getByRole("region", { name: /^Today/ })).toHaveTextContent(HOME_COPY.todayTitle(0));
     });
 
     it("still shows another adult's shared event, and counts it for them", () => {
