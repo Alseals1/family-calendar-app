@@ -1,8 +1,8 @@
 /**
- * Page titles (DESIGN.md, Typography): Plus Jakarta Sans 800 with tight tracking (-0.02em, set on
- * h1 to h3 in globals.css) and no rule under them. The Wall Planner masthead rule is gone (D-28).
+ * Page titles (DESIGN.md, Typography, D-30): the wide display face, Michroma, through the
+ * font-display-date utility, with no rule under them.
  */
-export const PAGE_TITLE_CLASS = "text-xl font-extrabold md:text-2xl";
+export const PAGE_TITLE_CLASS = "font-display-date text-xl md:text-2xl";
 
 /** A standalone page title (auth, onboarding and invite pages). */
 export const PAGE_HEADING_CLASS = PAGE_TITLE_CLASS;
