@@ -2,7 +2,7 @@
 
 The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product rules, copy and scope; this file wins on look and feel. Tokens live in `src/app/globals.css`.
 
-**Status (2026-12-09): migration in progress (#92).** This file describes the Swiss Transit direction (D-28), which replaces Wall Planner (D-17). Issue #92 moves the tokens, the guard, the contrast pairs and every screen as one 4-part stack, merged bottom first; the Home layout follows in T26. Do not restyle a single screen on its own outside that stack.
+**Status (2026-12-09): built (#92); the Home layout follows in T26.** The app runs on Swiss Transit (D-28), which replaced Wall Planner (D-17), in light and dark mode. `globals.css`, the style guard and the contrast tests hold these tokens. Not built yet (T26): the Home date header and week tag, the Family Pulse bar, the "You" marker, the time column with duration, name badge and visibility line on rows, the now line, and the floating + Event pill.
 
 ## Context
 
@@ -62,9 +62,9 @@ The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product r
 
 | Role | Token | OKLCH | Hex | Checks |
 | --- | --- | --- | --- | --- |
-| page | `--background`, `--sunken`, `--muted`, `--sidebar` | oklch(0.984 0.003 248) | #f8fafc | |
-| surface | `--surface`, `--card`, `--popover` | oklch(1 0 0) | #ffffff | event cards, dialogs, header, tab bar |
-| hover tint | `--accent` | oklch(0.968 0.007 248) | #f1f5f9 | |
+| page | `--background`, `--sunken`, `--muted`, `--secondary` | oklch(0.984 0.003 248) | #f8fafc | |
+| surface | `--surface`, `--card`, `--popover`, `--sidebar` | oklch(1 0 0) | #ffffff | event cards, dialogs, header, sidebar, tab bar |
+| hover tint | `--accent`, `--sidebar-accent` | oklch(0.968 0.007 248) | #f1f5f9 | |
 | ink | `--foreground`, `--ring` | oklch(0.208 0.040 266) | #0f172a | 17.1:1 page, 17.9:1 surface |
 | secondary ink | `--secondary-foreground` | oklch(0.372 0.039 257) | #334155 | 9.9:1 page |
 | muted ink | `--muted-foreground` | oklch(0.446 0.037 257) | #475569 | 7.2:1 page, 6.9:1 hover, 7.0:1 on the hatch |
@@ -104,7 +104,7 @@ The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product r
 
 - Spacing base: 4 px (Tailwind default). Rhythm: 8 px between event rows, 12 px inside a card, 16 px screen padding on phones (32 px from `md`), 24 px between sections.
 - Radius (2 values plus round): `--radius-control: 0.5rem` (cards, inputs, buttons, tags, badges) and `--radius-panel: 1.25rem` (bottom sheets and dialogs). Pills (the + Event button, segmented controls) and dots use `rounded-full`.
-- Shadow: none, separation by 1 px rules and the member color bar. **One exception:** `--shadow-float` on the + Event button only, because it floats over scrolling content (light: a soft dark shadow; dark: none, plus a 1 px rule). The style guard allows that one token.
+- Shadow: none, separation by 1 px rules and the member color bar. **One exception:** the `shadow-float` utility on the + Event button only (T26), because it floats over scrolling content (light: a soft dark shadow; dark: none, plus a 1 px rule). It reads `--float-shadow` from `:root`, so the dark block can set it to `none`. The style guard allows that one class.
 
 ## Layout and composition
 
@@ -175,7 +175,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 - Axe: `e2e/a11y.spec.ts` (WCAG 2.2 A and AA, zero violations) at 1280x800 and 390x844, in light and dark.
 - Label in name (WCAG 2.5.3) and page titles (2.4.2) as before: event rows are named by title and shown time; every page keeps `<title>`.
 
-## Tokens (target for the migration issue)
+## Tokens (as built in `src/app/globals.css`)
 
 ```css
 @theme inline {
@@ -187,7 +187,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem;
   --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 1.875rem; /* 4xl+ initial */
   --radius-*: initial; --radius-control: 0.5rem; --radius-panel: 1.25rem;
-  --shadow-*: initial; --shadow-float: 0 8px 20px -4px oklch(0.208 0.040 266 / 0.3);
+  --shadow-*: initial; /* the one shadow is the shadow-float utility below */
 }
 :root {
   --background: oklch(0.984 0.003 248); --surface: oklch(1 0 0); --accent: oklch(0.968 0.007 248);
@@ -195,7 +195,10 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
   --muted-foreground: oklch(0.446 0.037 257); --border: oklch(0.929 0.013 256); --input: oklch(0.554 0.041 257);
   --primary: oklch(0.208 0.040 266); --primary-hover: oklch(0.279 0.037 260); --primary-foreground: oklch(1 0 0);
   --ring: var(--foreground); --hatch: oklch(0.972 0.005 258);
+  --scrim: oklch(0.208 0.040 266 / 0.45); --float-shadow: 0 8px 20px -4px oklch(0.208 0.040 266 / 0.3);
   --success: oklch(0.469 0.109 150); --warning: oklch(0.520 0.110 66); --destructive: oklch(0.509 0.190 27);
+  --success-surface: oklch(0.955 0.035 150); --warning-surface: oklch(0.96 0.045 85); --destructive-surface: oklch(0.955 0.025 25);
+  --sidebar: var(--surface); --sidebar-accent: var(--accent); color-scheme: light dark;
   --focus-ring-width: 0.125rem; --focus-ring-offset: 0.125rem;
   --duration-fast: 150ms; --duration-normal: 200ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -209,18 +212,24 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
     --primary: oklch(0.968 0.007 248); --primary-hover: oklch(0.869 0.020 253); --primary-foreground: oklch(0.180 0.032 267);
     --hatch: oklch(0.263 0.035 261);
     --success: oklch(0.800 0.182 152); --warning: oklch(0.837 0.164 84); --destructive: oklch(0.711 0.166 22);
-    --shadow-float: none;
+    --success-surface: oklch(0.270 0.050 152); --warning-surface: oklch(0.280 0.050 75); --destructive-surface: oklch(0.270 0.060 22);
+    --scrim: oklch(0.100 0.020 267 / 0.6); --float-shadow: none;
   }
 }
+@utility mono-figures { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+@utility bg-hatch { background-image: repeating-linear-gradient(-45deg, var(--surface) 0 5px, var(--hatch) 5px 9px); }
+@utility shadow-float { box-shadow: var(--float-shadow); }
 ```
 
-- The success, warning and error surfaces (message backgrounds) are set in the migration issue and checked by the contrast test in both modes.
-- Guard: `src/lib/design/style-guard.test.ts` keeps failing on raw hex or color functions in components, palette classes, arbitrary values, default radii and text above `3xl`; the migration allows only `shadow-float`.
+- The success, warning and error surfaces (message backgrounds) are checked by the contrast test in both modes: light 5.8, 5.0 and 5.5:1; dark 8.5, 8.8 and 5.6:1 with their text colors.
+- Guard: `src/lib/design/style-guard.test.ts` fails on raw hex or color functions in components, palette classes, arbitrary values, default radii, text above `3xl`, any shadow but `shadow-float`, the `dark:` variant (components never branch on the mode) and `font-display` / `font-heading`.
 
 ## Slop audit
 
-- Not run yet for Swiss Transit. The migration issue runs it in both modes with the screenshot spec (`DESIGN_SCREENSHOTS=1`) and records the result here.
-- Known risks to check: uppercase mono spreading beyond times and dates; cards turning into generic shadowed shadcn cards; the slate accent drifting toward the member blue.
+- Run 2026-12-09 for #92 on 36 screenshots (`DESIGN_SCREENSHOTS=1`: login, onboarding, month, week, agenda, the event dialog, Home, Family, Settings) in `desktop`, `phone`, `desktop-dark` and `phone-dark`, reviewed by a subagent against this file.
+- Passed in both modes: no serif; no shadows (the dialog backdrop is a flat scrim); mono only on times, numerals, hour labels and counts; no uppercase body or buttons; the accent is never blue; the hatch only on the viewer's private row; no light islands in dark (dialog, backdrop, native date and time inputs, selects, sidebar); the sidebar is 220 px on surface; no sideways scroll on phones.
+- Seen and left as they are (not part of the look): three events at the same hour in the desktop week grid are narrow and clip their titles (the T13 layout); the eighth swatch wraps to a second row on the onboarding form at desktop width; month chips on phones truncate with an ellipsis. Smallest text is `text-xs` (12 px).
+- Known risks to keep checking: uppercase mono spreading beyond times and dates; cards turning into generic shadowed shadcn cards; the slate accent drifting toward the member blue.
 
 ## Changelog
 
@@ -230,3 +239,10 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 - 2026-12-05: Event rows wrap the time under the title when both do not fit, so overnight titles stay readable on phones (#60).
 - 2026-12-05: Axe suite added (#18, D-18). One finding, `label-content-name-mismatch`, fixed in the event rows and week headers; no token, color, label or icon changed.
 - 2026-12-06: Recurring events (#76, T21; D-20, D-24, D-27). The Repeat field, the scope choice, the repeat marker and the cancelled occurrence style (see Components and states). No new tokens.
+- 2026-12-09: Swiss Transit built (#92, T25), in light and dark mode following the device, as a 4-part stack. The Home layout follows in T26. Recorded decisions:
+  - The sidebar sits on surface (the Layout section), so `--sidebar: var(--surface)` and `--sidebar-accent: var(--accent)`; the token table rows are fixed.
+  - New tokens: `--scrim` (the dialog backdrop, which a `bg-foreground/40` backdrop would have turned near-white in dark), the dark message surfaces, and `--float-shadow` as a `:root` variable read by a `shadow-float` utility, so the dark block can set it to `none` (Tailwind may inline an `@theme --shadow-*` value).
+  - New utilities: `mono-figures` (JetBrains Mono, `tabular-nums`, +0.02em) and `bg-hatch` (the privacy stripes).
+  - The privacy mark: list rows (agenda, the phone week list, Home, the "+N more" dialog) get the hatch and a lock; week time-grid blocks get the lock only; month chips and all-day bars get neither, because their text sits on the member fill and must keep 4.5:1. Every one of them ends its accessible name with "Private — Only you". The mark keys on `visibility === "private"`: row level security and `applyScope` already drop other adults' private events, so the mark adds no data.
+  - Member colors as marks are asserted at 3:1 in dark mode only. D-13 amber is 2.9:1 on white and 2.8:1 on the light page, but a mark always sits beside a name or initial, so WCAG 1.4.11 does not require 3:1. D-13 is unchanged; the owner can revisit amber.
+  - The masthead is gone; page titles are sans 800 with -0.02em tracking. List rows are surface cards with a 4 px member bar instead of the dot.
