@@ -2,8 +2,8 @@
 export const AA_TEXT = 4.5;
 export const AA_NON_TEXT = 3;
 
-/** The accent is near-black ink (light) or near-white (dark), never a hue (D-28): its OKLCH chroma stays at or below this in both modes. */
-export const MAX_PRIMARY_CHROMA = 0.04;
+/** The accent is the steel blue of the Night Calendar look (D-30). Its OKLCH chroma stays at or below this in both modes; the member colors are data, not the accent. */
+export const MAX_PRIMARY_CHROMA = 0.11;
 
 /** A foreground token drawn on a background token somewhere in the app, and the ratio it needs. */
 export type ContrastPair = { fg: string; bg: string; min: number; why: string };

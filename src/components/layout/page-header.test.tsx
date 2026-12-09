@@ -19,13 +19,17 @@ describe("PageHeader", () => {
     expect(container.querySelector("p")).toBeNull();
   });
 
-  it("draws no masthead rule under the title, which is sans 800 (D-28)", () => {
+  it("draws no masthead rule under the title (D-28)", () => {
     const { container } = render(<PageHeader title="Family" />);
     const header = container.querySelector("header");
     expect(header?.className).not.toMatch(/border-b/);
+  });
+
+  it("sets the title in the wide display face, Michroma (D-30 Night Calendar)", () => {
+    render(<PageHeader title="Family" />);
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading).toHaveClass("font-extrabold");
-    expect(heading.className).not.toMatch(/font-display/);
+    expect(heading).toHaveClass("font-display-date");
+    expect(heading.className).not.toMatch(/font-extrabold/);
   });
 
   it("renders the actions", () => {

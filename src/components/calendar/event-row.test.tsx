@@ -103,3 +103,20 @@ describe("the privacy mark on a row", () => {
     expect(screen.getByText("3:00 PM")).toHaveClass("mono-figures");
   });
 });
+
+describe("EventRow in the Night Calendar look (D-30)", () => {
+  it("fills an ordinary event with its member color, with readable text on top", () => {
+    const event = makeEvent({ id: "band", title: "Band" });
+    render(<EventRow event={event} members={MEMBERS} time="5:00 PM" onOpen={vi.fn()} />);
+    expect(screen.getByRole("button")).toHaveStyle({ backgroundColor: eventColor(event, MEMBERS) });
+    expect(screen.getByRole("button").style.color).not.toBe("");
+  });
+
+  it("keeps the viewer's own private event on the hatch, with no member fill", () => {
+    const event = makeEvent({ id: "dentist", title: "Dentist", visibility: "private" });
+    render(<EventRow event={event} members={MEMBERS} time="9:00 AM" onOpen={vi.fn()} />);
+    const button = screen.getByRole("button");
+    expect(button).toHaveClass("bg-hatch");
+    expect(button.style.backgroundColor).toBe("");
+  });
+});

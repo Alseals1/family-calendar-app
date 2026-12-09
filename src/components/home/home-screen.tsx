@@ -12,6 +12,7 @@ import { EVENT_COPY, NAV_COPY } from "@/lib/copy";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { applyScope } from "@/lib/events/scope-filter";
+import { HomeDate } from "./home-date";
 import { HomeSchedule } from "./home-schedule";
 
 type HomeScreenProps = {
@@ -59,6 +60,7 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
       {membersRow}
       {timeZone && today ? (
         <>
+          <HomeDate dateKey={today} />
           <HomeSchedule
             today={today}
             timeZone={timeZone}
