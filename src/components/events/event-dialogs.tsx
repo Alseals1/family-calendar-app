@@ -56,6 +56,11 @@ export function EventDialogs({ dialogs, events, members, userId, scope, timeZone
             members={members}
             initialValues={eventFormValuesFrom(selected, timeZone, openedAt)}
             eventId={selected.id}
+            occurrence={
+              selected.seriesId && selected.occurrenceDate
+                ? { eventId: selected.id, occurrenceDate: selected.occurrenceDate }
+                : undefined
+            }
             canChangeVisibility={canChangeVisibility(selected, userId)}
             timeZone={timeZone}
             onSaved={dialogs.backToDetails}
@@ -81,7 +86,13 @@ export function EventDialogs({ dialogs, events, members, userId, scope, timeZone
         ) : null}
       </ResponsiveDialog>
       {state.kind === "delete" && selected ? (
-        <DeleteEventDialog open eventId={selected.id} onClose={dialogs.backToDetails} onDeleted={dialogs.close} />
+        <DeleteEventDialog
+          open
+          eventId={selected.id}
+          event={selected}
+          onClose={dialogs.backToDetails}
+          onDeleted={dialogs.close}
+        />
       ) : null}
     </>
   );

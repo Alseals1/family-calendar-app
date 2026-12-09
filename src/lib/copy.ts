@@ -284,6 +284,20 @@ export function ordinal(n: number): string {
 
 /** Recurring events (T21, #76; D-20, D-24, D-27). */
 export const REPEAT_COPY = {
+  fieldLabel: "Repeat",
+  none: "Does not repeat",
+  weeklyOn: (weekday: number) => `Weekly on ${WEEKDAYS[weekday]}`,
+  monthlyOn: (day: number) => `Monthly on day ${day}`,
+  untilLabel: "Ends on",
+  untilHint: "Optional. The last day it can happen.",
+  skipHint: (day: number) => `Months without a ${ordinal(day)} are skipped.`,
+  scopes: { this: "This event", following: "This and following events", all: "All events" },
+  editScopeTitle: "Edit recurring event",
+  deleteScopeTitle: "Delete recurring event",
+  cancelled: "Cancelled",
+  cancelledToast: "Event cancelled",
+  /** The end of an occurrence's accessible name, after its time. */
+  repeatsLabel: { weekly: "repeats weekly", monthly: "repeats monthly" },
   weekdayName: (weekday: number) => WEEKDAYS[weekday],
   summary: (rule: "weekly" | "monthly", weekday: number, day: number, until: string | null) =>
     `${rule === "weekly" ? `Repeats weekly on ${WEEKDAYS[weekday]}` : `Repeats monthly on day ${day}`}${
@@ -337,7 +351,9 @@ export const CALENDAR_COPY = {
   newEventOn: (day: string) => `New event on ${day}`,
   moreEvents: (n: number) => `+${n} more`,
   moreEventsLabel: (n: number, day: string) => `${n} more events on ${day}`,
-  eventLabel: (title: string, when: string) => `${title}, ${when}`,
+  /** "Cancelled Practice, Tue, Dec 8 · 5:00 PM, repeats weekly": it starts with the visible text (WCAG 2.5.3). */
+  eventLabel: (title: string, when: string, parts: { cancelled?: boolean; repeats?: string } = {}) =>
+    `${parts.cancelled ? "Cancelled " : ""}${title}, ${when}${parts.repeats ? `, ${parts.repeats}` : ""}`,
   viewSwitcherLabel: "Calendar view",
   scopeSwitcherLabel: "Calendar",
   scopes: { my: "My Calendar", family: "Family Calendar", all: "All visible" },

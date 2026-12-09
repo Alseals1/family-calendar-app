@@ -159,7 +159,8 @@ After T04 and T05, the family track (T07–T09) and the events track (T10–T14)
 
 These are research proposals (from #76–#79), not Phase 1. They start only when the owner gives them a `prio:` label, after Phase 1 is complete (T20). Each one is one GitHub issue with the same number as its issue.
 
-### T21 · Recurring events — L · **proposed (#76)**
+### T21 · Recurring events — L · **built (#76), in review**
+- **Status:** built as a stack of three PRs (schema and RPCs; occurrence logic; UI), rules per D-27. Weekly and monthly, optional end date, edit and delete scopes, cancelled occurrences shown labelled.
 - **Depends on:** T20 (Phase 1 close-out)
 - **Gate:** migration, RLS (a private series and its exceptions stay private), D-04 changed by D-20
 - **Scope:** edit one occurrence, this and following, or all; past occurrences stay as they were; an optional end date; a cancelled occurrence is shown labelled.

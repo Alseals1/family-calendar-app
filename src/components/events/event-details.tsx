@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EVENT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { formatEventWhen } from "@/lib/events/format";
+import { repeatSummary } from "@/lib/events/recurrence";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { cn } from "@/lib/utils";
 
 type EventDetailsProps = {
   event: CalendarEvent;
@@ -14,13 +17,31 @@ type EventDetailsProps = {
   onDelete: () => void;
 };
 
-/** Everything about one event. Edit and Delete show only to someone who may use them (EVT-8). */
+/**
+ * Everything about one event. Edit and Delete show only to someone who may use them (EVT-8). A
+ * repeating event names its rule; a cancelled occurrence says so, is struck through, and has no Edit
+ * (T21: a cancelled occurrence is not restored).
+ */
 export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDelete }: EventDetailsProps) {
   const assigned = members.filter((member) => event.assignedMemberIds.includes(member.id));
+  const summary = repeatSummary(event);
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="break-words font-display text-xl font-semibold">{event.title}</h3>
+      <div className="flex flex-col gap-1">
+        {event.isCancelled ? (
+          <p className="text-sm font-semibold text-muted-foreground">{REPEAT_COPY.cancelled}</p>
+        ) : null}
+        <h3 className={cn("break-words font-display text-xl font-semibold", event.isCancelled && "text-muted-foreground line-through")}>
+          {event.title}
+        </h3>
+      </div>
       <p>{formatEventWhen(event, timeZone)}</p>
+      {summary ? (
+        <p className="flex items-center gap-2">
+          <Repeat aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          {summary}
+        </p>
+      ) : null}
       {event.location ? <Detail label={EVENT_COPY.locationLabel}>{event.location}</Detail> : null}
       {event.description ? (
         <Detail label={EVENT_COPY.descriptionLabel}>
@@ -48,9 +69,11 @@ export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDele
       <Detail label={EVENT_COPY.visibilityLabel}>{VISIBILITY_LABELS[event.visibility]}</Detail>
       {canEdit ? (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onEdit}>
-            {EVENT_COPY.edit}
-          </Button>
+          {event.isCancelled ? null : (
+            <Button variant="outline" onClick={onEdit}>
+              {EVENT_COPY.edit}
+            </Button>
+          )}
           <Button variant="destructive" onClick={onDelete}>
             {EVENT_COPY.delete}
           </Button>

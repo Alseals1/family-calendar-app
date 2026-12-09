@@ -133,11 +133,14 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 | Segmented controls | outline segments | hover tint | ring | none | accent-filled segment |
 | Member chips, swatches | member color, readable text | none | ring | none | a check icon, not color alone |
 | Empty state | lucide icon `size-5` muted, `text-base` 600 text, mono tag on the right | none | none | none | none |
+| Scope choice (T21, `scope-choice.tsx`) | in `ResponsiveDialog`: native radios in choice rows, legend visually hidden (the dialog title names it), outline Cancel then primary Save or destructive Delete | choice rows: hover tint | ring on the radio and buttons | buttons 50% opacity while pending | choice rows: a 2 px accent rule and hover-tint fill; "This event" first and selected when offered |
+| Repeat field (T21, `repeat-fields.tsx`) | native select, `min-h-11`, label above; "Ends on" date input with a `text-sm` muted hint, shown only when repeating | none | ring | none | error: FieldError with `CircleAlert` |
 
 - Pulse bar rules: one column per member plus "Family" (gray). The viewer's own column shows "You" under the name. With more than 5 columns on a phone the bar scrolls sideways inside itself; the page never does.
 - **Privacy rule (PRD section 4 wins over any mockup):** another adult's private events never appear in any form: no row, no hatch, no busy block, no count in the Pulse bar.
 - Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. Surface, 1 px rule, `rounded-panel`, backdrop of the ink at 45%.
 - Toasts: surface, 1 px rule, `rounded-control`, no shadow.
+- Repeating and cancelled occurrences (T21, D-20, D-24, D-27): list rows and week blocks show a lucide `Repeat` (`size-4`, `aria-hidden`) after the title, in the row's text color. Month chips and all-day bars draw no icon; every occurrence's accessible name ends with "repeats weekly" or "repeats monthly". A cancelled occurrence stays at its time: rows keep the member bar and show "Cancelled" (`text-sm`, 600, muted ink) before a struck, muted title; chips and blocks drop the member fill for the page color with a 1 px dashed rule, muted text, a small member-color dot, then "Cancelled" and the struck title. The details view says "Cancelled" above a struck title and offers no Edit. Meaning never rests on color: the word and the strike carry it. These keep working unchanged through the T25 migration.
 
 ## Motion
 
@@ -226,3 +229,4 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 - 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.
 - 2026-12-05: Event rows wrap the time under the title when both do not fit, so overnight titles stay readable on phones (#60).
 - 2026-12-05: Axe suite added (#18, D-18). One finding, `label-content-name-mismatch`, fixed in the event rows and week headers; no token, color, label or icon changed.
+- 2026-12-06: Recurring events (#76, T21; D-20, D-24, D-27). The Repeat field, the scope choice, the repeat marker and the cancelled occurrence style (see Components and states). No new tokens.

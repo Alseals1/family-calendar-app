@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
+import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
 import { addChildOnFamilyScreen } from "./helpers/children";
-import { createEvent, setVisibility } from "./helpers/events";
+import { createEvent, openNewEvent, setVisibility } from "./helpers/events";
 import { familyWithSpouse } from "./helpers/family";
 
 // T15 / PRD §8: the privacy story with two people. A creates a Private, a Shared and two Family
@@ -103,6 +103,44 @@ test("B sees only what the scopes allow, and an event made private disappears fo
       await expect(event(spouse, TITLES.shared)).toHaveCount(0);
       await expect(spouse.getByText(TITLES.shared)).toHaveCount(0);
     }
+  } finally {
+    await spouseContext.close();
+  }
+});
+
+test("A's private weekly series, with a cancelled week, is invisible to B in every view and scope (T21)", async ({ page, browser }, testInfo) => {
+  const { spouse, spouseContext } = await familyWithSpouse(page, browser, testInfo, "Sam");
+  try {
+    await page.goto("/calendar?view=agenda");
+    const dialog = await openNewEvent(page);
+    await dialog.getByLabel(EVENT_COPY.titleLabel).fill("Therapy");
+    await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill("10:00");
+    await dialog.getByLabel(REPEAT_COPY.fieldLabel, { exact: true }).selectOption("weekly");
+    await dialog.getByRole("radio", { name: VISIBILITY_LABELS.private }).check({ force: true });
+    await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+    await expect(dialog).toBeHidden();
+    await createEvent(page, { title: "School run", visibility: "shared" });
+
+    // A cancels week 2: it stays on A's calendar, labelled.
+    await event(page, "Therapy").nth(1).click();
+    await page.getByRole("dialog", { name: EVENT_COPY.detailsTitle }).getByRole("button", { name: EVENT_COPY.delete }).click();
+    const choice = page.getByRole("dialog", { name: REPEAT_COPY.deleteScopeTitle });
+    await choice.getByRole("button", { name: EVENT_COPY.delete }).click();
+    await expect(page.getByRole("button", { name: /^Cancelled Therapy,/ })).toHaveCount(1);
+
+    // B: no occurrence, no cancelled week, no title, in any scope or view.
+    for (const view of ["agenda", "week", "month"]) {
+      await spouse.goto(`/calendar?view=${view}`);
+      for (const scope of [CALENDAR_COPY.scopes.all, CALENDAR_COPY.scopes.family, CALENDAR_COPY.scopes.my]) {
+        await pickScope(spouse, scope);
+        await expect(spouse.getByText("Therapy")).toHaveCount(0);
+        await expect(spouse.getByRole("button", { name: /Therapy/ })).toHaveCount(0);
+      }
+    }
+    await spouse.goto("/calendar?view=agenda");
+    await expect(event(spouse, "School run")).toBeVisible();
+    await spouse.goto("/home");
+    await expect(spouse.getByText("Therapy")).toHaveCount(0);
   } finally {
     await spouseContext.close();
   }
