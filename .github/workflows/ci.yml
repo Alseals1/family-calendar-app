@@ -89,7 +89,34 @@ jobs:
   # Two shards run in parallel, each on its own runner with its own local Supabase stack.
   # Playwright splits the 160 desktop + phone tests between them (--shard), which roughly
   # halves the wall-clock time of the job. Each shard uploads its own report.
+  # Decides whether the e2e job runs. On a pull request it runs only when the change touches
+  # the app, its tests, the database, the build or the e2e config. Docs-only PRs skip it.
+  # Every push to dev still runs it, so the merged code is always checked.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check whether the app changed
+        id: filter
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE" "$HEAD" | grep -qE '^(src/|e2e/|supabase/|public/|package(-lock)?\.json$|next\.config\.ts$|playwright\.config\.ts$|tsconfig\.json$|postcss\.config\.mjs$|\.nvmrc$|\.github/workflows/ci\.yml$)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
