@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES } from "../src/lib/copy";
+import { AUTH_COPY, COLOR_NAMES, HOME_COPY } from "../src/lib/copy";
+import { addChild } from "./helpers/children";
 import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
@@ -26,11 +27,14 @@ test("design screenshots of the main screens", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: AUTH_COPY.loginTitle })).toBeVisible();
   await shot("login");
 
-  await registerAndConfirm(page, "shots");
+  const adult = await registerAndConfirm(page, "shots");
   await shot("onboarding");
 
   await createFamily(page, { familyName: "The Screenshots", colorName: COLOR_NAMES.teal });
+  await addChild(adult, { name: "Mia", color: "#9333ea" });
+  await page.goto("/calendar?view=agenda");
   await createEvent(page, { title: "School run", visibility: "family" });
+  await createEvent(page, { title: "Swim lesson", visibility: "family", members: ["Mia"] });
   await createEvent(page, { title: "Dentist", visibility: "shared" });
   // The viewer's own private event shows the privacy hatch and lock (D-28).
   await createEvent(page, { title: "Therapy", visibility: "private" });
@@ -51,5 +55,11 @@ test("design screenshots of the main screens", async ({ page }) => {
     await page.goto(`/${screen}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await shot(screen);
+    if (screen === "home") {
+      // Home with a person selected: the check, the 6 px bars and the muted rows (T26).
+      await page.getByRole("button", { name: /^Mia,/ }).click();
+      await shot("home-selected");
+      await page.getByRole("button", { name: HOME_COPY.showAll }).click();
+    }
   }
 });

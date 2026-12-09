@@ -231,6 +231,11 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 - Seen and left as they are (not part of the look): three events at the same hour in the desktop week grid are narrow and clip their titles (the T13 layout); the eighth swatch wraps to a second row on the onboarding form at desktop width; month chips on phones truncate with an ellipsis. Smallest text is `text-xs` (12 px).
 - Known risks to keep checking: uppercase mono spreading beyond times and dates; cards turning into generic shadowed shadcn cards; the slate accent drifting toward the member blue.
 
+- Run 2026-12-09 for #93 (T26) on the Home screenshots (`DESIGN_SCREENSHOTS=1`: Home, and Home with Mia selected) in `desktop`, `phone`, `desktop-dark` and `phone-dark`, reviewed by a subagent against this file and the slop checklist.
+- Passed in both modes: the date header and week tag, the Pulse bar (caps, "You", check, taller cap and bottom rule when selected, no page scroll on phones), the timetable rows (mono time column, member bar, badge, visibility line), the now line, selected rows with a thicker bar and the others in muted ink with no fade, the pill (shadow in light only) above the tab bar and the sidebar button, the two columns at about 55/45, no serif, no card shadows, no light islands in dark.
+- Fixed after the audit: a selected row's text shifted 2 px right under the 6 px bar; it now gives 2 px back in its padding.
+- Seen and left as they are: the near-white pill and sidebar button in dark mode are the inverted accent (intended); the 4 px bar and the hatch are decided (D-28); on phones the bar tapers at the rounded corners. The screenshots had no events in Next 7 days and none already started, so the day tags and "Nothing else today" are checked by the component and e2e tests, not by eye.
+
 ## Changelog
 
 - 2026-12-09: Rewritten for the Swiss Transit direction (D-28, the owner), replacing Wall Planner (D-17). Designed with Gemini and reviewed by Claude: timetable time column, Family Pulse bar, privacy hatch, now line, Plus Jakarta Sans and JetBrains Mono, achromatic slate with a near-black accent, light and dark mode. Review fixes recorded: no card shadows, 12 px minimum, mono only for times and dates, a "You" marker, and the privacy rule. Built in T25 and T26: see Status.
