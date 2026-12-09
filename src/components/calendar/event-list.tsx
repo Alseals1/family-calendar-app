@@ -16,7 +16,7 @@ type EventListProps = {
  */
 export function EventList({ events, members, timeZone, onOpenEvent }: EventListProps) {
   return (
-    <ul className="flex flex-col divide-y divide-border">
+    <ul className="flex flex-col gap-2">
       {events.map((event) => (
         <li key={event.key}>
           <EventRow

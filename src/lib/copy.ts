@@ -351,9 +351,14 @@ export const CALENDAR_COPY = {
   newEventOn: (day: string) => `New event on ${day}`,
   moreEvents: (n: number) => `+${n} more`,
   moreEventsLabel: (n: number, day: string) => `${n} more events on ${day}`,
-  /** "Cancelled Practice, Tue, Dec 8 · 5:00 PM, repeats weekly": it starts with the visible text (WCAG 2.5.3). */
-  eventLabel: (title: string, when: string, parts: { cancelled?: boolean; repeats?: string } = {}) =>
-    `${parts.cancelled ? "Cancelled " : ""}${title}, ${when}${parts.repeats ? `, ${parts.repeats}` : ""}`,
+  /**
+   * "Cancelled Practice, Tue, Dec 8 · 5:00 PM, repeats weekly, Private — Only you": it starts with the
+   * visible text (WCAG 2.5.3). The private part reuses the PRD §4 label, so it is not new copy (D-28).
+   */
+  eventLabel: (title: string, when: string, parts: { cancelled?: boolean; repeats?: string; private?: boolean } = {}) =>
+    `${parts.cancelled ? "Cancelled " : ""}${title}, ${when}${parts.repeats ? `, ${parts.repeats}` : ""}${
+      parts.private ? `, ${VISIBILITY_LABELS.private}` : ""
+    }`,
   viewSwitcherLabel: "Calendar view",
   scopeSwitcherLabel: "Calendar",
   scopes: { my: "My Calendar", family: "Family Calendar", all: "All visible" },

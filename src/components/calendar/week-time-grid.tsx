@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Repeat } from "lucide-react";
+import { Lock, Repeat } from "lucide-react";
 import { hourLabel } from "@/lib/calendar/labels";
 import { HOUR_HEIGHT, initialScrollHour, layoutDay, type TimedBlock } from "@/lib/calendar/day-layout";
 import { readableTextColor } from "@/lib/colors/contrast";
@@ -9,6 +9,7 @@ import { CALENDAR_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import { eventColor } from "@/lib/events/color";
 import { eventLabelParts, formatEventTime } from "@/lib/events/format";
+import { isOwnPrivateMark } from "@/lib/events/privacy-mark";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { CANCELLED_CHIP_CLASS, CancelledContent } from "./event-chip";
@@ -28,6 +29,11 @@ type WeekTimeGridProps = {
   onOpenEvent: (eventKey: string) => void;
 };
 
+/**
+ * One timed event on the grid, filled with its color (CAL-6). The viewer's own private event shows a
+ * lock after its title and ends its name with the private label (D-28); there is no hatch, because
+ * the text sits on the member fill and must keep 4.5:1.
+ */
 function Block({
   block,
   members,
@@ -55,6 +61,7 @@ function Block({
       )}
     >
       {event.isCancelled ? <CancelledContent title={event.title} color={background} /> : event.title}
+      {isOwnPrivateMark(event) ? <Lock aria-hidden="true" className="ml-1 inline size-4 align-text-bottom" /> : null}
       {event.repeat && !event.isCancelled ? (
         <Repeat aria-hidden="true" className="ml-1 inline size-4 align-text-bottom" />
       ) : null}
@@ -80,7 +87,7 @@ export function WeekTimeGrid({ week, events, members, timeZone, onOpenEvent }: W
       <div className="grid" style={{ gridTemplateColumns: WEEK_GRID_COLUMNS }}>
         <div aria-hidden="true">
           {HOURS.map((hour) => (
-            <div key={hour} style={{ height: HOUR_HEIGHT }} className="pr-1 text-right text-xs text-muted-foreground tabular-nums">
+            <div key={hour} style={{ height: HOUR_HEIGHT }} className="pr-1 text-right text-xs text-muted-foreground mono-figures">
               {hourLabel(hour)}
             </div>
           ))}

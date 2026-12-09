@@ -86,10 +86,10 @@ describe("formatDayTime", () => {
 
 describe("eventLabelParts", () => {
   it("flags a private event, so its name ends with the private label", () => {
-    expect(eventLabelParts(makeEvent({ visibility: "private" }))).toMatchObject({ private: true });
+    expect(eventLabelParts(makeEvent({ id: "p", visibility: "private" }))).toMatchObject({ private: true });
   });
 
   it.each(["shared", "family"] as const)("does not flag a %s event", (visibility) => {
-    expect(eventLabelParts(makeEvent({ visibility }))).toMatchObject({ private: false });
+    expect(eventLabelParts(makeEvent({ id: visibility, visibility }))).toMatchObject({ private: false });
   });
 });

@@ -47,9 +47,7 @@ export function HomeSchedule({ today, timeZone, events, members, onOpenEvent, on
         </h2>
         <p className="text-sm text-muted-foreground">{dayLabel(today)}</p>
         {schedule.today.length > 0 ? (
-          <div className="border-b border-border">
-            <EventList events={schedule.today} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
-          </div>
+          <EventList events={schedule.today} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
         ) : (
           <p className="py-3 text-muted-foreground">{HOME_COPY.noEventsToday}</p>
         )}

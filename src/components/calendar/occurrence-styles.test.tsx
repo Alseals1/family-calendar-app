@@ -39,12 +39,13 @@ describe("rows", () => {
     expect(container.textContent).not.toContain(REPEAT_COPY.cancelled);
   });
 
-  it("shows a cancelled occurrence with the word Cancelled, a struck title and the member dot", () => {
+  it("shows a cancelled occurrence with the word Cancelled, a struck title and the member bar", () => {
     render(<EventList events={[occurrence({ isCancelled: true })]} members={MEMBERS} timeZone="UTC" onOpenEvent={vi.fn()} />);
     const row = screen.getByRole("button", { name: /^Cancelled Practice, / });
     expect(row).toHaveTextContent(`${REPEAT_COPY.cancelled} Practice`);
     expect(screen.getByText("Practice", { exact: true })).toHaveClass("line-through");
-    expect(row.querySelector("span.rounded-full")).not.toBeNull();
+    expect(row).toHaveClass("border-l-4");
+    expect(row.style.borderLeftColor).not.toBe("");
   });
 
   it("opens the occurrence by its key", () => {

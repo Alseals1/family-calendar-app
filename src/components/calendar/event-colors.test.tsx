@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEUTRAL_EVENT_COLOR } from "@/lib/colors/palette";
 import { toAllDayRange } from "@/lib/dates/all-day";
@@ -40,8 +40,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const button = (title: string) => screen.getByRole("button", { name: new RegExp(`^${title},`) });
-/** The agenda row paints its color on a dot, the month chip and week block on the button itself. */
-const dot = (title: string) => within(button(title)).getByText("", { selector: "span[aria-hidden='true']" });
 
 describe("event colors across views (CAL-6)", () => {
   it("month: the assigned child's color, and gray for an unassigned family event", () => {
@@ -58,8 +56,9 @@ describe("event colors across views (CAL-6)", () => {
 
   it("agenda: the same colors", () => {
     render(<AgendaView start={DAY} timeZone={TZ} members={MEMBERS} events={events} onOpenEvent={noop} />);
-    expect(dot("Swim")).toHaveStyle({ backgroundColor: KID_COLOR });
-    expect(dot("Bins")).toHaveStyle({ backgroundColor: NEUTRAL_EVENT_COLOR });
+    // The agenda row paints its color on its 4 px left bar; the month chip and week block fill the button.
+    expect(button("Swim")).toHaveStyle({ borderLeftColor: KID_COLOR });
+    expect(button("Bins")).toHaveStyle({ borderLeftColor: NEUTRAL_EVENT_COLOR });
   });
 
   it("a member's chip color is the color of an event assigned only to that member", () => {

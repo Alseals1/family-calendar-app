@@ -74,7 +74,7 @@ export function MonthWeekRow({
             >
               <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full font-display text-sm tabular-nums",
+                  "flex size-6 items-center justify-center rounded-full text-sm mono-figures",
                   isToday && "bg-primary font-semibold text-primary-foreground",
                 )}
               >
@@ -101,7 +101,7 @@ export function MonthWeekRow({
                 aria-label={CALENDAR_COPY.moreEventsLabel(hidden[col], label)}
                 onClick={() => onShowMore(date)}
                 style={{ gridColumn: col + 1, gridRow: moreRow }}
-                className="relative z-10 min-h-6 truncate rounded-control px-0.5 text-left text-xs font-medium text-muted-foreground hover:bg-accent focus-ring-inset"
+                className="relative z-10 min-h-6 truncate rounded-control px-0.5 text-left text-xs font-medium text-muted-foreground mono-figures hover:bg-accent focus-ring-inset"
               >
                 {CALENDAR_COPY.moreEvents(hidden[col])}
               </button>
