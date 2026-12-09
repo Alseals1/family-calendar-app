@@ -86,9 +86,9 @@ jobs:
       - run: npm run test:db
       - run: npm run test:integration
 
-  # Two shards run in parallel, each on its own runner with its own local Supabase stack.
-  # Playwright splits the 160 desktop + phone tests between them (--shard), which roughly
-  # halves the wall-clock time of the job. Each shard uploads its own report.
+  # Three shards run in parallel, each on its own runner with its own local Supabase stack.
+  # Playwright splits the desktop + phone tests between them (--shard), so each runner does a third.
+  # Each shard uploads its own report.
   # Decides whether the e2e job runs. On a pull request it runs only when the change touches
   # the app, its tests, the database, the build or the e2e config. Docs-only PRs skip it.
   # Every push to dev still runs it, so the merged code is always checked.
@@ -122,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -158,7 +158,7 @@ jobs:
       - name: Install system dependencies only (browser cached)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
           CI: "true"
       - name: Upload Playwright report
