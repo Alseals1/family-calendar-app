@@ -1,4 +1,5 @@
-# CI for pull requests into dev. The db and e2e jobs start their own local Supabase stack
+# CI for pull requests into dev. The db job starts its own local Supabase stack. e2e is not in CI:
+# run it locally with npm run test:e2e.
 # (CLI pinned to 2.75.0 so the config means the same thing as on the dev machine).
 name: CI
 
