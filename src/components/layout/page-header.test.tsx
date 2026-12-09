@@ -19,6 +19,15 @@ describe("PageHeader", () => {
     expect(container.querySelector("p")).toBeNull();
   });
 
+  it("draws no masthead rule under the title, which is sans 800 (D-28)", () => {
+    const { container } = render(<PageHeader title="Family" />);
+    const header = container.querySelector("header");
+    expect(header?.className).not.toMatch(/border-b/);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveClass("font-extrabold");
+    expect(heading.className).not.toMatch(/font-display/);
+  });
+
   it("renders the actions", () => {
     render(<PageHeader title="Family" actions={<button type="button">Add</button>} />);
     expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();

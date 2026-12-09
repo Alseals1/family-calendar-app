@@ -8,7 +8,7 @@ import {
   safeNextPath,
 } from "@/lib/auth/redirects";
 import { AUTH_COPY } from "@/lib/copy";
-import { MASTHEAD_HEADING_CLASS } from "@/components/layout/masthead";
+import { PAGE_HEADING_CLASS } from "@/components/layout/page-title";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error, reset, next: rawNext } = await searchParams;
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className={MASTHEAD_HEADING_CLASS}>{AUTH_COPY.loginTitle}</h1>
+      <h1 className={PAGE_HEADING_CLASS}>{AUTH_COPY.loginTitle}</h1>
       {confirmError ? (
         <p role="alert" className="text-sm text-destructive">
           {confirmError}

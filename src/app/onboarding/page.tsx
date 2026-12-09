@@ -5,7 +5,7 @@ import { hasFamily } from "@/lib/auth/family";
 import { CALENDAR_PATH, LOGIN_PATH } from "@/lib/auth/redirects";
 import { AUTH_COPY, FAMILY_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
-import { MASTHEAD_HEADING_CLASS } from "@/components/layout/masthead";
+import { PAGE_HEADING_CLASS } from "@/components/layout/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export default async function OnboardingPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-6">
       <div className="flex flex-col gap-2">
-        <h1 className={MASTHEAD_HEADING_CLASS}>{AUTH_COPY.onboardingHeading}</h1>
+        <h1 className={PAGE_HEADING_CLASS}>{AUTH_COPY.onboardingHeading}</h1>
         <p className="text-sm text-muted-foreground">{FAMILY_COPY.onboardingIntro}</p>
       </div>
       <OnboardingForm defaultDisplayName={profile?.full_name ?? ""} />

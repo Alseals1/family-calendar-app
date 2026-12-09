@@ -9,7 +9,7 @@ import { CALENDAR_PATH, invitePath } from "@/lib/auth/redirects";
 import { APP_NAME, INVITE_COPY } from "@/lib/copy";
 import { invitationTokenSchema } from "@/lib/family/schemas";
 import { createClient } from "@/lib/supabase/server";
-import { MASTHEAD_HEADING_CLASS } from "@/components/layout/masthead";
+import { PAGE_HEADING_CLASS } from "@/components/layout/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ async function InviteBody({ token }: { token: string }) {
   if (await hasFamily(supabase, user.id)) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className={MASTHEAD_HEADING_CLASS}>{INVITE_COPY.alreadyInFamilyHeading}</h1>
+        <h1 className={PAGE_HEADING_CLASS}>{INVITE_COPY.alreadyInFamilyHeading}</h1>
         <p className="text-sm text-muted-foreground">{INVITE_COPY.alreadyInFamilyBody}</p>
         <Link href={CALENDAR_PATH} className="text-sm font-medium text-foreground underline underline-offset-4">
           {INVITE_COPY.goToCalendar}
@@ -63,7 +63,7 @@ async function InviteBody({ token }: { token: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className={MASTHEAD_HEADING_CLASS}>{INVITE_COPY.acceptHeading}</h1>
+        <h1 className={PAGE_HEADING_CLASS}>{INVITE_COPY.acceptHeading}</h1>
         <p className="text-sm text-muted-foreground">{INVITE_COPY.acceptIntro}</p>
         <p className="text-sm text-muted-foreground">
           {INVITE_COPY.signedInAs} <strong className="text-foreground">{user.email}</strong>

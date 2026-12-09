@@ -2,10 +2,11 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-// DESIGN.md, Components: ink primary, outline on surface, destructive. One focus ring; hover only
-// where the device hovers (Tailwind's hover: variant) and never on a disabled button.
+// DESIGN.md, Components and states: accent primary (near-black, near-white in dark), outline on
+// surface, destructive. One focus ring; hover only where the device hovers (Tailwind's hover:
+// variant) and never on a disabled button.
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition-colors duration-(--duration-fast) ease-out focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-semibold transition-colors duration-(--duration-fast) ease-out focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress",
   {
     variants: {
       variant: {

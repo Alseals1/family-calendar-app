@@ -35,3 +35,17 @@ describe.each(["sidebar", "tabbar"] as const)("NavLinks (%s)", (variant) => {
     for (const link of screen.getAllByRole("link")) expect(link).not.toHaveAttribute("aria-current");
   });
 });
+
+describe("NavLinks selected state (DESIGN.md, Nav)", () => {
+  it("marks the sidebar item with ink, bold and a 2 px accent rule on the left", () => {
+    render(<NavLinks pathname="/family" variant="sidebar" />);
+    const link = screen.getByRole("link", { name: "Family" });
+    expect(link).toHaveClass("font-bold", "text-foreground", "before:w-0.5", "before:left-0", "before:bg-primary");
+  });
+
+  it("marks the tab bar item with ink, extrabold and a 3 px accent rule on top", () => {
+    render(<NavLinks pathname="/family" variant="tabbar" />);
+    const link = screen.getByRole("link", { name: "Family" });
+    expect(link).toHaveClass("font-extrabold", "text-foreground", "before:h-0.75", "before:top-0", "before:bg-primary");
+  });
+});
