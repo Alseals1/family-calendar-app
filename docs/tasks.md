@@ -179,3 +179,18 @@ These are research proposals (from #76–#79), not Phase 1. They start only when
 - **Depends on:** T22 (not a hard dependency); D-21 decided by the owner
 - **Gate:** background sender and service-role question (permission gate), web push
 - **Scope:** per-person frequency; optional morning digest; one alert per event per adult; no nagging, no guilt wording.
+
+### T25 · Swiss Transit design system, light and dark (D-28) — L · **owner-approved**
+- **Depends on:** the `design/swiss-transit` docs PR (D-28, DESIGN.md) merged into `dev`
+- **Gate:** none expected (fonts through `next/font/google`, no new package). A new dependency or a Settings theme switch is a question, not part of this task.
+- **Scope:** switch every token in `src/app/globals.css` to DESIGN.md "Tokens", light and dark (`prefers-color-scheme`); swap Fraunces and Atkinson for Plus Jakarta Sans and JetBrains Mono; update the style guard (only `shadow-float` allowed) and the contrast pairs (both modes); restyle every screen and shared component to the new tokens in one go (shell, sidebar, tab bar, buttons, inputs, dialogs, toasts, calendar views, event form, Family, Settings, auth, onboarding, invite); mono with `tabular-nums` for times and dates; the privacy hatch on the viewer's own private events wherever events are listed. Remove the Wall Planner masthead. No Home layout change (that is T26).
+- **Tests first:** contrast test covers every DESIGN.md pair in light and dark; style guard rejects shadows other than `shadow-float`; a token test checks the dark block exists.
+- **E2E:** axe and the design spec run in light and dark at 1280×800 and 390×844; screenshots (`DESIGN_SCREENSHOTS=1`) in both modes reviewed by a subagent; the slop audit is recorded in DESIGN.md.
+- **PR plan:** a stack: (1) tokens, fonts, dark mode, guard and contrast tests; (2) shell and shared components; (3) every screen. Merged together so the app never mixes two looks.
+
+### T26 · Home in the Swiss Transit layout — M · **owner-approved**
+- **Depends on:** T25
+- **Gate:** none (no migration, no new dependency)
+- **Scope:** DESIGN.md "Layout" and "Components" for Home: date header with week tag; Family Pulse bar (one column per member plus Family, today's count, "You" on the viewer's column; tap to highlight one person, others muted, a check on the selected column, "Show all" to clear); Today as a time column beside event cards with the member bar, name badge and visibility line; the now line; Next 7 days grouped by day; the calm "Nothing else today" state; + Event pill bottom right on phones, at the top of the sidebar on desktop; two columns on desktop.
+- **Tests first (component):** Pulse counts and highlight; the viewer's "You"; another adult's private events never appear in a row or a count; empty-today state; the now line sits between past and upcoming events.
+- **E2E:** tapping a person in the Pulse bar highlights their events on phone and desktop; the privacy E2E covers Home; axe in light and dark.

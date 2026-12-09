@@ -50,7 +50,7 @@ The project ships the `frontend-design-deslop` skill in `.claude/skills/` (MIT, 
   - **Fonts:** only Google Fonts through `next/font/google`, which is built into Next and self-hosted, so it needs no new dependency and makes no third-party request at runtime. No Fontshare, no CDN `<link>`, no `@import` from unpkg or similar.
   - **No new packages and no copied third-party components** (21st.dev, Magic UI, Aceternity and so on) without the owner's approval. Only what D-14 allows: shadcn CLI components and their Radix packages.
   - **Keep the Decided items:** the 8 member colors and gray for unassigned family events (D-13, CAL-6), the exact visibility labels (PRD §4), and lucide icons (the skill's "restyle the default icon set" means stroke and size tokens, not a new icon library).
-  - **Light mode only** in Phase 1 (dark mode is not in the PRD).
+  - **Light and dark mode** (D-28): the theme follows the device setting, and every contrast pair is checked in both modes. A manual theme switch in Settings is not decided.
   - **Accessibility is a gate:** WCAG 2.2 AA contrast (4.5:1 text), visible focus, 24 px+ targets, no meaning by color alone, `prefers-reduced-motion` respected. It works at 390×844 and 1280×800.
   - Tokens go in `src/app/globals.css` (shadcn semantic tokens / Tailwind v4 `@theme`), in OKLCH. Components use tokens, never raw hex or px (see Conventions).
 
