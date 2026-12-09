@@ -45,10 +45,16 @@ async function createSeries(
 
 async function closeDetailsIfOpen(page: Page) {
   const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
+  // After an edit the details can close on their own once the refresh drops the old occurrence key,
+  // so a click that loses that race is fine. The dialog must end up hidden either way.
   if (await details.isVisible()) {
-    await details.getByRole("button", { name: EVENT_COPY.close, exact: true }).first().click();
-    await expect(details).toBeHidden();
+    await details
+      .getByRole("button", { name: EVENT_COPY.close, exact: true })
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => undefined);
   }
+  await expect(details).toBeHidden();
 }
 
 /** The scope dialog is a bottom sheet on a phone (below `sm`) and centred on desktop. */
