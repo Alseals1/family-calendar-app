@@ -16,8 +16,18 @@ export async function createFamily(
 
 /** A second, separate browser context with the same base URL and viewport as the project. */
 export async function newPeerContext(browser: Browser, testInfo: TestInfo): Promise<BrowserContext> {
-  const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = testInfo.project.use;
-  return browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });
+  const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, colorScheme, reducedMotion } =
+    testInfo.project.use;
+  return browser.newContext({
+    baseURL,
+    viewport,
+    isMobile,
+    hasTouch,
+    deviceScaleFactor,
+    userAgent,
+    colorScheme,
+    reducedMotion,
+  });
 }
 
 /** A signs up, creates a family, opens /family and creates an invite link for `email`. */

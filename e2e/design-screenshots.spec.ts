@@ -5,7 +5,7 @@ import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
-// Opt-in screenshots for the design review (#54, D-17). Nothing is compared and nothing is committed:
+// Opt-in screenshots for the design review (#54; Swiss Transit, D-28, in light and dark projects). Nothing is compared and nothing is committed:
 // the shots differ between macOS and the Linux CI. Run:
 //   DESIGN_SCREENSHOTS=1 npx playwright test e2e/design-screenshots.spec.ts
 // Playwright empties test-results/ on every run, so set DESIGN_SCREENSHOTS_DIR to keep a set
@@ -32,10 +32,14 @@ test("design screenshots of the main screens", async ({ page }) => {
   await createFamily(page, { familyName: "The Screenshots", colorName: COLOR_NAMES.teal });
   await createEvent(page, { title: "School run", visibility: "family" });
   await createEvent(page, { title: "Dentist", visibility: "shared" });
+  // The viewer's own private event shows the privacy hatch and lock (D-28).
+  await createEvent(page, { title: "Therapy", visibility: "private" });
 
-  await page.goto("/calendar?view=month");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await shot("calendar-month");
+  for (const view of ["month", "week", "agenda"]) {
+    await page.goto(`/calendar?view=${view}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await shot(`calendar-${view}`);
+  }
 
   const dialog = await openNewEvent(page);
   await expect(dialog).toBeVisible();
