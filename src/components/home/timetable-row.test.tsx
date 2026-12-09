@@ -104,6 +104,11 @@ describe("TimetableRow", () => {
     expect(card.className).not.toMatch(/opacity/);
   });
 
+  it("gives a muted row the hover tint, since it still opens the event", () => {
+    const { card } = show(make(), "muted");
+    expect(card.className).toContain("hover:bg-accent");
+  });
+
   it("keeps the hatch on the viewer's own private row when muted", () => {
     const { card } = show(make({ visibility: "private" }), "muted");
     expect(card.className).toContain("bg-hatch");
