@@ -188,7 +188,8 @@ These are research proposals (from #76–#79), not Phase 1. They start only when
 - **E2E:** axe and the design spec run in light and dark at 1280×800 and 390×844; screenshots (`DESIGN_SCREENSHOTS=1`) in both modes reviewed by a subagent; the slop audit is recorded in DESIGN.md.
 - **PR plan:** a stack: (1) tokens, fonts, dark mode, guard and contrast tests; (2) shell and shared components; (3) every screen. Merged together so the app never mixes two looks.
 
-### T26 · Home in the Swiss Transit layout — M · **owner-approved**
+### T26 · Home in the Swiss Transit layout — M · **built (#93), in review**
+- **Status:** built in one PR. Home runs the layout below; the sidebar + Event is on Home only for now (Calendar keeps its header button), and the agenda and week rows keep the shared event row. Decisions are in DESIGN.md.
 - **Depends on:** T25
 - **Gate:** none (no migration, no new dependency)
 - **Scope:** DESIGN.md "Layout" and "Components" for Home: date header with week tag; Family Pulse bar (one column per member plus Family, today's count, "You" on the viewer's column; tap to highlight one person, others muted, a check on the selected column, "Show all" to clear); Today as a time column beside event cards with the member bar, name badge and visibility line; the now line; Next 7 days grouped by day; the calm "Nothing else today" state; + Event pill bottom right on phones, at the top of the sidebar on desktop; two columns on desktop.
