@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_COPY } from "@/lib/copy";
 import { makeEvent } from "./fixtures";
-import { eventFormValuesFrom, moveStart, newEventFormValues, toEventInput, type EventFormValues } from "./form-values";
+import {
+  eventFormValuesFrom,
+  moveStart,
+  newEventFormValues,
+  repeatRuleDate,
+  toEventInput,
+  type EventFormValues,
+} from "./form-values";
 
 const NOW = new Date("2026-12-03T14:10:00Z");
 // A made-up member id (a valid UUID, as the shared schema requires).
@@ -28,6 +35,8 @@ describe("newEventFormValues", () => {
       endTime: "15:30",
       visibility: "private",
       assignedMemberIds: [],
+      repeatRule: "none",
+      repeatUntil: "",
     });
   });
 
@@ -75,6 +84,8 @@ describe("eventFormValuesFrom", () => {
       endTime: "10:30",
       visibility: "family",
       assignedMemberIds: [MIA],
+      repeatRule: "none",
+      repeatUntil: "",
     });
   });
 
@@ -115,6 +126,9 @@ describe("toEventInput", () => {
         endTime: "2026-12-03T18:00:00.000Z",
         visibility: "private",
         assignedMemberIds: [],
+        repeatRule: "none",
+        repeatUntil: null,
+        timeZone: "America/Los_Angeles",
       },
     });
   });
@@ -254,5 +268,49 @@ describe("moveStart", () => {
   it("changes nothing else", () => {
     const base = values({ title: "Keep", location: "Home" });
     expect(moveStart(base, { startDate: "2026-12-10" })).toMatchObject({ title: "Keep", location: "Home" });
+  });
+});
+
+describe("repeat values (T21)", () => {
+  it("prefills the series' rule and end date", () => {
+    const event = makeEvent({
+      id: "s",
+      seriesId: "s",
+      occurrenceDate: "2026-12-03",
+      repeat: { rule: "monthly", until: "2027-06-03", timeZone: "UTC" },
+    });
+    expect(eventFormValuesFrom(event, "UTC", NOW)).toMatchObject({ repeatRule: "monthly", repeatUntil: "2027-06-03" });
+  });
+
+  it("sends the rule, the end date and the viewer's zone", () => {
+    const result = toEventInput(values({ repeatRule: "weekly", repeatUntil: "2027-01-07" }), "America/Chicago");
+    expect(result).toMatchObject({ ok: true, input: { repeatRule: "weekly", repeatUntil: "2027-01-07", timeZone: "America/Chicago" } });
+  });
+
+  it("sends no end date when the field is empty", () => {
+    const result = toEventInput(values({ repeatRule: "weekly", repeatUntil: "" }), "UTC");
+    expect(result).toMatchObject({ ok: true, input: { repeatUntil: null } });
+  });
+
+  it("reports an end date before the start on the end-date field", () => {
+    const result = toEventInput(values({ repeatRule: "weekly", repeatUntil: "2026-12-02" }), "UTC");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.fieldErrors.repeatUntil).toBeDefined();
+  });
+});
+
+describe("repeatRuleDate (review F2)", () => {
+  const on = (startDate: string) => values({ startDate });
+
+  it("is the start date for a new or single event", () => {
+    expect(repeatRuleDate(on("2026-12-09"), on("2026-12-09"))).toBe("2026-12-09");
+  });
+
+  it("is the occurrence's date under the rule while the start date is unchanged, even on a moved one-off", () => {
+    expect(repeatRuleDate(on("2026-12-09"), on("2026-12-09"), "2026-12-08")).toBe("2026-12-08");
+  });
+
+  it("is the new start date once the person changes it", () => {
+    expect(repeatRuleDate(on("2026-12-10"), on("2026-12-09"), "2026-12-08")).toBe("2026-12-10");
   });
 });

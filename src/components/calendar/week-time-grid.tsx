@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Repeat } from "lucide-react";
 import { hourLabel } from "@/lib/calendar/labels";
 import { HOUR_HEIGHT, initialScrollHour, layoutDay, type TimedBlock } from "@/lib/calendar/day-layout";
 import { readableTextColor } from "@/lib/colors/contrast";
 import { CALENDAR_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import { eventColor } from "@/lib/events/color";
-import { formatEventTime } from "@/lib/events/format";
+import { eventLabelParts, formatEventTime } from "@/lib/events/format";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { CANCELLED_CHIP_CLASS, CancelledContent } from "./event-chip";
+import { cn } from "@/lib/utils";
 import { WEEK_GRID_COLUMNS } from "./week-columns";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -33,22 +36,28 @@ function Block({
 }: { block: TimedBlock } & Pick<WeekTimeGridProps, "members" | "timeZone" | "onOpenEvent">) {
   const { event, startMinutes, endMinutes, column, columns } = block;
   const background = eventColor(event, members);
+  const fill = event.isCancelled ? {} : { backgroundColor: background, color: readableTextColor(background) };
   return (
     <button
       type="button"
       onClick={() => onOpenEvent(event.key)}
-      aria-label={CALENDAR_COPY.eventLabel(event.title, formatEventTime(event, timeZone))}
+      aria-label={CALENDAR_COPY.eventLabel(event.title, formatEventTime(event, timeZone), eventLabelParts(event))}
       style={{
         top: percent(startMinutes),
         height: percent(endMinutes - startMinutes),
         left: `${(column / columns) * 100}%`,
         width: `${100 / columns}%`,
-        backgroundColor: background,
-        color: readableTextColor(background),
+        ...fill,
       }}
-      className="absolute z-10 overflow-hidden rounded-control border border-background px-1.5 py-0.5 text-left leading-tight text-xs font-medium focus-ring"
+      className={cn(
+        "absolute z-10 overflow-hidden rounded-control border border-background px-1.5 py-0.5 text-left leading-tight text-xs font-medium focus-ring",
+        event.isCancelled && CANCELLED_CHIP_CLASS,
+      )}
     >
-      {event.title}
+      {event.isCancelled ? <CancelledContent title={event.title} color={background} /> : event.title}
+      {event.repeat && !event.isCancelled ? (
+        <Repeat aria-hidden="true" className="ml-1 inline size-4 align-text-bottom" />
+      ) : null}
     </button>
   );
 }

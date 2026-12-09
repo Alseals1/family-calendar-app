@@ -6,7 +6,7 @@ import { defaultEventTimes } from "@/lib/dates/rounding";
 import { localDateTimeToUtc, utcToLocalDateTime } from "@/lib/dates/zoned";
 import { defaultVisibility, type CalendarScope } from "./defaults";
 import type { EventField } from "./form-state";
-import { eventInputSchema, type CalendarEvent, type Visibility } from "./schema";
+import { eventInputSchema, type CalendarEvent, type RepeatChoice, type Visibility } from "./schema";
 
 /** What the event form edits. Dates are `yyyy-MM-dd` and times `HH:mm`, in the viewer's zone. */
 export type EventFormValues = {
@@ -20,6 +20,10 @@ export type EventFormValues = {
   endTime: string;
   visibility: Visibility;
   assignedMemberIds: string[];
+  /** T21: "none", "weekly" or "monthly"; the weekday and day come from the start date. */
+  repeatRule: RepeatChoice;
+  /** The inclusive end date, `yyyy-MM-dd`, or "" for none. */
+  repeatUntil: string;
 };
 
 export type EventFormErrors = Partial<Record<EventField, string>>;
@@ -79,6 +83,8 @@ export function newEventFormValues({
     endTime: end.time,
     visibility: defaultVisibility(scope),
     assignedMemberIds: [],
+    repeatRule: "none",
+    repeatUntil: "",
   };
 }
 
@@ -96,6 +102,8 @@ export function eventFormValuesFrom(event: CalendarEvent, timeZone: string, now:
     ...when,
     visibility: event.visibility,
     assignedMemberIds: event.assignedMemberIds,
+    repeatRule: event.repeat?.rule ?? "none",
+    repeatUntil: event.repeat?.until ?? "",
   };
 }
 
@@ -146,6 +154,16 @@ export function moveStart(
   return { ...next, endDate: moved.date, endTime: moved.time };
 }
 
+/**
+ * The date that names the Repeat choices ("Weekly on Tuesday"). For an occurrence of a series it is
+ * the occurrence's date under the rule until the person changes the start date, so a one-off moved
+ * to Wednesday still reads as the Tuesday series it belongs to; the database keeps the series' day
+ * unless the date is changed (review F2). Otherwise it is the start date.
+ */
+export function repeatRuleDate(values: EventFormValues, initial: EventFormValues, occurrenceDate?: DateKey): string {
+  return occurrenceDate && values.startDate === initial.startDate ? occurrenceDate : values.startDate;
+}
+
 /** A conversion that fails becomes an empty string, which the schema reports as `timeInvalid`. */
 function attempt(convert: () => string): string {
   try {
@@ -179,6 +197,10 @@ export function toEventInput(values: EventFormValues, timeZone: string): ToEvent
     endTime,
     visibility: values.visibility,
     assignedMemberIds: values.assignedMemberIds,
+    repeatRule: values.repeatRule,
+    repeatUntil: values.repeatUntil || null,
+    // A series keeps its wall-clock time in the zone it was saved in (spec criterion 4).
+    timeZone,
   };
   const parsed = eventInputSchema.safeParse(input);
   if (parsed.success) return { ok: true, input };
