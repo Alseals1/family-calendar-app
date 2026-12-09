@@ -4,11 +4,11 @@ import { openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
-// The design system in DESIGN.md (#54, D-17): Fraunces for titles, Atkinson Hyperlegible Next for
-// body text, one visible 2 px focus ring, targets of 24 px or more, and no sideways scroll.
+// The design system in DESIGN.md (D-28, Swiss Transit): Plus Jakarta Sans for titles and body text,
+// one visible 2 px focus ring, targets of 24 px or more, and no sideways scroll.
 
-const DISPLAY_FONT = /fraunces/i;
-const BODY_FONT = /atkinson/i;
+const DISPLAY_FONT = /plus jakarta sans/i;
+const BODY_FONT = /plus jakarta sans/i;
 
 function mainNav(page: Page) {
   return page.getByRole("navigation", { name: NAV_COPY.mainLabel });
@@ -120,7 +120,7 @@ test("forms: the focus ring shows on a native radio and on a color swatch", asyn
   await expectFocusRing(swatch);
 });
 
-test("calendar: the period masthead and dialog titles are display type, and today is an ink disc", async ({
+test("calendar: period title and dialog titles are sans, today is an accent disc", async ({
   page,
 }) => {
   await registerAndConfirm(page, "design-calendar");
