@@ -11,7 +11,7 @@ export function AccountSection({ email }: { email: string }) {
         <dd className="break-all text-sm text-muted-foreground">{email}</dd>
       </dl>
       <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-medium">{SETTINGS_COPY.changePasswordTitle}</h3>
+        <h3 className="text-sm font-semibold">{SETTINGS_COPY.changePasswordTitle}</h3>
         <ChangePasswordForm />
       </div>
     </SettingsSection>

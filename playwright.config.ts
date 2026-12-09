@@ -35,6 +35,29 @@ export default defineConfig({
         deviceScaleFactor: 3,
       },
     },
+    // Dark mode (D-28) follows the device. Only the design, axe and screenshot suites run twice:
+    // the tokens are the only thing that changes, and the light projects cover every behavior.
+    {
+      name: "desktop-dark",
+      testMatch: /(a11y|design|design-screenshots)\.spec\.ts$/,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        colorScheme: "dark",
+      },
+    },
+    {
+      name: "phone-dark",
+      testMatch: /(a11y|design|design-screenshots)\.spec\.ts$/,
+      use: {
+        browserName: "chromium",
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3,
+        colorScheme: "dark",
+      },
+    },
   ],
   webServer: {
     command: process.env.CI

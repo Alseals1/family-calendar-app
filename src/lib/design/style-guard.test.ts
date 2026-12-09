@@ -48,6 +48,8 @@ describe("style rules", () => {
     ["a drop shadow", `<div className="drop-shadow-md" />`],
     ["a shadow that only starts like the float one", `<div className="shadow-floaty" />`],
     ["the dark variant", `<div className="bg-surface dark:bg-background" />`],
+    ["the old display font", `<h2 className="font-display text-lg" />`],
+    ["the heading font", `<h2 className="md:font-heading" />`],
     ["the dark variant after another variant", `<div className="md:dark:text-foreground" />`],
   ])("flags %s", (_label, source) => {
     expect(findStyleViolations(source, "x.tsx")).not.toEqual([]);
@@ -65,6 +67,7 @@ describe("style rules", () => {
     ["the one floating shadow", `<button className="rounded-full shadow-float" />`],
     ["the floating shadow behind a variant", `<button className="md:shadow-float" />`],
     ["a word that starts with dark", `const darken = 1; const darkMode = "x";`],
+    ["the sans and mono fonts and words that contain display", `<p className="font-sans font-mono font-extrabold" data-display="x" />`],
   ])("allows %s", (_label, source) => {
     expect(findStyleViolations(source, "x.tsx")).toEqual([]);
   });
@@ -76,7 +79,7 @@ describe("style rules", () => {
 });
 
 describe.each(RESTYLED_PATHS)("%s follows DESIGN.md", (dir) => {
-  it("has no raw colors, px values, palette classes, shadows, dark variants, default radii or oversized text", () => {
+  it("has no raw colors, px values, palette classes, shadows, dark variants, display fonts, default radii or oversized text", () => {
     const violations = sourceFiles(join(process.cwd(), dir)).flatMap((path) =>
       findStyleViolations(readFileSync(path, "utf8"), relative(process.cwd(), path)),
     );

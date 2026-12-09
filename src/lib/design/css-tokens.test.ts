@@ -7,7 +7,7 @@ const CSS = `
 @theme inline {
   --color-background: var(--background);
   /* --color-ghost: red; */
-  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-jakarta);
 }
 
 @theme {

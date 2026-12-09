@@ -1,14 +1,51 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES, NAV_COPY, SETTINGS_COPY } from "../src/lib/copy";
-import { openNewEvent } from "./helpers/events";
+import { AUTH_COPY, COLOR_NAMES, NAV_COPY, SETTINGS_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
+import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
 // The design system in DESIGN.md (D-28, Swiss Transit): Plus Jakarta Sans for titles and body text,
-// one visible 2 px focus ring, targets of 24 px or more, and no sideways scroll.
+// JetBrains Mono with tabular numerals for times, no masthead rule, one visible 2 px focus ring,
+// targets of 24 px or more, no sideways scroll, the privacy hatch, and dark mode from the device.
 
 const DISPLAY_FONT = /plus jakarta sans/i;
 const BODY_FONT = /plus jakarta sans/i;
+const MONO_FONT = /jetbrains mono/i;
+
+function isDark(): boolean {
+  return test.info().project.use.colorScheme === "dark";
+}
+
+function isPhone(): boolean {
+  return Boolean(test.info().project.use.isMobile);
+}
+
+async function expectMonoFigures(locator: Locator, label: string) {
+  const style = await locator.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { font: computed.fontFamily, numeric: computed.fontVariantNumeric };
+  });
+  expect(style.font, `${label} font`).toMatch(MONO_FONT);
+  expect(style.numeric, `${label} numerals`).toContain("tabular-nums");
+}
+
+/** The relative luminance (0 to 1) of a CSS color, read back through a canvas so any syntax works. */
+function luminanceOf(page: Page, color: string): Promise<number> {
+  return page.evaluate((value) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    const channel = (c: number) => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  }, color);
+}
 
 function mainNav(page: Page) {
   return page.getByRole("navigation", { name: NAV_COPY.mainLabel });
@@ -80,6 +117,12 @@ test("signed-in screens: display titles, nav focus and targets, no sideways scro
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible();
     expect(await fontOf(heading), `${path} title font`).toMatch(DISPLAY_FONT);
+    // No masthead rule (D-28): neither the title nor its header draws a bottom border.
+    const rules = await heading.evaluate((element) => [
+      getComputedStyle(element).borderBottomWidth,
+      getComputedStyle(element.closest("header") ?? element.parentElement!).borderBottomWidth,
+    ]);
+    expect(rules, `${path} title rule`).toEqual(["0px", "0px"]);
     await expectNoSideScroll(page, path);
   }
 
@@ -89,7 +132,7 @@ test("signed-in screens: display titles, nav focus and targets, no sideways scro
   await tabTo(page, calendarLink);
   await expectFocusRing(calendarLink);
 
-  if (test.info().project.name === "phone") {
+  if (isPhone()) {
     const links = mainNav(page).getByRole("link");
     await expect(links).toHaveCount(4);
     for (const link of await links.all()) {
@@ -130,6 +173,7 @@ test("calendar: period title and dialog titles are sans, today is an accent disc
   const period = page.locator("h2[aria-live]");
   await expect(period).toBeVisible();
   expect(await fontOf(period)).toMatch(DISPLAY_FONT);
+  expect(await period.evaluate((element) => getComputedStyle(element.parentElement!).borderBottomWidth)).toBe("0px");
 
   const todayDisc = page.locator('button[aria-current="date"] span').first();
   await expect(todayDisc).toBeVisible();
@@ -146,4 +190,67 @@ test("calendar: period title and dialog titles are sans, today is an accent disc
 
   const dialog = await openNewEvent(page);
   expect(await fontOf(dialog.getByRole("heading", { level: 2 }).first())).toMatch(DISPLAY_FONT);
+});
+
+test("times: rows and hour labels are JetBrains Mono with tabular numerals", async ({ page }) => {
+  await registerAndConfirm(page, "design-mono");
+  await createFamily(page, { familyName: "The Timetables", colorName: COLOR_NAMES.blue });
+  await page.goto("/calendar?view=agenda");
+  await createEvent(page, { title: "Standup", visibility: "shared" });
+
+  const row = page.getByRole("button", { name: /^Standup,/ });
+  await expect(row).toBeVisible();
+  await expectMonoFigures(row.locator(".mono-figures").first(), "agenda row time");
+  expect(await fontOf(row.getByText("Standup", { exact: true }))).toMatch(BODY_FONT);
+
+  if (!isPhone()) {
+    await page.goto("/calendar?view=week");
+    const hour = page.locator(".mono-figures", { hasText: /^7 AM$/ }).first();
+    await expect(hour).toBeAttached();
+    await expectMonoFigures(hour, "week hour label");
+  }
+});
+
+test("privacy: the viewer's own private row has the hatch and a lock; a shared row has neither", { tag: ["@ac-16"] }, async ({
+  page,
+}) => {
+  await registerAndConfirm(page, "design-hatch");
+  await createFamily(page, { familyName: "The Hatches", colorName: COLOR_NAMES.green });
+  await page.goto("/calendar?view=agenda");
+  await createEvent(page, { title: "Therapy", visibility: "private" });
+  await createEvent(page, { title: "Groceries", visibility: "shared" });
+
+  const privateRow = page.getByRole("button", { name: /^Therapy,/ });
+  await expect(privateRow).toHaveAttribute("data-visibility", "private");
+  await expect(privateRow).toHaveAccessibleName(new RegExp(`, ${VISIBILITY_LABELS.private}$`));
+  expect(await privateRow.evaluate((element) => getComputedStyle(element).backgroundImage)).toContain(
+    "repeating-linear-gradient",
+  );
+  await expect(privateRow.locator("svg.lucide-lock")).toBeVisible();
+
+  const sharedRow = page.getByRole("button", { name: /^Groceries,/ });
+  await expect(sharedRow).toBeVisible();
+  await expect(sharedRow).not.toHaveAttribute("data-visibility", "private");
+  expect(await sharedRow.evaluate((element) => getComputedStyle(element).backgroundImage)).toBe("none");
+  await expect(sharedRow.locator("svg.lucide-lock")).toHaveCount(0);
+});
+
+test("color scheme: the page follows the device setting", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const prefersDark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  expect(prefersDark).toBe(isDark());
+
+  const { body, token } = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--background)";
+    document.body.append(probe);
+    const token = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { body: getComputedStyle(document.body).backgroundColor, token };
+  });
+  expect(body).toBe(token);
+  const luminance = await luminanceOf(page, body);
+  if (isDark()) expect(luminance).toBeLessThan(0.1);
+  else expect(luminance).toBeGreaterThan(0.9);
 });

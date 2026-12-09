@@ -25,8 +25,8 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-6">
       <div className="flex items-center justify-center gap-2 text-foreground">
-        <CalendarDays aria-hidden="true" className="size-6" />
-        <span className="font-display text-lg font-semibold">{APP_NAME}</span>
+        <CalendarDays aria-hidden="true" className="size-5" />
+        <span className="text-lg font-extrabold tracking-tight">{APP_NAME}</span>
       </div>
       {valid ? <InviteBody token={token} /> : <p role="alert">{INVITE_COPY.invalidLink}</p>}
     </main>

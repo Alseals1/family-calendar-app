@@ -36,7 +36,7 @@ test("the nav is a sidebar on desktop and a bottom bar on phone", { tag: ["@ac-1
   await signedInWithFamily(page, "nav-place");
   const box = await mainNav(page).boundingBox();
   expect(box).not.toBeNull();
-  if (test.info().project.name === "phone") {
+  if (test.info().project.use.isMobile) {
     expect(box!.width).toBe(390);
     expect(Math.abs(box!.y + box!.height - 844)).toBeLessThanOrEqual(1);
   } else {
@@ -46,7 +46,7 @@ test("the nav is a sidebar on desktop and a bottom bar on phone", { tag: ["@ac-1
 });
 
 test("nothing covers the Home tab of the phone bottom bar", async ({ page }) => {
-  test.skip(test.info().project.name !== "phone", "the bottom bar is phone only");
+  test.skip(!test.info().project.use.isMobile, "the bottom bar is phone only");
   await signedInWithFamily(page, "nav-cover");
   const nav = mainNav(page);
   // A client-side nav proves the app is hydrated, so any dev overlay is mounted.

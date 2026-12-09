@@ -16,7 +16,7 @@ export function ForgotPasswordForm() {
   if (state.status === "sent") {
     return (
       <div className="flex flex-col gap-2" role="status">
-        <h2 className="text-lg font-semibold">{AUTH_COPY.checkEmailTitle}</h2>
+        <h2 className="text-lg font-bold">{AUTH_COPY.checkEmailTitle}</h2>
         <p className="text-sm text-muted-foreground">
           {AUTH_COPY.resetEmailSentBody} <strong className="text-foreground">{state.email}</strong>.
         </p>
