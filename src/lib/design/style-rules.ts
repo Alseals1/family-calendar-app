@@ -50,8 +50,14 @@ export const STYLE_RULES: StyleRule[] = [
   },
   {
     id: "shadow",
-    pattern: new RegExp(String.raw`${START}(?:drop-)?shadow(?:-[\w/\[\]().]+)?${END}`, "g"),
-    message: "No shadows: surfaces are separated by a 1 px border (DESIGN.md, Shadow).",
+    // `shadow-float` is the one exception: the + Event pill floats over scrolling content.
+    pattern: new RegExp(String.raw`${START}(?!shadow-float${END})(?:drop-)?shadow(?:-[\w/\[\]().]+)?${END}`, "g"),
+    message: "No shadows except shadow-float: surfaces are separated by a 1 px border (DESIGN.md, Shadow).",
+  },
+  {
+    id: "dark-variant",
+    pattern: new RegExp(String.raw`${START}dark:`, "g"),
+    message: "Components never branch on the mode: the dark values live in the tokens (DESIGN.md, Dark mode).",
   },
   {
     id: "default-radius",

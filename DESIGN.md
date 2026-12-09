@@ -2,7 +2,7 @@
 
 The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product rules, copy and scope; this file wins on look and feel. Tokens live in `src/app/globals.css`.
 
-**Status (2026-12-09): adopted, not yet built.** This file now describes the Swiss Transit direction (D-28), which replaces Wall Planner (D-17). Until the migration issue lands, `globals.css`, the style guard and the contrast tests still hold the Wall Planner tokens. Do not restyle a single screen on its own: the migration changes the tokens, the guard, the contrast pairs and every screen in one planned issue, so the app never mixes two looks.
+**Status (2026-12-09): migration in progress (#92).** This file describes the Swiss Transit direction (D-28), which replaces Wall Planner (D-17). Issue #92 moves the tokens, the guard, the contrast pairs and every screen as one 4-part stack, merged bottom first; the Home layout follows in T26. Do not restyle a single screen on its own outside that stack.
 
 ## Context
 

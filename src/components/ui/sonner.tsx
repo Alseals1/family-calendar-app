@@ -4,14 +4,15 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /**
  * Toast host, mounted once in the root layout. Top-center so a toast never covers the bottom
- * tab bar. Hand-written (no next-themes): Phase 1 is light only. Colors come from the tokens:
- * surface with a 1 px border, the panel radius, the message surfaces for success and error, and no
- * shadow (DESIGN.md). Every toast keeps sonner's icon, so its kind is never told by color alone.
+ * tab bar. Hand-written (no next-themes): `theme="system"` follows the device, like the tokens
+ * (D-28). Colors come from the tokens: surface with a 1 px rule, the control radius, the message
+ * surfaces for success and error, and no shadow (DESIGN.md). Every toast keeps sonner's icon, so
+ * its kind is never told by color alone.
  */
 export function Toaster(props: ToasterProps) {
   return (
     <Sonner
-      theme="light"
+      theme="system"
       position="top-center"
       richColors
       closeButton
@@ -30,7 +31,7 @@ export function Toaster(props: ToasterProps) {
           "--warning-bg": "var(--warning-surface)",
           "--warning-text": "var(--warning)",
           "--warning-border": "var(--border)",
-          "--border-radius": "var(--radius-panel)",
+          "--border-radius": "var(--radius-control)",
         } as React.CSSProperties
       }
       {...props}

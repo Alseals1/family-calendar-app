@@ -2,23 +2,29 @@
 @import "tw-animate-css";
 
 /*
- * Design tokens. DESIGN.md is the source of truth (D-17, "Wall Planner": ink, paper, people).
- * Light mode only in Phase 1. Every color is OKLCH. The app's own chrome is achromatic warm ink and
- * paper, so color on screen only ever means a person (the member colors, D-13) or the gray for
- * unassigned family events (CAL-6); those are data and live in src/lib/colors/palette.ts.
- * src/lib/design/contrast.test.ts reads this file and checks every pair the app uses for WCAG AA.
+ * Design tokens. DESIGN.md is the source of truth (D-28, "Swiss Transit": a timetable for the family).
+ * Light and dark mode: light in :root, dark under prefers-color-scheme, so the theme follows the
+ * device. Components never branch on the mode; they use the same tokens. Every color is OKLCH. The
+ * app's own chrome is colorless slate with a near-black (light) or near-white (dark) accent, so
+ * color on screen only ever means a person (the member colors, D-13) or the gray for unassigned
+ * family events (CAL-6); those are data and live in src/lib/colors/palette.ts.
+ * src/lib/design/contrast.test.ts reads this file and checks every pair the app uses for WCAG AA in
+ * both modes.
  */
 
 /* Shadcn semantic names projected into Tailwind color utilities (bg-primary, text-muted-foreground, ...). */
 @theme inline {
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-heading: var(--font-display);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* Temporary alias while the stack for #92 lands: part 4 removes it with the display-font guard rule. */
+  --font-display: var(--font-sans);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
+  --color-hatch: var(--hatch);
+  --color-scrim: var(--scrim);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -54,20 +60,20 @@
 
 /* Scale tokens. The default steps are re-valued or reset, so existing class names keep working. */
 @theme {
-  /* Type: ratio 1.25 (Major Third) on a 16 px base. Nothing above text-3xl. */
+  /* Type: base 16 px, ratio about 1.2. Nothing above text-3xl, nothing below 12 px. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.35;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.45;
   --text-base: 1rem;
-  --text-base--line-height: 1.55;
-  --text-lg: 1.25rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
   --text-lg--line-height: 1.35;
-  --text-xl: 1.5625rem;
+  --text-xl: 1.25rem;
   --text-xl--line-height: 1.2;
-  --text-2xl: 1.953125rem;
+  --text-2xl: 1.5rem;
   --text-2xl--line-height: 1.15;
-  --text-3xl: 2.44140625rem;
+  --text-3xl: 1.875rem;
   --text-3xl--line-height: 1.1;
   --text-4xl: initial;
   --text-5xl: initial;
@@ -76,12 +82,15 @@
   --text-8xl: initial;
   --text-9xl: initial;
 
-  /* Radius: two values. Round things (avatars, swatches, the today disc) use rounded-full. */
+  /* Radius: two values. Pills, dots, avatars and the today disc use rounded-full. */
   --radius-*: initial;
-  --radius-control: 0.375rem;
-  --radius-panel: 0.875rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 1.25rem;
 
-  /* Shadow: none. Surfaces are separated by a 1 px border. */
+  /*
+   * Shadow: none, except the shadow-float utility below. It reads --float-shadow from :root (not
+   * an @theme --shadow-* value, which Tailwind may inline), so dark mode can turn it off.
+   */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
@@ -89,52 +98,61 @@
 }
 
 :root {
-  /* Paper and ink */
-  --background: oklch(0.985 0.004 85);
-  --surface: oklch(1 0 0);
-  --sunken: oklch(0.955 0.006 85);
-  --foreground: oklch(0.23 0.02 55);
-  --muted-foreground: oklch(0.48 0.015 55);
-  --border: oklch(0.885 0.008 85);
-  --input: oklch(0.56 0.012 55);
+  color-scheme: light dark;
 
-  /* The accent is ink, never a hue (chroma <= 0.04). */
-  --primary: oklch(0.25 0.02 55);
-  --primary-hover: oklch(0.34 0.02 55);
-  --primary-foreground: oklch(0.985 0.004 85);
+  /* Page and surface (slate) */
+  --background: oklch(0.984 0.003 248);
+  --surface: oklch(1 0 0);
+  --accent: oklch(0.968 0.007 248);
+  --foreground: oklch(0.208 0.04 266);
+  --secondary-foreground: oklch(0.372 0.039 257);
+  --muted-foreground: oklch(0.446 0.037 257);
+  --border: oklch(0.929 0.013 256);
+  --input: oklch(0.554 0.041 257);
+
+  /* The accent is near-black ink, never a hue (chroma <= 0.04). */
+  --primary: oklch(0.208 0.04 266);
+  --primary-hover: oklch(0.279 0.037 260);
+  --primary-foreground: oklch(1 0 0);
   --ring: var(--foreground);
 
-  /* Hover tint for outline and ghost items */
-  --accent: oklch(0.935 0.008 85);
-  --accent-foreground: var(--foreground);
+  /* The privacy hatch: stripes of surface and this at -45 deg (bg-hatch). */
+  --hatch: oklch(0.972 0.005 258);
+
+  /* Dialog backdrop: the ink at 45%. */
+  --scrim: oklch(0.208 0.04 266 / 0.45);
+
+  /* The one shadow, for the floating + Event pill (shadow-float). */
+  --float-shadow: 0 8px 20px -4px oklch(0.208 0.04 266 / 0.3);
 
   /* Messages. Always shown with an icon and text, never by color alone. */
-  --success: oklch(0.47 0.11 150);
+  --success: oklch(0.469 0.109 150);
   --success-surface: oklch(0.955 0.035 150);
-  --warning: oklch(0.52 0.11 65);
+  --warning: oklch(0.52 0.11 66);
   --warning-surface: oklch(0.96 0.045 85);
-  --destructive: oklch(0.51 0.19 27);
+  --destructive: oklch(0.509 0.19 27);
   --destructive-foreground: var(--primary-foreground);
   --destructive-surface: oklch(0.955 0.025 25);
 
   /* Shadcn aliases */
+  --accent-foreground: var(--foreground);
+  --sunken: var(--background);
+  --muted: var(--background);
+  --secondary: var(--background);
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
-  --muted: var(--sunken);
-  --secondary: var(--sunken);
-  --secondary-foreground: var(--foreground);
-  --sidebar: var(--sunken);
+  --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--surface);
+  --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
-  --sidebar-ring: var(--foreground);
+  --sidebar-ring: var(--ring);
 
-  /* Focus: one 2 px ink outline everywhere */
+  /* Focus: one 2 px ring everywhere */
   --focus-ring-width: 0.125rem;
   --focus-ring-offset: 0.125rem;
 
@@ -145,7 +163,55 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Icons: lucide, one stroke weight */
-  --icon-stroke: 1.75;
+  --icon-stroke: 2;
+}
+
+/* Dark mode follows the device. The aliases above resolve to these values. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.18 0.032 267);
+    --surface: oklch(0.235 0.034 262);
+    --accent: oklch(0.279 0.037 260);
+    --foreground: oklch(0.968 0.007 248);
+    --secondary-foreground: oklch(0.869 0.02 253);
+    --muted-foreground: oklch(0.711 0.035 257);
+    --border: oklch(0.33 0.036 258);
+    --input: oklch(0.629 0.038 258);
+
+    /* The accent inverts to near-white. */
+    --primary: oklch(0.968 0.007 248);
+    --primary-hover: oklch(0.869 0.02 253);
+    --primary-foreground: oklch(0.18 0.032 267);
+    --ring: var(--foreground);
+
+    --hatch: oklch(0.263 0.035 261);
+    --scrim: oklch(0.1 0.02 267 / 0.6);
+    --float-shadow: none;
+
+    --success: oklch(0.8 0.182 152);
+    --success-surface: oklch(0.27 0.05 152);
+    --warning: oklch(0.837 0.164 84);
+    --warning-surface: oklch(0.28 0.05 75);
+    --destructive: oklch(0.711 0.166 22);
+    --destructive-surface: oklch(0.27 0.06 22);
+  }
+}
+
+/* Times, durations, dates and counts: mono with tabular numerals, so they line up. */
+@utility mono-figures {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* The viewer's own private events: a faint diagonal hatch (5 px surface, 4 px hatch). */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--surface) 0 5px, var(--hatch) 5px 9px);
+}
+
+/* The one shadow (the floating + Event pill). None in dark mode. */
+@utility shadow-float {
+  box-shadow: var(--float-shadow);
 }
 
 /* The shared focus treatment. `focus-ring-inset` is for items that fill their container (nav links). */
@@ -184,10 +250,8 @@
 
   h1,
   h2,
-  .font-display {
-    font-family: var(--font-display);
-    font-variation-settings: "SOFT" 50;
-    letter-spacing: -0.01em;
+  h3 {
+    letter-spacing: -0.02em;
   }
 
   input[type="radio"],

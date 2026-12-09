@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next, Fraunces } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-// D-17: Fraunces (soft serif) for titles and date numerals, Atkinson Hyperlegible Next for body text.
-// next/font/google is built into Next and self-hosts the files: no new dependency, no runtime request.
-const display = Fraunces({
+// D-28: Plus Jakarta Sans for titles, names, body and buttons; JetBrains Mono only for times, dates
+// and counts (the mono-figures utility). next/font/google is built into Next and self-hosts the
+// files: no new dependency, no runtime request.
+const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: "variable",
-  style: "normal",
-  axes: ["SOFT", "opsz"],
-  variable: "--font-fraunces",
+  variable: "--font-jakarta",
   display: "swap",
 });
 
-const body = Atkinson_Hyperlegible_Next({
+const mono = JetBrains_Mono({
   subsets: ["latin"],
   weight: "variable",
-  variable: "--font-atkinson",
+  variable: "--font-jetbrains",
   display: "swap",
-  // Next has no metric overrides for this family and warns on every build; the CSS stack falls back
-  // to the system sans instead.
-  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -33,7 +29,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn(display.variable, body.variable)}>
+    <html lang="en" className={cn(sans.variable, mono.variable)}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         {children}
         <Toaster />
