@@ -194,3 +194,53 @@ These are research proposals (from #76–#79), not Phase 1. They start only when
 - **Scope:** DESIGN.md "Layout" and "Components" for Home: date header with week tag; Family Pulse bar (one column per member plus Family, today's count, "You" on the viewer's column; tap to highlight one person, others muted, a check on the selected column, "Show all" to clear); Today as a time column beside event cards with the member bar, name badge and visibility line; the now line; Next 7 days grouped by day; the calm "Nothing else today" state; + Event pill bottom right on phones, at the top of the sidebar on desktop; two columns on desktop.
 - **Tests first (component):** Pulse counts and highlight; the viewer's "You"; another adult's private events never appear in a row or a count; empty-today state; the now line sits between past and upcoming events.
 - **E2E:** tapping a person in the Pulse bar highlights their events on phone and desktop; the privacy E2E covers Home; axe in light and dark.
+## Phase 3 — proposed integrations
+
+Proposals from 2026-12-09, not scheduled. Like Phase 2, each starts only when the owner gives its issue a `prio:` label, and each follows D-29 (privacy for every integration) once D-29 is decided. Sizes are first guesses.
+
+### T27 · Sports and activity app feeds — M · **proposed**
+- **Depends on:** T23 (calendar links)
+- **Gate:** none beyond T23's
+- **Scope:** tested presets and instructions for TeamSnap, GameChanger, SportsEngine and Band calendar links; feeds arrive as Family events and can be assigned to a child; a changed or cancelled practice updates in place.
+
+### T28 · School platforms, holidays and school breaks — M · **proposed**
+- **Depends on:** T23
+- **Gate:** none beyond T23's, unless a platform needs an account (then a question)
+- **Scope:** presets for Google Classroom, Canvas, ParentSquare and district calendar links; a public-holiday feed for the family's country; school breaks shown as all-day Family events.
+
+### T29 · Travel time and "leave by" — M · **proposed**
+- **Depends on:** none
+- **Gate:** an outside maps service and its free-tier limit (owner question); sends an event's location out (D-29)
+- **Scope:** for an event with a location, show a "leave by" time from home or a chosen start; never for another adult's private event.
+
+### T30 · Weather on outdoor events — S · **proposed**
+- **Depends on:** none
+- **Gate:** an outside weather service and its terms (owner question)
+- **Scope:** a small forecast on events marked outdoor, for the next days only; sends only the place and date, never the title.
+
+### T31 · Share an event — S · **proposed**
+- **Depends on:** none
+- **Gate:** none (Web Share API, no new package)
+- **Scope:** share an event's title, time and place to iMessage, WhatsApp and so on through the phone's share sheet, with a copy fallback on desktop; only events the viewer can see.
+
+### T32 · Read-only share link for a sitter or grandparent — M · **proposed**
+- **Depends on:** D-22 and D-23 (people beyond the two adults)
+- **Gate:** a new way to read events (RLS and a revocable token), permission gate
+- **Scope:** a revocable read-only link to the Family calendar, or a chosen child's events; never private or shared events.
+
+### T33 · Quick add from Siri Shortcuts and similar — S · **proposed**
+- **Depends on:** none
+- **Gate:** none
+- **Scope:** an "add event" URL that opens the event form pre-filled (title, date, time, member); documented Siri Shortcut and Android steps.
+
+### T34 · Kitchen display mode — M · **proposed**
+- **Depends on:** T26 (Swiss Transit Home)
+- **Gate:** how the display signs in (a device session or a link), permission gate
+- **Scope:** a read-only, always-on Today and Next 7 days view for a tablet or smart display, in large type; only what the signed-in adult may see, or Family events only.
+
+### T35 · Forward an email, get draft events — L · **proposed, needs a decision**
+- **Depends on:** a new decision allowing AI features (§9 kept them out of Phase 1)
+- **Gate:** an inbound email service, an AI service, money and privacy (owner)
+- **Scope:** forward a school newsletter or invite to a family address; the app proposes draft events for an adult to confirm; nothing is added without a confirm.
+
+Chores and lists (Todoist, Apple Reminders, a grocery app) are listed in the PRD but have no task: they pull the app toward task management, so they wait until the owner wants them.
