@@ -1,5 +1,6 @@
 import { Lock, Repeat } from "lucide-react";
 import { CALENDAR_COPY, REPEAT_COPY } from "@/lib/copy";
+import { readableTextColor } from "@/lib/colors/contrast";
 import { eventColor } from "@/lib/events/color";
 import { eventLabelParts } from "@/lib/events/format";
 import { isOwnPrivateMark } from "@/lib/events/privacy-mark";
@@ -25,15 +26,25 @@ type EventRowProps = {
  */
 export function EventRow({ event, members, time, label, onOpen }: EventRowProps) {
   const isPrivate = isOwnPrivateMark(event);
+  // Night Calendar (D-30): an ordinary event is filled with its member color, with readable text on top.
+  // Private and cancelled rows keep the bar and their own marks; their text stays muted.
+  const color = eventColor(event, members);
+  const filled = !isPrivate && !event.isCancelled;
+  const mutedText = filled ? undefined : "text-muted-foreground";
   return (
     <button
       type="button"
       aria-label={label ?? CALENDAR_COPY.eventLabel(event.title, time, eventLabelParts(event))}
       onClick={() => onOpen(event.key)}
       data-visibility={isPrivate ? "private" : undefined}
-      style={{ borderLeftColor: eventColor(event, members) }}
+      style={
+        filled
+          ? { backgroundColor: color, color: readableTextColor(color), borderLeftColor: color }
+          : { borderLeftColor: color }
+      }
       className={cn(
-        "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border bg-surface px-3 py-2 text-left transition-colors duration-(--duration-fast) hover:bg-accent focus-ring",
+        "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border px-3 py-2 text-left transition-colors duration-(--duration-fast) focus-ring",
+        filled ? "hover:brightness-95" : "bg-surface hover:bg-accent",
         isPrivate && "bg-hatch",
       )}
     >
@@ -48,15 +59,15 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
             event.title
           )}
           {isPrivate ? (
-            <Lock aria-hidden="true" className="ml-1.5 inline size-4 align-text-bottom text-muted-foreground" />
+            <Lock aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
           ) : null}
           {event.repeat ? (
-            <Repeat aria-hidden="true" className="ml-1.5 inline size-4 align-text-bottom text-muted-foreground" />
+            <Repeat aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
           ) : null}
         </span>
         {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
             button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
-        <span className="max-w-full text-sm text-muted-foreground mono-figures">{time}</span>
+        <span className={cn("max-w-full text-sm mono-figures", mutedText)}>{time}</span>
       </span>
     </button>
   );
