@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES, NAV_COPY, SETTINGS_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
+import { AUTH_COPY, COLOR_NAMES, EVENT_COPY, HOME_COPY, NAV_COPY, SETTINGS_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
 import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
@@ -253,4 +253,37 @@ test("color scheme: the page follows the device setting", async ({ page }) => {
   const luminance = await luminanceOf(page, body);
   if (isDark()) expect(luminance).toBeLessThan(0.1);
   else expect(luminance).toBeGreaterThan(0.9);
+});
+
+test("home: the + Event pill alone has the float shadow; the date and the counts are mono", async ({ page }) => {
+  await registerAndConfirm(page, "design-home");
+  await createFamily(page, { familyName: "The Floats", colorName: COLOR_NAMES.teal });
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await createEvent(page, { title: "Float check", visibility: "shared" });
+
+  // Every visible button and row but the pill is flat. The pill floats in light mode and is flat in dark.
+  const shadows = await page.evaluate(() =>
+    [...document.querySelectorAll("button, [data-emphasis]")]
+      .filter((element) => (element as HTMLElement).offsetParent !== null || getComputedStyle(element).position === "fixed")
+      .map((element) => ({
+        label: element.getAttribute("aria-label") ?? element.textContent ?? "",
+        shadow: getComputedStyle(element).boxShadow,
+      })),
+  );
+  const pill = shadows.filter((entry) => entry.label === EVENT_COPY.newEventButton);
+  const others = shadows.filter((entry) => entry.label !== EVENT_COPY.newEventButton);
+  expect(others.length).toBeGreaterThan(0);
+  expect(others.filter((entry) => entry.shadow !== "none")).toEqual([]);
+  if (isPhone()) {
+    expect(pill).toHaveLength(1);
+    if (!isDark()) expect(pill[0].shadow).not.toBe("none");
+  } else {
+    expect(pill.filter((entry) => entry.shadow !== "none")).toEqual([]);
+  }
+
+  const pulse = page.getByRole("region", { name: HOME_COPY.membersHeading });
+  await expectMonoFigures(pulse.getByRole("button", { name: /^Family,/ }).getByText("0", { exact: true }), "Pulse count");
+  await expectMonoFigures(page.getByText(/^W\d{2}$/), "week tag");
+  expect(await fontOf(page.getByRole("heading", { level: 1 }))).toMatch(DISPLAY_FONT);
 });

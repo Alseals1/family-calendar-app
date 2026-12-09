@@ -7,6 +7,7 @@ import {
   COLOR_NAMES,
   EVENT_COPY,
   FAMILY_COPY,
+  HOME_COPY,
   INVITE_COPY,
   REPEAT_COPY,
   VISIBILITY_LABELS,
@@ -229,6 +230,12 @@ test("home, family and settings have no axe violations", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(event(page, "Piano")).toBeVisible();
   await scan(page, "/home");
+
+  // With a Pulse column selected: the selected and muted rows and the check must pass too.
+  await page.getByRole("region", { name: HOME_COPY.membersHeading }).getByRole("button", { name: /^Mia,/ }).click();
+  await expect(page.getByRole("button", { name: /^Mia,/ })).toHaveAttribute("aria-pressed", "true");
+  await scan(page, "/home with a Pulse column selected");
+  await page.getByRole("button", { name: HOME_COPY.showAll }).click();
 
   await page.goto("/family");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

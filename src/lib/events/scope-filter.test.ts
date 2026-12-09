@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MEMBERS, ME, SPOUSE, makeEvent } from "./fixtures";
-import { applyMemberFilter, applyScope, shownEvents } from "./scope-filter";
+import { applyMemberFilter, applyScope, involvesMember, shownEvents } from "./scope-filter";
 
 const myPrivate = makeEvent({ id: "my-private", visibility: "private", calendar_type: "personal" });
 const myShared = makeEvent({ id: "my-shared", visibility: "shared", calendar_type: "personal" });
@@ -119,5 +119,27 @@ describe("shownEvents", () => {
         expect(ids(shownEvents(events, { scope, memberIds }, MEMBERS, ME))).not.toContain("spouse-private-leak");
       }
     }
+  });
+});
+
+describe("involvesMember", () => {
+  it("is true for an event assigned to the member", () => {
+    const event = makeEvent({ id: "e", visibility: "family", calendar_type: "family", assignedMemberIds: ["m-kid1"] });
+    expect(involvesMember(event, "m-kid1", MEMBERS)).toBe(true);
+    expect(involvesMember(event, "m-kid2", MEMBERS)).toBe(false);
+  });
+
+  it("is true for a personal event created by that adult, even with nobody assigned", () => {
+    expect(involvesMember(myShared, "m-me", MEMBERS)).toBe(true);
+    expect(involvesMember(spouseShared, "m-me", MEMBERS)).toBe(false);
+    expect(involvesMember(spouseShared, "m-spouse", MEMBERS)).toBe(true);
+  });
+
+  it("is false for a family event by an adult who is not assigned to it", () => {
+    expect(involvesMember(myFamily, "m-me", MEMBERS)).toBe(false);
+  });
+
+  it("is false for a member that is not in the list", () => {
+    expect(involvesMember(myShared, "nobody", MEMBERS)).toBe(false);
   });
 });

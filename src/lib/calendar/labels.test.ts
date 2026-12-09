@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayNumber, hourLabel, monthLabel, weekdayLabels, weekHeaderLabel, weekRangeLabel } from "./labels";
+import { dayLabel, dayNumber, dayTag, hourLabel, monthLabel, weekTag, weekdayLabels, weekHeaderLabel, weekRangeLabel } from "./labels";
 
 describe("calendar labels", () => {
   it("names a month", () => {
@@ -42,5 +42,18 @@ describe("hourLabel", () => {
 
   it("names a week header starting with the visible weekday and number (WCAG 2.5.3)", () => {
     expect(weekHeaderLabel("2026-11-03", "Tue")).toBe("Tue 3, New event on Tuesday, November 3, 2026");
+  });
+
+  it("gives the ISO week tag, with the year edge", () => {
+    expect(weekTag("2026-12-09")).toBe("W50");
+    expect(weekTag("2026-01-05")).toBe("W02");
+    // 2026 has 53 ISO weeks: Dec 31, 2026 and Jan 1, 2027 are both in W53.
+    expect(weekTag("2026-12-31")).toBe("W53");
+    expect(weekTag("2027-01-01")).toBe("W53");
+  });
+
+  it("gives a short day tag for the Home date header and day groups", () => {
+    expect(dayTag("2026-12-09")).toBe("Wed, Dec 9");
+    expect(dayTag("2026-12-10")).toBe("Thu, Dec 10");
   });
 });

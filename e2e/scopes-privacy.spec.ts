@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
+import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, HOME_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "../src/lib/copy";
 import { addChildOnFamilyScreen } from "./helpers/children";
 import { createEvent, openNewEvent, setVisibility } from "./helpers/events";
 import { familyWithSpouse } from "./helpers/family";
+import { TEST_NAME } from "./helpers/users";
 
 // T15 / PRD §8: the privacy story with two people. A creates a Private, a Shared and two Family
 // events; B (the other adult, in a second browser context) sees only what B may see in each scope.
@@ -141,6 +142,43 @@ test("A's private weekly series, with a cancelled week, is invisible to B in eve
     await expect(event(spouse, "School run")).toBeVisible();
     await spouse.goto("/home");
     await expect(spouse.getByText("Therapy")).toHaveCount(0);
+  } finally {
+    await spouseContext.close();
+  }
+});
+
+// T26: Home and the Pulse bar follow the same privacy rule. A's private all-day event for Mia never
+// reaches B's Home as a row or in a count; A's shared one does, in Mia's and A's columns.
+test("B's Home shows no private event of A, and B's Pulse counts leave it out", async ({ page, browser }, testInfo) => {
+  const { spouse, spouseContext } = await familyWithSpouse(page, browser, testInfo, "Sam");
+  try {
+    await page.goto("/family");
+    await addChildOnFamilyScreen(page, "Mia", COLOR_NAMES.green);
+
+    await page.goto("/home");
+    for (const [title, visibility] of [["Hidden checkup", "private"], ["Swim lesson", "shared"]] as const) {
+      const dialog = await openNewEvent(page);
+      await dialog.getByLabel(EVENT_COPY.titleLabel).fill(title);
+      await dialog.getByLabel(EVENT_COPY.allDayLabel).check();
+      await dialog.getByRole("radio", { name: VISIBILITY_LABELS[visibility] }).check({ force: true });
+      await dialog.getByRole("checkbox", { name: "Mia" }).check({ force: true });
+      await dialog.getByRole("button", { name: EVENT_COPY.save }).click();
+      await expect(dialog).toBeHidden();
+    }
+    const pulseOf = (p: Page) => p.getByRole("region", { name: HOME_COPY.membersHeading });
+    // A sees both: one in A's column from the private event too, and Mia's count of 2.
+    await expect(pulseOf(page).getByRole("button", { name: /^Mia, 2 events today/ })).toBeVisible();
+    await expect(event(page, "Hidden checkup")).toBeVisible();
+
+    await spouse.goto("/home");
+    await expect(event(spouse, "Swim lesson")).toBeVisible();
+    await expect(spouse.getByText("Hidden checkup")).toHaveCount(0);
+    await expect(event(spouse, "Hidden checkup")).toHaveCount(0);
+    // Mia's and A's counts are what B may see: the shared event only.
+    await expect(pulseOf(spouse).getByRole("button", { name: /^Mia, 1 event today/ })).toBeVisible();
+    await expect(pulseOf(spouse).getByRole("button", { name: new RegExp(`^${TEST_NAME}, 1 event today`) })).toBeVisible();
+    await expect(pulseOf(spouse).getByRole("button", { name: /^Sam, you, 0 events today/ })).toBeVisible();
+    await expect(spouse.getByRole("region", { name: /^Today/ })).toContainText(HOME_COPY.todayTitle(1));
   } finally {
     await spouseContext.close();
   }
