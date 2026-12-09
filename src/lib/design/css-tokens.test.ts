@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCustomProperties } from "./css-tokens";
+import { readCustomProperties, readThemeTokens } from "./css-tokens";
 
 const CSS = `
 @import "tailwindcss";
@@ -67,5 +67,57 @@ describe("readCustomProperties", () => {
 
   it("returns an empty map when the block is absent", () => {
     expect(readCustomProperties(CSS, ".dark").size).toBe(0);
+  });
+});
+
+const THEMED = `
+@theme inline {
+  --color-background: var(--background);
+}
+
+:root {
+  --a: oklch(1 0 0);
+  --surface: oklch(0.9 0 0);
+  --card: var(--surface);
+  --sidebar-accent: var(--card);
+  --only-light: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* dark */
+    --a: oklch(0.2 0 0);
+    --surface: oklch(0.3 0 0);
+  }
+}
+`;
+
+describe("readThemeTokens", () => {
+  it("keeps the light value when a nested dark :root sets the same token", () => {
+    const { light, dark } = readThemeTokens(THEMED);
+    expect(light.get("--a")).toBe("oklch(1 0 0)");
+    expect(dark.get("--a")).toBe("oklch(0.2 0 0)");
+  });
+
+  it("resolves an alias against its own mode", () => {
+    const { light, dark } = readThemeTokens(THEMED);
+    expect(light.get("--card")).toBe("oklch(0.9 0 0)");
+    expect(dark.get("--card")).toBe("oklch(0.3 0 0)");
+  });
+
+  it("resolves a two-hop alias", () => {
+    const { light, dark } = readThemeTokens(THEMED);
+    expect(light.get("--sidebar-accent")).toBe("oklch(0.9 0 0)");
+    expect(dark.get("--sidebar-accent")).toBe("oklch(0.3 0 0)");
+  });
+
+  it("carries light-only tokens into dark", () => {
+    expect(readThemeTokens(THEMED).dark.get("--only-light")).toBe("1px");
+  });
+
+  it("gives dark the light values when there is no dark block", () => {
+    const { light, dark } = readThemeTokens(CSS);
+    expect(dark).toEqual(light);
+    expect(light.get("--ring")).toBe("oklch(0.23 0.02 55)");
   });
 });

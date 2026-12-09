@@ -45,6 +45,10 @@ describe("style rules", () => {
     ["a default radius step", `<div className="sm:rounded-xl" />`],
     ["a side radius step", `<div className="rounded-t-lg" />`],
     ["a text size above 3xl", `<h1 className="text-4xl" />`],
+    ["a drop shadow", `<div className="drop-shadow-md" />`],
+    ["a shadow that only starts like the float one", `<div className="shadow-floaty" />`],
+    ["the dark variant", `<div className="bg-surface dark:bg-background" />`],
+    ["the dark variant after another variant", `<div className="md:dark:text-foreground" />`],
   ])("flags %s", (_label, source) => {
     expect(findStyleViolations(source, "x.tsx")).not.toEqual([]);
   });
@@ -58,6 +62,9 @@ describe("style rules", () => {
     ["a block comment with a hex", `/* was #ffffff */\nconst a = 1;`],
     ["the 3xl text step", `<h2 className="md:text-3xl" />`],
     ["words that contain the banned names", `const shadowed = "rounded-full"; const background = 1;`],
+    ["the one floating shadow", `<button className="rounded-full shadow-float" />`],
+    ["the floating shadow behind a variant", `<button className="md:shadow-float" />`],
+    ["a word that starts with dark", `const darken = 1; const darkMode = "x";`],
   ])("allows %s", (_label, source) => {
     expect(findStyleViolations(source, "x.tsx")).toEqual([]);
   });
@@ -69,7 +76,7 @@ describe("style rules", () => {
 });
 
 describe.each(RESTYLED_PATHS)("%s follows DESIGN.md", (dir) => {
-  it("has no raw colors, px values, palette classes, shadows, default radii or oversized text", () => {
+  it("has no raw colors, px values, palette classes, shadows, dark variants, default radii or oversized text", () => {
     const violations = sourceFiles(join(process.cwd(), dir)).flatMap((path) =>
       findStyleViolations(readFileSync(path, "utf8"), relative(process.cwd(), path)),
     );
