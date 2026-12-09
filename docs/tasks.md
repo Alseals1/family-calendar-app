@@ -244,3 +244,42 @@ Proposals from 2026-12-09, not scheduled. Like Phase 2, each starts only when th
 - **Scope:** forward a school newsletter or invite to a family address; the app proposes draft events for an adult to confirm; nothing is added without a confirm.
 
 Chores and lists (Todoist, Apple Reminders, a grocery app) are listed in the PRD but have no task: they pull the app toward task management, so they wait until the owner wants them.
+
+## Night Calendar (D-30) — the look, after Swiss Transit
+
+Each task rebuilds part of the app in the look of DESIGN.md "Night Calendar" (D-30). Tests come first, as in the other tasks. Privacy (PRD section 4) wins over any mockup. T36 must land first; T37 to T39 can then run in parallel.
+
+### T36 · Night Calendar tokens, fonts and dark-first palette — M · **proposed (D-30)**
+- **Depends on:** the `design/dribbble-dark` docs PR (D-30, DESIGN.md) merged into `dev`
+- **Gate:** none expected (Michroma through `next/font/google`, no new package). A new dependency or a manual theme switch is a question, not part of this task.
+- **Scope:** switch every token in `src/app/globals.css` to DESIGN.md "Tokens (target)", dark in `:root`, light under `prefers-color-scheme: light`; add Michroma as `--font-michroma`; add the `font-display-date` utility; set the final success, warning and error surface values; update the style guard so it allows `font-display-date` and bans a bare `font-display`.
+- **Tests first:** contrast test covers every DESIGN.md pair in dark and light, including the hatch pairs; style guard accepts `font-display-date` and rejects a bare `font-display`; a token test checks both palettes exist and the dark one is `:root`.
+- **E2E:** the design spec and axe run in both modes at 1280x800 and 390x844.
+
+### T37 · Home in the Night Calendar layout — M · **proposed (D-30)**
+- **Depends on:** T36
+- **Gate:** none (no migration, no new dependency)
+- **Scope:** DESIGN.md "Layout" for Home, with the Michroma date header; Family Pulse bar restyled; event rows as member-filled cards with readable text; the + Event pill; the now line. This supersedes the Swiss Transit layout of T26.
+- **Tests first (component):** the date header uses `font-display-date`; event cards are filled with the member color and the text is readable on it; another adult's private events never appear in a row, a fill, a hatch or a count.
+- **E2E:** tapping a person in the Pulse bar still highlights their events on phone and desktop; the privacy E2E covers Home; axe in both modes.
+
+### T38 · Calendar month, week and agenda in Night Calendar — L · **proposed (D-30)**
+- **Depends on:** T36
+- **Gate:** none
+- **Scope:** the month and week grids and the agenda in DESIGN.md "Components and states": member-filled chips and blocks, hairline grid, mono times and hour labels with `tabular-nums`, today as an accent disc (`aria-current="date"`). Repeat and cancelled styles (T21) keep working unchanged.
+- **Tests first (component):** chips keep the member name in the accessible name; cancelled occurrences keep the word and the strike; the today disc has `aria-current`.
+- **E2E:** month, week and agenda at 1280x800 and 390x844, both modes; axe.
+
+### T39 · Event dialogs, forms and Settings in Night Calendar — M · **proposed (D-30)**
+- **Depends on:** T36
+- **Gate:** none
+- **Scope:** the sheets and dialogs (1.5 rem radius, scrim per DESIGN.md), inputs, the scope choice and repeat fields (T21), the Family and Settings lists, the auth and onboarding pages. Restyle only; no copy, labels or behaviour change.
+- **Tests first (component):** the existing dialog, scope and repeat tests still pass unchanged; a style guard test covers the new radii.
+- **E2E:** the existing flows run unchanged; axe in both modes.
+
+### T40 · Night Calendar slop audit and screenshots — S · **proposed (D-30)**
+- **Depends on:** T37, T38, T39
+- **Gate:** none
+- **Scope:** run the screenshot suite (`DESIGN_SCREENSHOTS=1`) in all four projects, review them against DESIGN.md "Slop audit" (Night Calendar risks: generic dark dashboard look, member fills washing out text, Michroma spreading beyond the date header and titles), and record the audit in DESIGN.md.
+- **Tests first:** none new; the audit is a recorded review.
+- **E2E:** the design spec and screenshots pass in all four projects.
