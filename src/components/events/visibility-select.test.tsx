@@ -49,3 +49,17 @@ describe("VisibilitySelect", () => {
     expect(screen.getByText("Pick one.")).toBeInTheDocument();
   });
 });
+
+describe("VisibilitySelect icons (D-28)", () => {
+  it.each([
+    ["private", "lucide-lock"],
+    ["shared", "lucide-users"],
+    ["family", "lucide-house"],
+  ] as const)("shows the %s icon beside its label, hidden from the name", (visibility, iconClass) => {
+    render(<VisibilitySelect value="private" onChange={() => {}} disabled={false} />);
+    const label = screen.getByRole("radio", { name: VISIBILITY_LABELS[visibility] }).closest("label");
+    const icon = label?.querySelector(`svg.${iconClass}`);
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+  });
+});

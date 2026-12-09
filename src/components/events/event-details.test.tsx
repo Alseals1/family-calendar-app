@@ -112,3 +112,17 @@ describe("EventDetails for a series (T21)", () => {
     expect(screen.getByRole("button", { name: EVENT_COPY.delete })).toBeInTheDocument();
   });
 });
+
+describe("EventDetails visibility line (D-28)", () => {
+  it.each([
+    ["private", "lucide-lock"],
+    ["shared", "lucide-users"],
+    ["family", "lucide-house"],
+  ] as const)("shows the %s label with its icon", (visibility, iconClass) => {
+    show({ ...base, visibility });
+    const line = screen.getByText(VISIBILITY_LABELS[visibility]);
+    const icon = line.parentElement?.querySelector(`svg.${iconClass}`);
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+  });
+});
