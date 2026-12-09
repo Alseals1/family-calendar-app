@@ -86,9 +86,16 @@ jobs:
       - run: npm run test:db
       - run: npm run test:integration
 
+  # Two shards run in parallel, each on its own runner with its own local Supabase stack.
+  # Playwright splits the 160 desktop + phone tests between them (--shard), which roughly
+  # halves the wall-clock time of the job. Each shard uploads its own report.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -124,13 +131,13 @@ jobs:
       - name: Install system dependencies only (browser cached)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
         env:
           CI: "true"
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
