@@ -2,7 +2,7 @@
 
 The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product rules, copy and scope; this file wins on look and feel. Tokens live in `src/app/globals.css`.
 
-**Status (2026-12-09): specified (D-30), not built yet.** The look changes from Swiss Transit (D-28, built in #92 and #97 to #100) to Night Calendar (D-30): a dark-first calendar with a steel-blue accent, a wide display face for dates and page titles, and member-colour event fills. The change is built by the issues listed in the Changelog. Until they land, the app still runs on Swiss Transit, and the Swiss Transit tokens stay in `globals.css`.
+**Status (2026-12-09): specified (D-30), partly built.** The tokens, Michroma page titles, member-filled event rows and the Home date are on `dev`; the calendar, dialogs and the screenshot audit are still to build. The look changes from Swiss Transit (D-28, built in #92 and #97 to #100) to Night Calendar (D-30): a dark-first calendar with a steel-blue accent, a wide display face for dates and page titles, and member-colour event fills. The change is built in this repo, in the order in `docs/tasks.md`. Until the rest lands, some screens still show the Swiss Transit layout.
 
 ## Context
 
@@ -160,9 +160,9 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 
 ## Dark mode
 
-- The dark palette is the default look (D-30). Light is the second palette, used when the device asks for light (`prefers-color-scheme: light`). Both are in scope and both meet the contrast gate. A manual switch in Settings is not decided yet (it would be a new product decision).
-- Tokens: the dark values in `:root`, the light values under `@media (prefers-color-scheme: light)`. Components never branch on the mode: they use the same tokens.
-- Every contrast pair in the Color section is checked in both modes by the contrast test.
+- The dark palette is the look of the app on a device that asks for dark (`prefers-color-scheme: dark`, D-30). Light is the palette for every other device, including devices with no preference. Both are in scope and both meet the contrast gate. A manual switch in Settings is not decided yet (it would be a new product decision).
+- Tokens: the light values are in `:root` (with `color-scheme: light dark`), and the dark values sit under `@media (prefers-color-scheme: dark)` in `src/app/globals.css`. The dark block overrides only the colour and shadow tokens that differ; spacing, radii, motion and fonts are shared. Components never branch on the mode: they use the same tokens, and the style guard bans the `dark:` variant.
+- Every contrast pair in the Color section is checked in both modes by `src/lib/design/contrast.test.ts`, which reads the values from `globals.css`.
 - Screenshots and the axe suite run in both modes (Playwright `colorScheme`).
 
 ## Accessibility
@@ -190,31 +190,34 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
   --radius-*: initial; --radius-control: 0.75rem; --radius-panel: 1.5rem;
   --shadow-*: initial; /* the one shadow is the shadow-float utility below */
 }
-:root {
-  --background: #08080b; --surface: #16171f; --accent: #1e2233;
-  --foreground: #f3f4f7; --secondary-foreground: #c9ccd6; --muted-foreground: #a9acb8;
-  --border: #2a2c38; --input: #6e7384;
-  --primary: #6a9bd6; --primary-hover: #7aa6dc; --primary-foreground: #08080b;
-  --ring: var(--foreground); --hatch: #1b1d28;
-  --scrim: #08080b99; --float-shadow: none;
-  --success: #4ade80; --warning: #fbbf24; --destructive: #f87171;
-  --success-surface: #1d3326; --warning-surface: #33290f; --destructive-surface: #3a1d1d;
-  --sidebar: var(--surface); --sidebar-accent: var(--accent); color-scheme: dark light;
-  --focus-ring-width: 0.125rem; --focus-ring-offset: 0.125rem;
-  --duration-fast: 150ms; --duration-normal: 200ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+:root {  /* light (default) */
+  color-scheme: light dark;
+  --background: oklch(0.97 0.004 271.4); --surface: oklch(1 0 0);
+  --accent: oklch(0.94 0.01 267.4); --foreground: oklch(0.136 0.007 285.5);
+  --secondary-foreground: oklch(0.362 0.023 275); --muted-foreground: oklch(0.483 0.021 272);
+  --border: oklch(0.898 0.013 271.3); --input: oklch(0.597 0.024 271);
+  --primary: oklch(0.45 0.096 253.2); --primary-hover: oklch(0.397 0.085 253.7);
+  --primary-foreground: oklch(1 0 0); --ring: var(--foreground);
+  --hatch: oklch(0.955 0.007 268.5); --scrim: oklch(0.136 0.007 285.5 / 0.45);
+  --float-shadow: 0 8px 20px -4px oklch(0.136 0.007 285.5 / 0.3);
+  --success: oklch(0.469 0.108 151.5); --success-surface: oklch(0.955 0.035 150);
+  --warning: oklch(0.508 0.105 71.9); --warning-surface: oklch(0.96 0.045 85);
+  --destructive: oklch(0.5 0.182 29.5); --destructive-surface: oklch(0.955 0.025 25);
   --icon-stroke: 2;
 }
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --background: #f4f5f8; --surface: #ffffff; --accent: #e8ebf2;
-    --foreground: #08080b; --secondary-foreground: #3a3d4a; --muted-foreground: #5a5e6b;
-    --border: #dadde6; --input: #7a7f8e;
-    --primary: #2b5789; --primary-hover: #234873; --primary-foreground: #ffffff;
-    --hatch: #eef0f5;
-    --scrim: #08080b73; --float-shadow: 0 8px 20px -4px #08080b4d;
-    --success: #1e6b3a; --warning: #8a5a0b; --destructive: #b42318;
-    --success-surface: #e6f2ea; --warning-surface: #f7efdc; --destructive-surface: #fbe9e8;
+    --background: oklch(0.136 0.007 285.5); --surface: oklch(0.207 0.016 279.3);
+    --accent: oklch(0.256 0.033 273.7); --foreground: oklch(0.967 0.004 271.4);
+    --secondary-foreground: oklch(0.846 0.014 272.7); --muted-foreground: oklch(0.746 0.017 274.7);
+    --border: oklch(0.296 0.022 277.6); --input: oklch(0.557 0.027 272.5);
+    --primary: oklch(0.679 0.103 253.7); --primary-hover: oklch(0.714 0.093 254);
+    --primary-foreground: oklch(0.136 0.007 285.5);
+    --hatch: oklch(0.234 0.021 276.6); --scrim: oklch(0.136 0.007 285.5 / 0.6);
+    --float-shadow: none;
+    --success: oklch(0.8 0.182 151.7); --success-surface: oklch(0.27 0.05 152);
+    --warning: oklch(0.837 0.164 84.4); --warning-surface: oklch(0.28 0.05 75);
+    --destructive: oklch(0.711 0.166 22.2); --destructive-surface: oklch(0.27 0.06 22);
   }
 }
 @utility font-display-date { font-family: var(--font-display); letter-spacing: 0; }
@@ -222,6 +225,8 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 @utility bg-hatch { background-image: repeating-linear-gradient(-45deg, var(--surface) 0 5px, var(--hatch) 5px 9px); }
 @utility shadow-float { box-shadow: var(--float-shadow); }
 ```
+
+The values above are copied from `src/app/globals.css`; the file is the source. Focus, motion and the shadcn aliases (`--card`, `--sidebar`, `--muted` and so on) are defined there too and resolve to the tokens above.
 
 - Michroma is used only through the `font-display-date` utility, on the Home date header and page titles. The style guard allows that utility and bans `font-display` written as a bare class, so every use is named.
 - The success, warning and error surfaces (message backgrounds) in the block above are provisional. The build issue sets their final values, and the contrast test checks them in both modes.
@@ -235,7 +240,8 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 
 ## Changelog
 
-- 2026-12-09: Night Calendar (D-30, the owner) specified, replacing the look in Swiss Transit (D-28). Dark is the default, light is the second palette. Michroma for the Home date header and page titles, Plus Jakarta Sans for text, JetBrains Mono for times. Member colors fill event cards; the steel-blue accent is the only other chromatic hue. Contrast for every pair in both modes is computed in this file. Built by the issues linked from the GitHub backlog (see the PR that adds this file).
+- 2026-12-09: Dark mode notes corrected to match the code: dark is under `prefers-color-scheme: dark`, light is in `:root`; the tokens block now copies `globals.css` in oklch.
+- 2026-12-09: Night Calendar (D-30, the owner) specified, replacing the look in Swiss Transit (D-28). Dark is the default, light is the second palette. Michroma for the Home date header and page titles, Plus Jakarta Sans for text, JetBrains Mono for times. Member colors fill event cards; the steel-blue accent is the only other chromatic hue. Contrast for every pair in both modes is computed in this file. Built in this repo, in the order in `docs/tasks.md`.
 - 2026-12-09: Rewritten for the Swiss Transit direction (D-28, the owner), replacing Wall Planner (D-17). Designed with Gemini and reviewed by Claude: timetable time column, Family Pulse bar, privacy hatch, now line, Plus Jakarta Sans and JetBrains Mono, achromatic slate with a near-black accent, light and dark mode. Built in #92, #97 to #100 (T25).
 - 2026-12-04: First version (#54, D-17). Wall Planner direction, OKLCH tokens, Fraunces + Atkinson Hyperlegible Next, the masthead, the component state matrix, the contrast test and the style guard. Deviation from the plan: the sidebar sits on sunken, so its selected item is a surface fill with a 2 px ink rule on the left edge (a sunken fill would not show on a sunken sidebar).
 - 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.
