@@ -63,7 +63,7 @@ export function TimetableRow({ event, day, timeZone, members, emphasis, onOpen }
         style={{ borderLeftColor: eventColor(event, members) }}
         className={cn(
           "flex min-h-11 min-w-0 flex-1 flex-col gap-1 rounded-control border border-border border-l-4 px-3 py-2 text-left transition-colors duration-(--duration-fast) focus-ring",
-          emphasis === "muted" ? "bg-background text-muted-foreground" : "bg-surface hover:bg-accent",
+          emphasis === "muted" ? "bg-background text-muted-foreground hover:bg-accent" : "bg-surface hover:bg-accent",
           // The 6 px bar takes 2 px more than the 4 px one, so the text keeps its place.
           emphasis === "selected" && "border-l-6 pl-2.5",
           isPrivate && "bg-hatch",
