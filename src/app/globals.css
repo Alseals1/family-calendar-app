@@ -2,12 +2,12 @@
 @import "tw-animate-css";
 
 /*
- * Design tokens. DESIGN.md is the source of truth (D-28, "Swiss Transit": a timetable for the family).
- * Light and dark mode: light in :root, dark under prefers-color-scheme, so the theme follows the
- * device. Components never branch on the mode; they use the same tokens. Every color is OKLCH. The
- * app's own chrome is colorless slate with a near-black (light) or near-white (dark) accent, so
- * color on screen only ever means a person (the member colors, D-13) or the gray for unassigned
- * family events (CAL-6); those are data and live in src/lib/colors/palette.ts.
+ * Design tokens. DESIGN.md is the source of truth ("Night Calendar", D-30; it replaces the look of
+ * D-28, Swiss Transit). Light and dark mode: light in :root, dark under prefers-color-scheme, so the
+ * theme follows the device; the dark palette is the look in the reference. Components never branch on
+ * the mode; they use the same tokens. Every color is OKLCH. The chrome is near-black slate (dark) or
+ * white-grey (light), with one steel-blue accent. Member colors (D-13) fill event cards and mark people;
+ * the gray for unassigned family events (CAL-6) is data and lives in src/lib/colors/palette.ts.
  * src/lib/design/contrast.test.ts reads this file and checks every pair the app uses for WCAG AA in
  * both modes.
  */
@@ -16,6 +16,7 @@
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--font-michroma), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -82,8 +83,8 @@
 
   /* Radius: two values. Pills, dots, avatars and the today disc use rounded-full. */
   --radius-*: initial;
-  --radius-control: 0.5rem;
-  --radius-panel: 1.25rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1.5rem;
 
   /*
    * Shadow: none, except the shadow-float utility below. It reads --float-shadow from :root (not
@@ -98,37 +99,37 @@
 :root {
   color-scheme: light dark;
 
-  /* Page and surface (slate) */
-  --background: oklch(0.984 0.003 248);
+  /* Page and surface (white-grey, D-30) */
+  --background: oklch(0.97 0.004 271.4);
   --surface: oklch(1 0 0);
-  --accent: oklch(0.968 0.007 248);
-  --foreground: oklch(0.208 0.04 266);
-  --secondary-foreground: oklch(0.372 0.039 257);
-  --muted-foreground: oklch(0.446 0.037 257);
-  --border: oklch(0.929 0.013 256);
-  --input: oklch(0.554 0.041 257);
+  --accent: oklch(0.94 0.01 267.4);
+  --foreground: oklch(0.136 0.007 285.5);
+  --secondary-foreground: oklch(0.362 0.023 275);
+  --muted-foreground: oklch(0.483 0.021 272);
+  --border: oklch(0.898 0.013 271.3);
+  --input: oklch(0.597 0.024 271);
 
-  /* The accent is near-black ink, never a hue (chroma <= 0.04). */
-  --primary: oklch(0.208 0.04 266);
-  --primary-hover: oklch(0.279 0.037 260);
+  /* The accent is the steel blue of the reference (D-30): white text on it. */
+  --primary: oklch(0.45 0.096 253.2);
+  --primary-hover: oklch(0.397 0.085 253.7);
   --primary-foreground: oklch(1 0 0);
   --ring: var(--foreground);
 
   /* The privacy hatch: stripes of surface and this at -45 deg (bg-hatch). */
-  --hatch: oklch(0.972 0.005 258);
+  --hatch: oklch(0.955 0.007 268.5);
 
   /* Dialog backdrop: the ink at 45%. */
-  --scrim: oklch(0.208 0.04 266 / 0.45);
+  --scrim: oklch(0.136 0.007 285.5 / 0.45);
 
   /* The one shadow, for the floating + Event pill (shadow-float). */
-  --float-shadow: 0 8px 20px -4px oklch(0.208 0.04 266 / 0.3);
+  --float-shadow: 0 8px 20px -4px oklch(0.136 0.007 285.5 / 0.3);
 
   /* Messages. Always shown with an icon and text, never by color alone. */
-  --success: oklch(0.469 0.109 150);
+  --success: oklch(0.469 0.108 151.5);
   --success-surface: oklch(0.955 0.035 150);
-  --warning: oklch(0.52 0.11 66);
+  --warning: oklch(0.508 0.105 71.9);
   --warning-surface: oklch(0.96 0.045 85);
-  --destructive: oklch(0.509 0.19 27);
+  --destructive: oklch(0.5 0.182 29.5);
   --destructive-foreground: var(--primary-foreground);
   --destructive-surface: oklch(0.955 0.025 25);
 
@@ -164,35 +165,41 @@
   --icon-stroke: 2;
 }
 
-/* Dark mode follows the device. The aliases above resolve to these values. */
+/* Dark mode, the Night Calendar look (D-30). The aliases above resolve to these values. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.18 0.032 267);
-    --surface: oklch(0.235 0.034 262);
-    --accent: oklch(0.279 0.037 260);
-    --foreground: oklch(0.968 0.007 248);
-    --secondary-foreground: oklch(0.869 0.02 253);
-    --muted-foreground: oklch(0.711 0.035 257);
-    --border: oklch(0.33 0.036 258);
-    --input: oklch(0.629 0.038 258);
+    --background: oklch(0.136 0.007 285.5);
+    --surface: oklch(0.207 0.016 279.3);
+    --accent: oklch(0.256 0.033 273.7);
+    --foreground: oklch(0.967 0.004 271.4);
+    --secondary-foreground: oklch(0.846 0.014 272.7);
+    --muted-foreground: oklch(0.746 0.017 274.7);
+    --border: oklch(0.296 0.022 277.6);
+    --input: oklch(0.557 0.027 272.5);
 
-    /* The accent inverts to near-white. */
-    --primary: oklch(0.968 0.007 248);
-    --primary-hover: oklch(0.869 0.02 253);
-    --primary-foreground: oklch(0.18 0.032 267);
+    /* The steel blue, lifted for dark mode; its text is the near-black page color. */
+    --primary: oklch(0.679 0.103 253.7);
+    --primary-hover: oklch(0.714 0.093 254);
+    --primary-foreground: oklch(0.136 0.007 285.5);
     --ring: var(--foreground);
 
-    --hatch: oklch(0.263 0.035 261);
-    --scrim: oklch(0.1 0.02 267 / 0.6);
+    --hatch: oklch(0.234 0.021 276.6);
+    --scrim: oklch(0.136 0.007 285.5 / 0.6);
     --float-shadow: none;
 
-    --success: oklch(0.8 0.182 152);
+    --success: oklch(0.8 0.182 151.7);
     --success-surface: oklch(0.27 0.05 152);
-    --warning: oklch(0.837 0.164 84);
+    --warning: oklch(0.837 0.164 84.4);
     --warning-surface: oklch(0.28 0.05 75);
-    --destructive: oklch(0.711 0.166 22);
+    --destructive: oklch(0.711 0.166 22.2);
     --destructive-surface: oklch(0.27 0.06 22);
   }
+}
+
+/* The wide display face (Michroma), for the Home date header and page titles only (D-30). */
+@utility font-display-date {
+  font-family: var(--font-display);
+  letter-spacing: 0;
 }
 
 /* Times, durations, dates and counts: mono with tabular numerals, so they line up. */
