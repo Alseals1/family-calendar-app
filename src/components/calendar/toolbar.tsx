@@ -16,7 +16,7 @@ const iconLink = cn(buttonVariants({ variant: "outline" }), "w-11 px-0");
 export function CalendarToolbar({ nav, onToday }: CalendarToolbarProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
-      <h2 aria-live="polite" className="min-w-0 font-display text-lg font-semibold tabular-nums sm:text-xl md:text-3xl">
+      <h2 aria-live="polite" className="min-w-0 text-lg font-extrabold sm:text-xl md:text-2xl">
         {nav.title}
       </h2>
       <nav className="flex items-center gap-2">

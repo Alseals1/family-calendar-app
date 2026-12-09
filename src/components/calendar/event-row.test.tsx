@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { VISIBILITY_LABELS } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { eventColor } from "@/lib/events/color";
 import { makeEvent, MEMBERS } from "@/lib/events/fixtures";
@@ -42,8 +43,7 @@ describe("EventRow", () => {
 
     const button = screen.getByRole("button", { name: "Band, 9:00 AM" });
     expect(button).toHaveTextContent("9:00 AM – 10:00 AM");
-    const dot = button.querySelector('span[aria-hidden="true"]') as HTMLElement;
-    expect(dot).toHaveStyle({ backgroundColor: eventColor(event, MEMBERS) });
+    expect(button).toHaveStyle({ borderLeftColor: eventColor(event, MEMBERS) });
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith("band");
   });
@@ -65,5 +65,41 @@ describe("an event row", () => {
     const row = screen.getByRole("button");
     expect(row).toHaveAccessibleName("Dentist, 3:00 PM – 4:00 PM");
     expect(row.textContent).toBe("Dentist 3:00 PM – 4:00 PM");
+  });
+});
+
+// D-28: the viewer's own private events carry the hatch, a lock and the PRD label; nothing else does.
+describe("the privacy mark on a row", () => {
+  it("draws the hatch and the lock on a private row and ends its name with the label", () => {
+    const event = makeEvent({ id: "p", title: "Dentist", visibility: "private" });
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    const row = screen.getByRole("button", { name: `Dentist, 3:00 PM, ${VISIBILITY_LABELS.private}` });
+    expect(row).toHaveClass("bg-hatch");
+    expect(row).toHaveAttribute("data-visibility", "private");
+    const lock = row.querySelector("svg.lucide-lock");
+    expect(lock).not.toBeNull();
+    expect(lock).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it.each(["shared", "family"] as const)("draws neither on a %s row, and adds no label", (visibility) => {
+    const event = makeEvent({ id: "s", title: "Dentist", visibility });
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    const row = screen.getByRole("button", { name: "Dentist, 3:00 PM" });
+    expect(row).not.toHaveClass("bg-hatch");
+    expect(row).not.toHaveAttribute("data-visibility", "private");
+    expect(row.querySelector("svg.lucide-lock")).toBeNull();
+  });
+
+  it("marks the row with a 4 px member-color bar, not a dot", () => {
+    const event = makeEvent({ id: "b", title: "Band" });
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    const row = screen.getByRole("button");
+    expect(row).toHaveClass("border-l-4");
+    expect(row).toHaveStyle({ borderLeftColor: eventColor(event, MEMBERS) });
+  });
+
+  it("sets the time in mono figures", () => {
+    render(<EventRow event={makeEvent({ id: "t", title: "Band" })} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    expect(screen.getByText("3:00 PM")).toHaveClass("mono-figures");
   });
 });

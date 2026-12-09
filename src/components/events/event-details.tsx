@@ -7,6 +7,7 @@ import { repeatSummary } from "@/lib/events/recurrence";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { cn } from "@/lib/utils";
+import { VISIBILITY_ICONS } from "./visibility-icons";
 
 type EventDetailsProps = {
   event: CalendarEvent;
@@ -25,17 +26,18 @@ type EventDetailsProps = {
 export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDelete }: EventDetailsProps) {
   const assigned = members.filter((member) => event.assignedMemberIds.includes(member.id));
   const summary = repeatSummary(event);
+  const VisibilityIcon = VISIBILITY_ICONS[event.visibility];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         {event.isCancelled ? (
           <p className="text-sm font-semibold text-muted-foreground">{REPEAT_COPY.cancelled}</p>
         ) : null}
-        <h3 className={cn("break-words font-display text-xl font-semibold", event.isCancelled && "text-muted-foreground line-through")}>
+        <h3 className={cn("break-words text-xl font-bold", event.isCancelled && "text-muted-foreground line-through")}>
           {event.title}
         </h3>
       </div>
-      <p>{formatEventWhen(event, timeZone)}</p>
+      <p className="mono-figures">{formatEventWhen(event, timeZone)}</p>
       {summary ? (
         <p className="flex items-center gap-2">
           <Repeat aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -66,7 +68,12 @@ export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDele
           </ul>
         )}
       </Detail>
-      <Detail label={EVENT_COPY.visibilityLabel}>{VISIBILITY_LABELS[event.visibility]}</Detail>
+      <Detail label={EVENT_COPY.visibilityLabel}>
+        <span className="flex items-center gap-2">
+          <VisibilityIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span>{VISIBILITY_LABELS[event.visibility]}</span>
+        </span>
+      </Detail>
       {canEdit ? (
         <div className="flex flex-wrap justify-end gap-2">
           {event.isCancelled ? null : (

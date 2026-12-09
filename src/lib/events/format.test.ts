@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEvent } from "./fixtures";
-import { formatDayTime, formatEventTime, formatEventWhen } from "./format";
+import { eventLabelParts, formatDayTime, formatEventTime, formatEventWhen } from "./format";
 
 const allDay = (start: string, end: string) =>
   makeEvent({ id: "a", is_all_day: true, start_time: start, end_time: end });
@@ -81,5 +81,15 @@ describe("formatDayTime", () => {
   it("uses the start and end with their days for a multi-day timed event", () => {
     const event = makeEvent({ id: "t", start_time: "2026-12-03T14:00:00.000Z", end_time: "2026-12-04T15:00:00.000Z" });
     expect(formatDayTime(event, "America/Chicago")).toBe("Thu, Dec 3, 8:00 AM – Fri, Dec 4, 9:00 AM");
+  });
+});
+
+describe("eventLabelParts", () => {
+  it("flags a private event, so its name ends with the private label", () => {
+    expect(eventLabelParts(makeEvent({ id: "p", visibility: "private" }))).toMatchObject({ private: true });
+  });
+
+  it.each(["shared", "family"] as const)("does not flag a %s event", (visibility) => {
+    expect(eventLabelParts(makeEvent({ id: visibility, visibility }))).toMatchObject({ private: false });
   });
 });

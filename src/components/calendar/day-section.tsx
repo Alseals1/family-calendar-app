@@ -20,19 +20,19 @@ type DaySectionProps = {
   onAdd?: (date: DateKey) => void;
 };
 
-/** One day as a list section: a Fraunces heading over a rule (with a Today badge), an optional add button, and its events. */
+/** One day as a list section: a sans heading over a hairline (with a Today badge), an optional add button, and its event cards. */
 export function DaySection({ date, today, events, members, timeZone, onOpenEvent, onAdd }: DaySectionProps) {
   const headingId = useId();
   const label = dayLabel(date);
   const isToday = date === today;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex min-h-11 items-center gap-2 border-b border-border pl-2">
-        <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 font-display text-lg font-semibold">
+        <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 text-lg font-bold">
           {label}
         </h3>
         {isToday ? (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
             {CALENDAR_COPY.todayBadge}
           </span>
         ) : null}

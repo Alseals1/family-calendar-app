@@ -50,7 +50,7 @@ export function WeekGrid({ date, today, timeZone, weekStartsOn, events, members,
               {/* The space is not drawn in a flex column; it keeps the weekday and number apart in the button's text (WCAG 2.5.3). */}
               <span
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full font-display text-sm font-medium tabular-nums text-foreground",
+                  "flex size-6 items-center justify-center rounded-full text-sm font-medium text-foreground mono-figures",
                   day === today && "bg-primary font-semibold text-primary-foreground",
                 )}
               >
