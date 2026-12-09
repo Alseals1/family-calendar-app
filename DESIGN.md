@@ -1,210 +1,227 @@
 # DESIGN.md - Family Calendar
 
-The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product rules, copy and scope; this file wins on look and feel. Tokens live in `src/app/globals.css`; if the CSS and this file drift, this file wins and the CSS is fixed. Written with the `frontend-design-deslop` skill for #54.
+The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product rules, copy and scope; this file wins on look and feel. Tokens live in `src/app/globals.css`.
 
-## Context (from discovery)
+**Status (2026-12-09): adopted, not yet built.** This file now describes the Swiss Transit direction (D-28), which replaces Wall Planner (D-17). Until the migration issue lands, `globals.css`, the style guard and the contrast tests still hold the Wall Planner tokens. Do not restyle a single screen on its own: the migration changes the tokens, the guard, the contrast pairs and every screen in one planned issue, so the app never mixes two looks.
 
-- Source: the direction is Decided as **D-17** in `docs/prd.md` section 11 (owner's answer on #54: "all recommended").
-- Artifact type: mobile app (scheduling), a composite of onboarding/auth, a dense calendar view, forms and dialogs, and settings/admin lists.
-- Positioning: utilitarian, warm. A consumer app built for trust, not for delight at all costs.
+## Context
+
+- Source: D-28 in `docs/prd.md` section 11 (the owner, 2026-12-09). Direction designed with Gemini in a review loop with Claude; the owner chose it from three options.
+- Artifact type: mobile-first scheduling app: Home, a dense calendar, forms and dialogs, settings lists.
 - Audience: two parents, mostly on phones, often in a hurry. Children appear only as color-coded profiles.
 - Primary action: see what the family is doing today, and add an event fast.
-- Adjectives: calm, warm, trustworthy, private, quick.
+- Adjectives: calm, exact, trustworthy, private, quick.
 - Visual word translations:
-  - calm -> low-chroma neutrals, one ink accent, 150 to 200 ms fades, nothing bounces.
-  - warm -> a soft serif display face (Fraunces, `SOFT` 50), a warm-hued ink, a paper page (chroma 0.004, deliberately not cream).
-  - trustworthy -> a hyperlegible humanist body face, body text at 16:1, one consistent focus ring.
-  - private -> quiet chrome, no decorative color, nothing loud.
-  - quick -> 44 px targets, the primary action is always the one ink-filled button, tight spacing inside a group.
-- Aesthetic essence: ink, paper, people.
-- Single-minded proposition: this is our family's paper planner, and the colors are us.
-- Archetype: Caregiver.
-- References: admire the printed month-to-a-page kitchen wall planner (a ruled grid, bold date numerals, a big month masthead, each person writing in their own marker color). We borrow its skeleton, not a texture or a mood. Avoid the stock shadcn look (neutral gray cards, indigo accent, soft shadows on everything).
-- Mode: light only (Phase 1; dark mode is not in the PRD). Density: balanced. The calendar is dense; forms and settings get more air.
-- Constraints: Next.js App Router, Tailwind v4, shadcn semantic tokens, lucide icons, Google Fonts through `next/font/google` only, no new packages. WCAG 2.2 AA is a gate. Works at 390x844 and 1280x800. The 8 member colors and the unassigned gray (D-13, CAL-6) and the exact visibility labels (PRD section 4) are fixed.
+  - exact -> a monospaced time column with tabular numerals, hairline rules, a strict grid.
+  - calm -> colorless chrome, one near-black accent, 150 to 200 ms fades, nothing bounces.
+  - private -> a faint diagonal hatch and a lock on the viewer's private events.
+  - quick -> 44 px targets, one obvious primary button, + Event always in thumb reach.
+- Aesthetic essence: a timetable for the family.
+- Single-minded proposition: you can read your family's day the way you read a train board.
+- References: Swiss railway timetables and departure boards (the time column, the ruled rows), not their colors.
+- Mode: light and dark (see "Dark mode"). Density: balanced; the calendar is dense, forms get more air.
+- Constraints: Next.js App Router, Tailwind v4, shadcn semantic tokens, lucide icons, Google Fonts through `next/font/google` only, no new packages. WCAG 2.2 AA is a gate in both modes. Works at 390x844 and 1280x800. The 8 member colors and the unassigned gray (D-13, CAL-6) and the exact visibility labels (PRD section 4) are fixed.
 
 ## Aesthetic
 
-- Direction: "Wall Planner" (bespoke).
-- Defining trait: ink and paper chrome, ruled lines instead of cards, and **color only ever means a person**. The app's own accent is achromatic warm ink, so it can never be mistaken for a member color.
-- Signature move: **the planner masthead.** Every page title (the PageHeader h1, the auth, onboarding and invite titles, the calendar period title) is set in Fraunces over a 2 px ink rule that spans the content width, like the month header of a printed wall planner.
+- Direction: "Swiss Transit".
+- Defining trait: time is the anchor and **color only ever means a person**. The app's own accent is achromatic, so it can never be mistaken for a member color.
+- Signature moves:
+  - **The time column.** Every event list (Today, Next 7 days, agenda) puts start time and duration in a fixed right-aligned mono column, so times line up down the screen.
+  - **The privacy hatch.** The viewer's own private events sit on a faint diagonal hatch with a lock icon and the label "Private — Only you".
+  - **The now line.** A thin accent rule with a time tag crosses today's list at the current time.
+  - **The Family Pulse bar.** One column per person (see Components).
 
 ## Typography
 
-- Display: Fraunces (variable) | source: Google Fonts via `next/font/google` | license: SIL OFL. Axes `opsz` (auto) and `SOFT` set to 50. Weights 500 and 600. Upright only. Used for h1 and page titles, the calendar period title, dialog titles, empty-state titles, section titles and the month-grid date numerals.
-- Body: Atkinson Hyperlegible Next (variable) | source: Google Fonts via `next/font/google` | license: SIL OFL. Weights 400, 500, 600 and 700.
-- Mono: none.
-- CSS variables: `--font-fraunces` and `--font-atkinson` (set by next/font on `<html>`), projected as `--font-display` / `--font-heading` and `--font-sans`. `h1`, `h2` and `.font-display` use the display face.
-- Scale: ratio 1.25 (Major Third), base 16 px. Tailwind's own steps are re-valued in `@theme`, so class names stay the same.
+- Sans: Plus Jakarta Sans (variable) | Google Fonts via `next/font/google` | SIL OFL. Weights 500, 600, 700, 800. Titles, event names, body, buttons, labels.
+- Mono: JetBrains Mono (variable) | Google Fonts via `next/font/google` | SIL OFL. Weights 500 and 600. **Only for times, durations, dates, day tags, counts and the week tag**, always with `tabular-nums`. Not for headings or body copy.
+- CSS variables: `--font-jakarta` and `--font-jetbrains` (set by next/font on `<html>`), projected as `--font-sans` and `--font-mono`.
+- Scale (base 16 px, ratio about 1.2; Tailwind's steps are re-valued in `@theme`):
 
   | Class | Size | Line height | Use |
   | --- | --- | --- | --- |
-  | `text-xs` | 12 px | 1.35 | chips, "+N more", tab labels |
-  | `text-sm` | 14 px | 1.45 | labels, buttons, meta |
-  | `text-base` | 16 px | 1.55 | body |
-  | `text-lg` | 20 px | 1.35 | dialog, section, day and empty-state titles; the calendar period title below `sm` |
-  | `text-xl` | 25 px | 1.2 | page title on phones; the calendar period title from `sm` |
-  | `text-2xl` | 31.25 px | 1.15 | page title on desktop |
-  | `text-3xl` | 39 px | 1.1 | calendar masthead on desktop only |
+  | `text-xs` | 12 px | 1.35 | the minimum on phones: mono times and tags, badges, tab labels, the "You" marker |
+  | `text-sm` | 14 px | 1.45 | labels, buttons, meta, the visibility line |
+  | `text-base` | 16 px | 1.5 | body, event titles |
+  | `text-lg` | 18 px | 1.35 | section and dialog titles, empty-state titles |
+  | `text-xl` | 20 px | 1.2 | the date header on phones |
+  | `text-2xl` | 24 px | 1.15 | page titles on desktop |
+  | `text-3xl` | 30 px | 1.1 | the date header on desktop only |
 
-  `text-4xl` and larger are reset (`initial`) and banned by the style guard.
-- Tracking: display -0.01em. Time ranges and date numerals use `tabular-nums`. Measure: body copy is capped at `max-w-sm` to `max-w-2xl` by the layout.
-- Fraunces reads soft at small sizes, so it is used at `text-lg` and up, and for date numerals at `text-sm` with optical size auto.
+  `text-4xl` and larger stay banned by the style guard. Nothing is smaller than 12 px.
+- Tracking: titles -0.02em, mono +0.02em. Uppercase only in mono section labels ("TODAY · 5 EVENTS") and day tags; never uppercase body text or buttons.
 
 ## Color
 
-- Strategy: the 8 member hues (blue, green, orange, purple, red, teal, pink, amber) cover most of the wheel, so any chromatic accent would sit next to one of them. The chrome is therefore achromatic: paper, ink, and rules. There is no indigo or violet anywhere. The only chromatic hues on screen are member colors (data) and the message colors (always with an icon and text).
-- Distribution: about 70% paper and sunken, 25% ink text and rules, 5% or less ink fills.
-- Palette (role, shadcn token -> OKLCH | hex). Ratios are WCAG 2.x, checked by `src/lib/design/contrast.test.ts`.
-  - bg (`--background`): oklch(0.985 0.004 85) | #fbfaf7. Paper.
-  - surface (`--surface`, `--card`, `--popover`, `--sidebar-accent`): oklch(1 0 0) | #ffffff. Dialogs, sheets, inputs, toasts, the active sidebar item.
-  - sunken (`--sunken`, `--muted`, `--secondary`, `--sidebar`): oklch(0.955 0.006 85) | #f2f0ec. Wells, the sidebar, out-of-month cells.
-  - hover tint (`--accent`): oklch(0.935 0.008 85) | #ece9e4.
-  - fg (`--foreground`): oklch(0.23 0.02 55) | #241b14. Warm ink. 16.2:1 on bg, 16.9:1 on surface.
-  - muted-fg (`--muted-foreground`): oklch(0.48 0.015 55) | #655c56. 6.3:1 on bg, 5.7:1 on sunken, 5.4:1 on the hover tint.
-  - border (`--border`): oklch(0.885 0.008 85) | #dbd9d3. Separators and rules only (decorative, exempt from 3:1).
-  - input border (`--input`): oklch(0.56 0.012 55) | #7a736e. 4.5:1 on bg, 4.7:1 on surface (needs 3:1).
-  - accent (`--primary`): oklch(0.25 0.02 55) | #291f18. Ink: the primary button, the selected segment, the today disc. Chroma 0.04 or less by rule (tested).
-  - accent hover (`--primary-hover`): oklch(0.34 0.02 55) | #40352e.
-  - accent-fg (`--primary-foreground`): oklch(0.985 0.004 85) | #fbfaf7. 15.4:1 on primary, 11.4:1 on primary-hover.
-  - ring (`--ring`): same as fg. 2 px outline, 2 px offset.
-  - success: oklch(0.47 0.11 150) | #206b38 (6.3:1 on bg). Surface oklch(0.955 0.035 150) | #e0f7e4 (5.8:1).
-  - warning: oklch(0.52 0.11 65) | #935a11 (5.4:1 on bg). Surface oklch(0.96 0.045 85) | #fff0d0 (5.0:1).
-  - error (`--destructive`): oklch(0.51 0.19 27) | #ba1e20 (6.1:1 on bg, 6.4:1 on surface). Surface oklch(0.955 0.025 25) | #ffeae8 (5.5:1). Paper text on it (`--destructive-foreground`) is 6.1:1.
-- Data colors (not tokens, never restyled): the 8 member colors and the gray `#6b7280` in `src/lib/colors/palette.ts`. Text on them is white or black by `readableTextColor`, at least 4.5:1 on each (tested).
-- Dark mode: out of scope (Phase 1).
+- Strategy: the 8 member hues cover most of the wheel, so the chrome is colorless slate and the only accent is near-black (light mode) or near-white (dark mode). The only chromatic hues on screen are member colors (data) and the message colors (always with an icon and text).
+- Distribution: about 70% page and surface, 25% ink text and rules, 5% or less accent fills.
+- Contrast ratios are WCAG 2.x, computed for this file; the migration issue adds them to `src/lib/design/contrast-pairs.ts`.
+
+### Light
+
+| Role | Token | OKLCH | Hex | Checks |
+| --- | --- | --- | --- | --- |
+| page | `--background`, `--sunken`, `--muted`, `--sidebar` | oklch(0.984 0.003 248) | #f8fafc | |
+| surface | `--surface`, `--card`, `--popover` | oklch(1 0 0) | #ffffff | event cards, dialogs, header, tab bar |
+| hover tint | `--accent` | oklch(0.968 0.007 248) | #f1f5f9 | |
+| ink | `--foreground`, `--ring` | oklch(0.208 0.040 266) | #0f172a | 17.1:1 page, 17.9:1 surface |
+| secondary ink | `--secondary-foreground` | oklch(0.372 0.039 257) | #334155 | 9.9:1 page |
+| muted ink | `--muted-foreground` | oklch(0.446 0.037 257) | #475569 | 7.2:1 page, 6.9:1 hover, 7.0:1 on the hatch |
+| rule | `--border` | oklch(0.929 0.013 256) | #e2e8f0 | decorative |
+| control border | `--input` | oklch(0.554 0.041 257) | #64748b | 4.6:1 page, 4.8:1 surface (needs 3:1) |
+| accent | `--primary` | oklch(0.208 0.040 266) | #0f172a | + Event, active tab, now line, selected states |
+| accent hover | `--primary-hover` | oklch(0.279 0.037 260) | #1e293b | |
+| on accent | `--primary-foreground` | oklch(1 0 0) | #ffffff | 17.9:1 on accent, 14.6:1 on hover |
+| hatch stripe | `--hatch` | oklch(0.972 0.005 258) | #f4f6f9 | stripes 5 px surface / 4 px hatch at -45 deg |
+| success | `--success` | oklch(0.469 0.109 150) | #206b38 | 6.2:1 page |
+| warning | `--warning` | oklch(0.520 0.110 66) | #935a11 | 5.4:1 page |
+| error | `--destructive` | oklch(0.509 0.190 27) | #ba1e20 | 6.1:1 page; white text on it 6.4:1 |
+
+### Dark
+
+| Role | OKLCH | Hex | Checks |
+| --- | --- | --- | --- |
+| page | oklch(0.180 0.032 267) | #0b1120 | |
+| surface | oklch(0.235 0.034 262) | #151e2e | |
+| hover tint | oklch(0.279 0.037 260) | #1e293b | |
+| ink | oklch(0.968 0.007 248) | #f1f5f9 | 17.2:1 page, 15.3:1 surface |
+| secondary ink | oklch(0.869 0.020 253) | #cbd5e1 | 12.7:1 page |
+| muted ink | oklch(0.711 0.035 257) | #94a3b8 | 7.3:1 page, 5.7:1 hover, 6.0:1 on the hatch |
+| rule | oklch(0.330 0.036 258) | #2a3648 | decorative |
+| control border | oklch(0.629 0.038 258) | #7b8aa0 | 5.4:1 page, 4.8:1 surface |
+| accent | oklch(0.968 0.007 248) | #f1f5f9 | the accent inverts to near-white |
+| accent hover | oklch(0.869 0.020 253) | #cbd5e1 | |
+| on accent | oklch(0.180 0.032 267) | #0b1120 | 17.2:1 on accent, 12.7:1 on hover |
+| hatch stripe | oklch(0.263 0.035 261) | #1b2536 | |
+| success | oklch(0.800 0.182 152) | #4ade80 | 10.8:1 page |
+| warning | oklch(0.837 0.164 84) | #fbbf24 | 11.3:1 page |
+| error | oklch(0.711 0.166 22) | #f87171 | 6.8:1 page; page-colored text on it 6.8:1 |
+
+- Member colors in dark mode: unchanged (D-13). As marks (bars, dots, caps) each is 3.1:1 or more on the dark surface and page, which meets the 3:1 rule for non-text marks. Text on a member color still uses `readableTextColor`. A member color is never used as text color in either mode.
 
 ## Spacing, radius, shadow
 
-- Spacing base: 4 px (`--spacing: 0.25rem`, Tailwind default, unchanged). Rhythm: 8 px within a group, 16 px between fields, 24 px between the header and content, 32 px between sections (40 px from `md` up).
-- Radius (2 values): `--radius-control: 0.375rem` (buttons, inputs, chips, cells, segments, nav items) and `--radius-panel: 0.875rem` (dialogs, sheets, toasts, panels). Round things (avatars, swatches, the today disc) use `rounded-full` as a shape. Every other `--radius-*` is reset.
-- Shadow approach: defined edge only. A 1 px `--border` or `--input` line, and no `box-shadow` anywhere (all `--shadow-*` theme steps are reset, and sonner's toast shadow is removed). Dialogs and sheets separate from the page by a border plus a backdrop of `--foreground` at 40%.
+- Spacing base: 4 px (Tailwind default). Rhythm: 8 px between event rows, 12 px inside a card, 16 px screen padding on phones (32 px from `md`), 24 px between sections.
+- Radius (2 values plus round): `--radius-control: 0.5rem` (cards, inputs, buttons, tags, badges) and `--radius-panel: 1.25rem` (bottom sheets and dialogs). Pills (the + Event button, segmented controls) and dots use `rounded-full`.
+- Shadow: none, separation by 1 px rules and the member color bar. **One exception:** `--shadow-float` on the + Event button only, because it floats over scrolling content (light: a soft dark shadow; dark: none, plus a 1 px rule). The style guard allows that one token.
 
 ## Layout and composition
 
-- Shell: a 240 px sidebar on sunken from `md` up; a full-width fixed bottom tab bar on phones. Content is `max-w-5xl`, padded 16 px (32 px from `md`). These geometries are fixed: the E2E checks them.
-- Grid: the calendar is the grid. The month view is a ruled sheet: hairline `--border` rules between cells, no per-cell boxes, date numerals top-left in Fraunces with `tabular-nums`, today as an ink disc (`aria-current="date"`), out-of-month days on sunken. The week time grid has hour rules in `--border` and `text-xs` muted hour labels in `tabular-nums`.
-- Spacing rhythm: tight within a group, loose between groups (see Spacing).
-- Signature layout move: the masthead rule. Lists and sections sit on 1 px rules under a Fraunces heading; nothing is a floating card.
-- Density: balanced. Scanning: F (title, then the day, then each row's time and title).
-- Responsive: mobile first. Breakpoints `sm` (dialogs become centered, `max-w-lg`) and `md` (sidebar, larger masthead).
+- Shell, phone: header (56 px) and Family Pulse bar on surface, then the scrolling list on the page color, then a fixed bottom tab bar (64 px). + Event is a pill 16 px from the right, 14 px above the tab bar; the list has bottom padding so nothing hides under it.
+- Shell, desktop (from `md`): a 220 px sidebar on surface with the + Event button at the top (full width, 44 px) and the nav below. The header and the Pulse bar run across the top of the content. Content `max-w-6xl`.
+- Home, phone, top to bottom: date header ("WED, DEC 9" in sans 800 plus a mono week tag "W50"; a "Show all" button appears only while a person is selected) -> Family Pulse bar -> "TODAY · N EVENTS" with past events, the now line, then upcoming -> "NEXT 7 DAYS" grouped under mono day tags ("THU, DEC 10") with a hairline -> calm empty state when today is done.
+- Home, desktop: Today on the left (about 55%), Next 7 days on the right (about 45%), each with the same time column.
+- Event row: a grid of a 72 px time column (start time over duration, right-aligned mono) and a card: 4 px left bar in the member color, the title (base, 700) with a name badge (dot + name) on the right, then the visibility line (lucide icon + the exact label, `text-sm`, muted). The title is never squeezed by the badge: the badge wraps under the title when space runs out.
+- Calendar month and week views: the grid is ruled with hairlines like a timetable; date numerals and hour labels are mono with `tabular-nums`; today is an accent disc (`aria-current="date"`). Event chips use the member color with readable text and keep the name or initial in the accessible name.
 
 ## Components and states
 
-Hover is applied only through Tailwind's `hover:` variant (`@media (hover: hover)` in v4) and never on a disabled control. Focus is one treatment everywhere: a 2 px `--ring` outline with a 2 px offset (`focus-ring`), or inset for items that fill their container (`focus-ring-inset`); a base `:focus-visible` rule gives the same ring to every focusable element, native radios and checkboxes included.
+Hover only through Tailwind's `hover:` variant, never on a disabled control. One focus treatment: a 2 px `--ring` outline with a 2 px offset (inset for items that fill their container).
 
-| Component | Default | Hover | Focus | Disabled | Loading | Error | Selected |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Button primary | ink fill, paper text, `rounded-control`, `min-h-11` | `--primary-hover` | ring | 50% opacity, `cursor-not-allowed` | existing pending copy; `aria-busy` shows a progress cursor | none | none |
-| Button outline | surface, 1 px `--input` border, ink text | hover tint | ring | 50% opacity | as primary | none | none |
-| Button destructive | error fill, paper text | error at 90% | ring | 50% opacity | as primary | none | none |
-| Text input, textarea, native select | surface, 1 px `--input` border, `rounded-control`, `min-h-11` | none | ring | sunken, 60% opacity | none | `aria-invalid`: error border, plus FieldError text with a lucide `CircleAlert` icon | none |
-| Radio, checkbox | native, `accent-color: var(--primary)`, `size-5` | none | ring on the input | native | none | none | choice rows: a 2 px rule turns from `--border` to ink and the row fills sunken (`choice.ts`) |
-| Nav, sidebar | muted-fg text | hover tint, ink text | inset ring | none | none | none | surface fill, ink text, semibold, a 2 px ink rule on the left edge, `aria-current` |
-| Nav, tab bar | muted-fg text | none | inset ring | none | none | none | ink text, semibold, a 2 px ink rule on the top edge, `aria-current` |
-| View and scope switchers (`segmented.ts`) | outline segments | hover tint | ring | none | none | none | ink-filled segment |
-| Member chips, color swatches | member color, readable text | none | ring | none | none | none | a check icon on the swatch or chip, not color alone |
-| Toasts (sonner) | surface, 1 px border, `rounded-panel`, no shadow | none | ring on the close button | none | none | error and success surfaces with their icon | none |
-| Empty state | lucide icon `size-6` in muted-fg (no tile), Fraunces `text-lg` title, muted body | none | none | none | none | none | none |
+| Component | Default | Hover | Focus | Disabled | Selected |
+| --- | --- | --- | --- | --- | --- |
+| Button primary | accent fill, on-accent text, `rounded-control`, `min-h-11` | accent hover | ring | 50% opacity | none |
+| + Event | primary, `rounded-full`, `min-h-12`, plus icon, the one `--shadow-float` | accent hover | ring | 50% opacity | none |
+| Button outline | surface, 1 px control border, ink text | hover tint | ring | 50% opacity | none |
+| Input, select, textarea | surface, 1 px control border, `min-h-11` | none | ring | page fill, 60% opacity | error: error border plus icon and text |
+| Family Pulse column | surface, 4 px member color cap, name (`text-xs` 700), today's count (mono) | hover tint | inset ring | none | hover tint fill, 6 px cap, a check icon instead of the dot, 2 px accent rule at the bottom, `aria-pressed` |
+| Event card | surface, 1 px rule, 4 px member bar | hover tint | ring | none | while a person is selected: their cards get a 6 px bar; the others turn muted ink on the page color (never lowered opacity) |
+| Private event card (viewer's own) | the hatch behind the card, lock icon | as card | as card | none | as card |
+| Nav, sidebar | muted ink | hover tint, ink | inset ring | none | ink, 700, a 2 px accent rule on the left, `aria-current` |
+| Nav, tab bar | muted ink, icon over label | none | inset ring | none | ink, 800, a 3 px accent rule on top, `aria-current` |
+| Segmented controls | outline segments | hover tint | ring | none | accent-filled segment |
+| Member chips, swatches | member color, readable text | none | ring | none | a check icon, not color alone |
+| Empty state | lucide icon `size-5` muted, `text-base` 600 text, mono tag on the right | none | none | none | none |
 
-- Inputs: label above the field (`text-sm` medium), validation on submit and in the server action, errors below the field with an icon.
-- Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. The browser traps and returns focus. Surface, 1 px border, `rounded-t-panel` / `rounded-panel`, a Fraunces `text-lg` title.
-- Event rows (`event-row.tsx`): the member color dot, the title, then the time. Title and time share one wrapping line: side by side when both fit, the time drops under the title when not (overnight spans on phones). The title is never squeezed to fit the time.
-- Empty, loading, error: the empty state above; loading keeps the existing pending copy on the button; errors are text with an icon in `--destructive`, or an error toast.
-- Shared class strings: `src/components/ui/field-classes.ts` (text fields), `src/components/ui/choice.ts` (radios, checkboxes, choice rows), `src/components/ui/segmented.ts` (view and scope switchers), `src/components/layout/masthead.ts` (the signature rule), `src/components/layout/section.ts` (ruled section headings, ruled lists, panels).
+- Pulse bar rules: one column per member plus "Family" (gray). The viewer's own column shows "You" under the name. With more than 5 columns on a phone the bar scrolls sideways inside itself; the page never does.
+- **Privacy rule (PRD section 4 wins over any mockup):** another adult's private events never appear in any form: no row, no hatch, no busy block, no count in the Pulse bar.
+- Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. Surface, 1 px rule, `rounded-panel`, backdrop of the ink at 45%.
+- Toasts: surface, 1 px rule, `rounded-control`, no shadow.
 
 ## Motion
 
-- Duration scale: `--duration-fast: 150ms` (dialogs, hovers), `--duration-normal: 200ms`.
-- Easing: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-exit: cubic-bezier(0.4, 0, 1, 1)`.
-- What animates: `opacity`, `background-color` and `color` only. Dialogs and their backdrop fade in with `@starting-style`. No slide or scale: the E2E measures dialog boxes, and a moving box would make them flaky.
-- Reduced motion: under `prefers-reduced-motion: reduce`, transitions are off and animations end at once.
-- Signature motion: none.
+- Durations: `--duration-fast: 150ms`, `--duration-normal: 200ms`. Easing: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-exit: cubic-bezier(0.4, 0, 1, 1)`.
+- What animates: `opacity`, `background-color`, `color` and the card bar width. No slide, scale or lift (the + Event button does not move on hover). Dialogs fade in with `@starting-style`.
+- The now line updates once a minute without animation.
+- Reduced motion: transitions are off.
 
 ## Iconography
 
-- Set: lucide (`lucide-react`), the project's only icon set. Stroke: `--icon-stroke: 1.75` through a global `svg.lucide` rule. Sizes: `size-4` inline, `size-5` nav and toolbar, `size-6` empty states and the brand mark. Icons are `aria-hidden` next to a text label.
+- lucide (`lucide-react`) only. Stroke `--icon-stroke: 2`. Sizes: `size-4` inline and in the visibility line, `size-5` nav and toolbar. Icons next to text are `aria-hidden`.
+- Visibility icons: Private `Lock`, Shared `Users`, Family `House`.
 
 ## Imagery and illustration
 
-- Mode: none added. Child and adult photos stay as uploaded, cropped to a circle.
-- Avoid: stock illustration, gradients, decorative blobs.
-- Text over image: none.
+- None added. Photos stay as uploaded, cropped to a circle. No gradients, blobs or stock illustration. The hatch is the only pattern.
 
 ## Dark mode
 
-- Out of scope (Phase 1). `globals.css` holds light tokens only; the `.dark` block and dark variant were removed.
+- In scope (D-28). The theme follows the device (`prefers-color-scheme`). A manual switch in Settings is not decided yet (it would be a new product decision).
+- Tokens: the light values in `:root`, the dark values under `@media (prefers-color-scheme: dark)` (or a `.dark` class if a manual switch is added later). Components never branch on the mode: they use the same tokens.
+- Every contrast pair in the Color section is checked in both modes by the contrast test.
+- Screenshots and the axe suite run in both modes (Playwright `colorScheme`).
 
 ## Accessibility
 
-- Contrast: AA verified by `src/lib/design/contrast.test.ts` against `globals.css` (text 4.5:1, control borders and the focus ring 3:1, text on every member color 4.5:1).
-- Focus: visible 2 px ink ring on every focusable element (`e2e/design.spec.ts` checks nav links and the primary button).
-- Keyboard: fully operable; native controls and `<dialog>`.
-- Targets: 44 px for controls (`min-h-11`), 24 px minimum for every target (the phone tab bar is checked).
-- Color independence: selected states use weight, a rule or a check icon; errors use an icon and text; member colors always sit next to a name.
-- Reduced motion: respected. No sideways scroll at 390 px (checked on every screen).
-- Axe: `e2e/a11y.spec.ts` runs axe (WCAG 2.2 A and AA rules, zero violations allowed, no rule disabled) at 1280×800 and 390×844 on every screen and dialog: auth, invite, onboarding, reset password, month, week and agenda, the event form, details, edit and delete confirm, Home, Family (and its forms and confirms) and Settings.
-- Label in name (WCAG 2.5.3): a control's accessible name contains the text it shows. Event rows are named by title and shown time; week headers start with the weekday and number. A space between flex items keeps the visible texts apart for axe.
-- Page title (WCAG 2.4.2): every page keeps `<title>`. `next.config.ts` sets `htmlLimitedBots: /.*/` (blocking metadata), because with streaming metadata a server action that sets a cookie removed the title after the reset-password request. `e2e/a11y.spec.ts` pins it.
+- Contrast: AA in both modes, verified by `src/lib/design/contrast.test.ts` against `globals.css` (text 4.5:1, control borders, member marks and the focus ring 3:1, text on every member color 4.5:1).
+- Focus: a visible 2 px ring on every focusable element.
+- Targets: 44 px for controls (`min-h-11`), 24 px minimum for every target; Pulse columns are 64 px tall.
+- Color independence: member color always sits next to a name or initial; selection uses a check, weight or a rule; private uses the hatch plus a lock plus the label; errors use an icon and text.
+- Reduced motion respected. No sideways page scroll at 390 px.
+- Axe: `e2e/a11y.spec.ts` (WCAG 2.2 A and AA, zero violations) at 1280x800 and 390x844, in light and dark.
+- Label in name (WCAG 2.5.3) and page titles (2.4.2) as before: event rows are named by title and shown time; every page keeps `<title>`.
 
-## Tokens (source of truth)
+## Tokens (target for the migration issue)
 
 ```css
 @theme inline {
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-heading: var(--font-display);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   /* --color-<role>: var(--<role>) for every role below */
 }
 @theme {
-  --text-xs: 0.75rem;   --text-sm: 0.875rem;  --text-base: 1rem;  --text-lg: 1.25rem;
-  --text-xl: 1.5625rem; --text-2xl: 1.953125rem; --text-3xl: 2.44140625rem; /* 4xl+ initial */
-  --radius-*: initial; --radius-control: 0.375rem; --radius-panel: 0.875rem;
-  --shadow-*: initial; --inset-shadow-*: initial; --drop-shadow-*: initial; --text-shadow-*: initial;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 1.875rem; /* 4xl+ initial */
+  --radius-*: initial; --radius-control: 0.5rem; --radius-panel: 1.25rem;
+  --shadow-*: initial; --shadow-float: 0 8px 20px -4px oklch(0.208 0.040 266 / 0.3);
 }
 :root {
-  --background: oklch(0.985 0.004 85); --surface: oklch(1 0 0); --sunken: oklch(0.955 0.006 85);
-  --foreground: oklch(0.23 0.02 55); --muted-foreground: oklch(0.48 0.015 55);
-  --border: oklch(0.885 0.008 85); --input: oklch(0.56 0.012 55);
-  --primary: oklch(0.25 0.02 55); --primary-hover: oklch(0.34 0.02 55);
-  --primary-foreground: oklch(0.985 0.004 85); --ring: var(--foreground);
-  --accent: oklch(0.935 0.008 85);
-  --success: oklch(0.47 0.11 150); --success-surface: oklch(0.955 0.035 150);
-  --warning: oklch(0.52 0.11 65); --warning-surface: oklch(0.96 0.045 85);
-  --destructive: oklch(0.51 0.19 27); --destructive-surface: oklch(0.955 0.025 25);
+  --background: oklch(0.984 0.003 248); --surface: oklch(1 0 0); --accent: oklch(0.968 0.007 248);
+  --foreground: oklch(0.208 0.040 266); --secondary-foreground: oklch(0.372 0.039 257);
+  --muted-foreground: oklch(0.446 0.037 257); --border: oklch(0.929 0.013 256); --input: oklch(0.554 0.041 257);
+  --primary: oklch(0.208 0.040 266); --primary-hover: oklch(0.279 0.037 260); --primary-foreground: oklch(1 0 0);
+  --ring: var(--foreground); --hatch: oklch(0.972 0.005 258);
+  --success: oklch(0.469 0.109 150); --warning: oklch(0.520 0.110 66); --destructive: oklch(0.509 0.190 27);
   --focus-ring-width: 0.125rem; --focus-ring-offset: 0.125rem;
   --duration-fast: 150ms; --duration-normal: 200ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --icon-stroke: 1.75;
+  --icon-stroke: 2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.180 0.032 267); --surface: oklch(0.235 0.034 262); --accent: oklch(0.279 0.037 260);
+    --foreground: oklch(0.968 0.007 248); --secondary-foreground: oklch(0.869 0.020 253);
+    --muted-foreground: oklch(0.711 0.035 257); --border: oklch(0.330 0.036 258); --input: oklch(0.629 0.038 258);
+    --primary: oklch(0.968 0.007 248); --primary-hover: oklch(0.869 0.020 253); --primary-foreground: oklch(0.180 0.032 267);
+    --hatch: oklch(0.263 0.035 261);
+    --success: oklch(0.800 0.182 152); --warning: oklch(0.837 0.164 84); --destructive: oklch(0.711 0.166 22);
+    --shadow-float: none;
+  }
 }
 ```
 
-- Adapter: shadcn semantic tokens in `:root`, projected through Tailwind v4 `@theme inline`; scale tokens in `@theme`. See `src/app/globals.css` for the full list, including the shadcn aliases (`--card`, `--muted`, `--sidebar-*`, ...).
-- Guard: `src/lib/design/style-guard.test.ts` fails on raw hex or color functions, Tailwind palette classes, arbitrary px or color values, shadows, default radii and text above `3xl` in the restyled folders.
-
-## Cards and surfaces
-
-- No floating cards. Content sits on the paper under ruled headings; groups are separated by 1 px `--border` rules. Surfaces (white) are for things that sit above the page: dialogs, sheets, inputs, toasts. A panel (the invite link) is sunken with a border. Never a card inside a card.
+- The success, warning and error surfaces (message backgrounds) are set in the migration issue and checked by the contrast test in both modes.
+- Guard: `src/lib/design/style-guard.test.ts` keeps failing on raw hex or color functions in components, palette classes, arbitrary values, default radii and text above `3xl`; the migration allows only `shadow-float`.
 
 ## Slop audit
 
-- Date: 2026-12-04 | Result: pass after fixing 3 tells.
-- How: before and after screenshots of Login, Onboarding, Calendar (month), the new-event dialog, Home, Family and Settings at 1280x800 and 390x844 (`DESIGN_SCREENSHOTS=1 npx playwright test e2e/design-screenshots.spec.ts`, written to the gitignored `test-results/`). A reviewer compared them against this file and `references/slop-checklist.md`.
-- Fixed:
-  - Dialog shots were taken mid-fade, so the spec now emulates reduced motion.
-  - The native file input (photo) looked unstyled. Its button is now a small outline control on sunken, and the text is centered.
-  - On phones the calendar toolbar wrapped under the period title. The title is `text-lg` below `sm`, so title and controls share one row.
-- Accepted, with reasons:
-  - Settings has one primary Save per section: each section is its own form with its own save.
-  - The two segmented controls on the calendar: view and scope are separate decisions (CAL-4, D-16).
-  - Atkinson's slashed zero: it is part of the hyperlegible design.
-  - "Family Calendar" wraps to two centered lines inside the scope switcher at 390 px. The copy is fixed (PRD), and control text stays at 14 px. Segments are tighter below `sm` (`px-2`, `leading-tight`).
-  - The calendar keeps two masthead rules (the page title, then the period title). The period title is the calendar's masthead by design.
-- Accessibility gate: contrast is checked by test. A 2 px focus ring is checked on nav links, the primary button, a radio and a swatch. Phone tab targets are 24 px or more. Nothing scrolls sideways on any screen. Selection shows as weight, a rule or a check. Reduced motion is respected.
-- Bare-structure check: the chrome is achromatic; without the member colors, the app reads as ink rules and serif titles on paper, not stock shadcn.
+- Not run yet for Swiss Transit. The migration issue runs it in both modes with the screenshot spec (`DESIGN_SCREENSHOTS=1`) and records the result here.
+- Known risks to check: uppercase mono spreading beyond times and dates; cards turning into generic shadowed shadcn cards; the slate accent drifting toward the member blue.
 
 ## Changelog
 
+- 2026-12-09: Rewritten for the Swiss Transit direction (D-28, the owner), replacing Wall Planner (D-17). Designed with Gemini and reviewed by Claude: timetable time column, Family Pulse bar, privacy hatch, now line, Plus Jakarta Sans and JetBrains Mono, achromatic slate with a near-black accent, light and dark mode. Review fixes recorded: no card shadows, 12 px minimum, mono only for times and dates, a "You" marker, and the privacy rule. Not built yet: see Status.
 - 2026-12-04: First version (#54, D-17). Wall Planner direction, OKLCH tokens, Fraunces + Atkinson Hyperlegible Next, the masthead, the component state matrix, the contrast test and the style guard. Deviation from the plan: the sidebar sits on sunken, so its selected item is a surface fill with a 2 px ink rule on the left edge (a sunken fill would not show on a sunken sidebar).
 - 2026-12-04: Every screen restyled (#54 parts 2 and 3): auth, onboarding, invite, Family, Settings, the calendar (month, week, agenda, the T15 scope switcher and member filter), the event dialogs, Home (T16) and the member chips. Destructive confirms (remove, revoke, delete, leave) use the destructive button. The slop audit was recorded. The style guard now covers every component folder.
 - 2026-12-05: Event rows wrap the time under the title when both do not fit, so overnight titles stay readable on phones (#60).
