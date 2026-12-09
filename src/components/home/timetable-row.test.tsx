@@ -78,18 +78,16 @@ describe("TimetableRow", () => {
     expect(card.className).not.toContain("bg-hatch");
   });
 
-  it("names the card by its title first, then the time, the badge and the visibility label", () => {
+  it("names the card by its title first, then the visible badge and visibility label in order, then the time", () => {
     const { card } = show(make({ visibility: "shared" }));
-    const name = card.getAttribute("aria-label") ?? "";
-    expect(name).toMatch(/^Dentist, 9:00 AM – 10:30 AM/);
-    expect(name).toContain("Pat");
-    expect(name).toContain(VISIBILITY_LABELS.shared);
+    expect(card.getAttribute("aria-label")).toBe(`Dentist, Pat, ${VISIBILITY_LABELS.shared}, 9:00 AM – 10:30 AM`);
   });
 
   it("names a private card with the private label once", () => {
     const { card } = show(make({ visibility: "private" }));
     const name = card.getAttribute("aria-label") ?? "";
     expect(name.split(VISIBILITY_LABELS.private)).toHaveLength(2);
+    expect(name).toMatch(/^Dentist, Pat, /);
   });
 
   it("marks a selected row: a 6 px bar and data-emphasis", () => {

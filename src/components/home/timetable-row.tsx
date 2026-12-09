@@ -1,5 +1,5 @@
 import { House, Lock, Repeat, Users, type LucideIcon } from "lucide-react";
-import { CALENDAR_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { HOME_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import { eventColor } from "@/lib/events/color";
 import { eventLabelParts, formatDayTime } from "@/lib/events/format";
@@ -39,14 +39,14 @@ export function TimetableRow({ event, day, timeZone, members, emphasis, onOpen }
   const time = timeColumn(event, day, timeZone);
   const badge = eventMemberBadge(event, members);
   const VisibilityIcon = VISIBILITY_ICONS[event.visibility];
-  // The private label is already the end of a private event's name (`eventLabelParts`).
-  const label = [
-    CALENDAR_COPY.eventLabel(event.title, formatDayTime(event, timeZone), eventLabelParts(event)),
-    badge.name,
-    isPrivate ? null : VISIBILITY_LABELS[event.visibility],
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const label = HOME_COPY.rowLabel({
+    title: event.title,
+    cancelled: event.isCancelled,
+    badge: badge.name,
+    visibility: VISIBILITY_LABELS[event.visibility],
+    when: formatDayTime(event, timeZone),
+    repeats: eventLabelParts(event).repeats,
+  });
 
   return (
     <div className="flex items-start gap-3">
@@ -82,11 +82,13 @@ export function TimetableRow({ event, day, timeZone, members, emphasis, onOpen }
               <Repeat aria-hidden="true" className="ml-1.5 inline size-4 align-text-bottom text-muted-foreground" />
             ) : null}
           </span>
+          {/* Spaces between the card's texts keep them apart in its text, which a "label in name" check
+              (WCAG 2.5.3) compares with the name; layout draws none of them. */}{" "}
           <span className="inline-flex max-w-full items-center gap-1.5 text-sm">
             <span aria-hidden="true" style={{ backgroundColor: badge.color }} className="size-2.5 shrink-0 rounded-full" />
             <span className="truncate">{badge.name}</span>
           </span>
-        </span>
+        </span>{" "}
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <VisibilityIcon aria-hidden="true" className="size-4 shrink-0" />
           {VISIBILITY_LABELS[event.visibility]}

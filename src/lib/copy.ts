@@ -76,6 +76,13 @@ export const HOME_COPY = {
   nothingElseToday: "Nothing else today",
   nowLabel: (time: string) => `Now, ${time}`,
   until: (time: string) => `to ${time}`,
+  /**
+   * A Home row's accessible name. The visible text of the card is the title, the badge name and the
+   * visibility label in that order, so the name keeps them together and in order, and adds the time
+   * and the repeat after them (WCAG 2.5.3). It starts with the title, as the e2e helpers expect.
+   */
+  rowLabel: (p: { title: string; cancelled: boolean; badge: string; visibility: string; when: string; repeats?: string }) =>
+    `${p.cancelled ? "Cancelled " : ""}${p.title}, ${p.badge}, ${p.visibility}, ${p.when}${p.repeats ? `, ${p.repeats}` : ""}`,
   upcomingHeading: "Next 7 days",
   noEventsToday: "Nothing on today.",
   noEventsUpcoming: "Nothing in the next 7 days.",

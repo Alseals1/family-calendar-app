@@ -183,10 +183,16 @@ test.describe("signed in", () => {
     expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(barBox.y);
     expect(pillBox.x + pillBox.width).toBeGreaterThan(page.viewportSize()!.width - 32);
 
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const last = page.getByRole("button", { name: /^Last row,/ });
-    const lastBox = (await last.boundingBox())!;
-    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(pillBox.y);
+    // Scroll to the very end (again on each try: the page may still be laying out or animating a scroll),
+    // then the last row's bottom edge must be above the pill.
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        const box = (await last.boundingBox())!;
+        return box.y + box.height;
+      })
+      .toBeLessThanOrEqual(pillBox.y);
   });
 
   test("desktop: New event is at the top of the sidebar and opens the dialog", async ({ page }) => {

@@ -265,7 +265,8 @@ test("home: the + Event pill alone has the float shadow; the date and the counts
   // Every visible button and row but the pill is flat. The pill floats in light mode and is flat in dark.
   const shadows = await page.evaluate(() =>
     [...document.querySelectorAll("button, [data-emphasis]")]
-      .filter((element) => (element as HTMLElement).offsetParent !== null || getComputedStyle(element).position === "fixed")
+      // Drawn on screen: a display:none control (the pill on desktop) has no boxes.
+      .filter((element) => element.getClientRects().length > 0)
       .map((element) => ({
         label: element.getAttribute("aria-label") ?? element.textContent ?? "",
         shadow: getComputedStyle(element).boxShadow,

@@ -45,17 +45,20 @@ export function PulseBar({ columns, selected, onSelect }: PulseBarProps) {
                   style={{ backgroundColor: column.color }}
                   className={cn("absolute inset-x-0 top-0", isSelected ? "h-1.5" : "h-1")}
                 />
-                <span aria-hidden="true" className="flex max-w-full items-center gap-1.5 text-xs font-bold">
+                <span className="flex max-w-full items-center gap-1.5 text-xs font-bold">
                   {isSelected ? (
-                    <Check data-check="" className="size-3.5 shrink-0" />
+                    <Check aria-hidden="true" data-check="" className="size-3.5 shrink-0" />
                   ) : (
-                    <span style={{ backgroundColor: column.color }} className="size-2.5 shrink-0 rounded-full" />
+                    <span aria-hidden="true" style={{ backgroundColor: column.color }} className="size-2.5 shrink-0 rounded-full" />
                   )}
                   <span className="truncate">{column.name}</span>
                 </span>
-                <span aria-hidden="true" className="flex items-baseline gap-1.5">
+                {/* Spaces between the texts, and "You" before the count in the DOM, so the visible text reads
+                    "Pat You 3" and the button's name ("Pat, you, 3 events today") contains it (WCAG 2.5.3).
+                    `flex-row-reverse` draws the count first. */}{" "}
+                <span className="flex flex-row-reverse items-baseline justify-end gap-1.5">
+                  {column.isYou ? <span className="text-xs text-muted-foreground">{HOME_COPY.pulseYou}</span> : null}{" "}
                   <span className="text-lg leading-none font-bold mono-figures">{column.count}</span>
-                  {column.isYou ? <span className="text-xs text-muted-foreground">{HOME_COPY.pulseYou}</span> : null}
                 </span>
               </button>
             </li>
