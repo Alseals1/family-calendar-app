@@ -26,7 +26,7 @@ describe("ImportedAssignForm (T23, D-34)", () => {
     vi.mocked(setImportedEventAssignmentsAction).mockResolvedValue({ status: "ok", id: ID });
     render(<ImportedAssignForm eventId={ID} members={members} value={["m-mia"]} />);
     expect(screen.getByText(FEED_COPY.assignHint)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Pat/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pat" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: FEED_COPY.assignSave }));
     });

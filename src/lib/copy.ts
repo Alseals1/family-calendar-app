@@ -389,7 +389,7 @@ export const FEED_COPY = {
   emptyTitle: "No calendar subscriptions yet",
   emptyBody: "Add a school or club calendar link to bring its events in.",
   addedBy: (name: string) => `Added by ${name}`,
-  lastRefreshed: (when: string) => `Last refreshed ${when}`,
+  lastRefreshedLabel: "Last refreshed",
   neverRefreshed: "Not refreshed yet",
   /** One plain sentence per stable error key (calendar_feeds.last_error). Keys are literals so this file has no imports. */
   errors: {
@@ -434,10 +434,14 @@ export const CALENDAR_COPY = {
    * "Cancelled Practice, Tue, Dec 8 · 5:00 PM, repeats weekly, Private — Only you": it starts with the
    * visible text (WCAG 2.5.3). The private part reuses the PRD §4 label, so it is not new copy (D-28).
    */
-  eventLabel: (title: string, when: string, parts: { cancelled?: boolean; repeats?: string; private?: boolean } = {}) =>
+  eventLabel: (
+    title: string,
+    when: string,
+    parts: { cancelled?: boolean; repeats?: string; private?: boolean; imported?: string } = {},
+  ) =>
     `${parts.cancelled ? "Cancelled " : ""}${title}, ${when}${parts.repeats ? `, ${parts.repeats}` : ""}${
       parts.private ? `, ${VISIBILITY_LABELS.private}` : ""
-    }`,
+    }${parts.imported ? `, ${parts.imported}` : ""}`,
   viewSwitcherLabel: "Calendar view",
   scopeSwitcherLabel: "Calendar",
   scopes: { my: "My Calendar", family: "Family Calendar", all: "All visible" },

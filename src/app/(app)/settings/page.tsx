@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSection } from "@/components/settings/account-section";
+import { CalendarSubscriptionsSection } from "@/components/settings/calendar-subscriptions-section";
 import { FamilySection } from "@/components/settings/family-section";
 import { PreferencesForm } from "@/components/settings/preferences-form";
 import { ProfileSection } from "@/components/settings/profile-section";
@@ -10,12 +11,14 @@ import { hasFamily } from "@/lib/auth/family";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
 import { NAV_COPY, SETTINGS_COPY } from "@/lib/copy";
 import { getMyFamily } from "@/lib/family/queries";
+import { listFamilyFeeds } from "@/lib/feeds/queries";
+import { testOriginFromEnv } from "@/lib/feeds/test-origin";
 import { getMyPreferences } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Account, profile, calendar preferences, family and log out (T17, UI-5).
+// Account, profile, calendar preferences, calendar subscriptions (T23), family and log out (T17, UI-5).
 export default async function SettingsPage() {
   const supabase = await createClient();
   const {
@@ -28,7 +31,7 @@ export default async function SettingsPage() {
   if (!family) redirect(ONBOARDING_PATH);
   const me = family.members.find((member) => member.isMe);
   if (!me) redirect(ONBOARDING_PATH);
-  const preferences = await getMyPreferences(supabase);
+  const [preferences, feeds] = await Promise.all([getMyPreferences(supabase), listFamilyFeeds(supabase)]);
 
   return (
     <div className="flex max-w-2xl flex-col gap-8 md:gap-10">
@@ -38,6 +41,7 @@ export default async function SettingsPage() {
       <SettingsSection id="preferences" title={SETTINGS_COPY.preferencesTitle}>
         <PreferencesForm weekStartsOn={preferences.weekStartsOn} defaultView={preferences.defaultView} />
       </SettingsSection>
+      <CalendarSubscriptionsSection feeds={feeds} userId={user.id} testOrigin={testOriginFromEnv()} />
       <FamilySection
         familyName={family.name}
         viewerIsOwner={family.viewerIsOwner}

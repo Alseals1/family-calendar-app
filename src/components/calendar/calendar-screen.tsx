@@ -8,6 +8,7 @@ import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
 import { useEventDialogs } from "@/components/events/use-event-dialogs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { FeedAutoRefresh } from "@/components/feeds/feed-auto-refresh";
 import { localDateKey, monthOf, newEventDate, type MonthKey } from "@/lib/calendar/month-grid";
 import { filtersHref, parseMemberIds, parseScope, withFilters, type CalendarFilters } from "@/lib/calendar/filters";
 import { switchTargets, toolbarNav, viewCookie, type CalendarView, type ToolbarNav } from "@/lib/calendar/view";
@@ -184,6 +185,7 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
           />
         </>
       ) : null}
+      <FeedAutoRefresh />
     </>
   );
 }
