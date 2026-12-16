@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CALENDAR_COPY } from "@/lib/copy";
 import { makeEvent } from "./fixtures";
 import { eventLabelParts, formatDayTime, formatEventTime, formatEventWhen } from "./format";
 
@@ -91,5 +92,19 @@ describe("eventLabelParts", () => {
 
   it.each(["shared", "family"] as const)("does not flag a %s event", (visibility) => {
     expect(eventLabelParts(makeEvent({ id: visibility, visibility }))).toMatchObject({ private: false });
+  });
+});
+
+describe("eventLabelParts for an imported event (T23, #78)", () => {
+  it("names the source, so the accessible name ends with it", () => {
+    const event = makeEvent({ id: "i", visibility: "family", feedId: "f", feedName: "Example School" });
+    expect(eventLabelParts(event)).toMatchObject({ imported: "imported from Example School" });
+    expect(CALENDAR_COPY.eventLabel("Open house", "3:00 PM", eventLabelParts(event))).toBe(
+      "Open house, 3:00 PM, imported from Example School",
+    );
+  });
+
+  it("adds nothing for an ordinary event", () => {
+    expect(eventLabelParts(makeEvent({ id: "o" })).imported).toBeUndefined();
   });
 });

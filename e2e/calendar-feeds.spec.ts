@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+import { COLOR_NAMES, EVENT_COPY, FEED_COPY } from "../src/lib/copy";
+import { FEED_ORIGIN } from "../playwright.config";
+import { expectNoA11yViolations } from "./helpers/axe";
+import { addChildOnFamilyScreen } from "./helpers/children";
+import { familyWithSpouse } from "./helpers/family";
+import { TEST_NAME } from "./helpers/users";
+
+// T23 (#78): subscribe to a school calendar by link (D-26, D-31, D-32, D-34). A adds a made-up
+// feed served on 127.0.0.1 by e2e/helpers/feed-server.mjs; its events show for both adults as
+// read-only Family events with the imported marker. B sees the feed but not its link and has no
+// controls, and assigns a child. A cannot refresh again within 5 minutes, then removes the feed.
+// Runs at 1280x800 and 390x844. Made-up data only.
+
+test.use({ timezoneId: "America/Chicago" });
+test.setTimeout(180_000);
+
+const FEED_NAME = "Example Elementary";
+const FEED_URL = `${FEED_ORIGIN}/school.ics`;
+const IMPORTED = `imported from ${FEED_NAME}`;
+
+const eventButtons = (page: Page, title: string) =>
+  page.getByRole("button", { name: new RegExp(`^${title},.*, ${IMPORTED}$`) });
+const feedItem = (page: Page) => page.getByRole("listitem").filter({ hasText: FEED_NAME });
+
+test("a subscribed school calendar brings read-only events in for both adults", async ({ page, browser }, testInfo) => {
+  const { spouse, spouseContext } = await familyWithSpouse(page, browser, testInfo, "Sam");
+  try {
+    await page.goto("/family");
+    await addChildOnFamilyScreen(page, "Mia", COLOR_NAMES.green);
+
+    // A: the empty state, then the feed is added and refreshed once.
+    await page.goto("/settings");
+    const section = page.getByRole("region", { name: FEED_COPY.sectionTitle });
+    await expect(section.getByText(FEED_COPY.emptyTitle)).toBeVisible();
+    await section.getByLabel(FEED_COPY.nameLabel).fill(FEED_NAME);
+    await section.getByLabel(FEED_COPY.urlLabel).fill(FEED_URL);
+    await section.getByRole("button", { name: FEED_COPY.addSubmit }).click();
+    await expect(page.getByText(FEED_COPY.addedToast)).toBeVisible();
+    await expect(feedItem(page).getByText(/^Last refreshed/)).toBeVisible();
+    await expect(feedItem(page).getByText(FEED_COPY.addedBy(TEST_NAME))).toBeVisible();
+    // axe measures a toast mid-fade as low contrast, so check the screen once it has gone.
+    await expect(page.getByText(FEED_COPY.addedToast)).toBeHidden({ timeout: 10_000 });
+    await expectNoA11yViolations(page, "/settings with a calendar subscription");
+
+    // A: Home and the agenda show the events with the marker.
+    await page.goto("/home");
+    await expect(eventButtons(page, "Open house")).toBeVisible();
+    await expect(eventButtons(page, "Open house").locator("svg.lucide-calendar-arrow-down")).toHaveCount(1);
+    await page.goto("/calendar?view=agenda");
+    await expect(eventButtons(page, "Robotics practice")).toHaveCount(3);
+
+    // The details are read-only: the source, and no Edit or Delete.
+    await eventButtons(page, "Open house").click();
+    const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
+    await expect(details.getByText(`Imported from ${FEED_NAME}`)).toBeVisible();
+    await expect(details.getByRole("button", { name: EVENT_COPY.edit })).toHaveCount(0);
+    await expect(details.getByRole("button", { name: EVENT_COPY.delete, exact: true })).toHaveCount(0);
+    await details.getByRole("button", { name: EVENT_COPY.close }).first().click();
+    await expect(details).toBeHidden();
+
+    // B: sees the feed's name and who added it, but no link and no controls.
+    await spouse.goto("/settings");
+    await expect(feedItem(spouse)).toBeVisible();
+    await expect(feedItem(spouse).getByText(FEED_COPY.addedBy(TEST_NAME))).toBeVisible();
+    await expect(feedItem(spouse).getByRole("button")).toHaveCount(0);
+    expect(await spouse.content()).not.toContain("school.ics");
+
+    // B: assigns Mia to the repeating event, which covers every date of it (D-34).
+    await spouse.goto("/calendar?view=agenda");
+    await expect(eventButtons(spouse, "Robotics practice")).toHaveCount(3);
+    await eventButtons(spouse, "Robotics practice").first().click();
+    const spouseDetails = spouse.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
+    await spouseDetails.getByRole("group", { name: EVENT_COPY.membersLabel }).getByRole("checkbox", { name: "Mia" }).check();
+    await spouseDetails.getByRole("button", { name: FEED_COPY.assignSave }).click();
+    await expect(spouse.getByText(FEED_COPY.assignedToast)).toBeVisible();
+
+    // A: every date carries Mia now; a second refresh within 5 minutes is refused and says so.
+    await page.goto("/calendar?view=agenda");
+    await eventButtons(page, "Robotics practice").last().click();
+    await expect(details.getByRole("checkbox", { name: "Mia" })).toBeChecked();
+    await details.getByRole("button", { name: EVENT_COPY.close }).first().click();
+    await page.goto("/settings");
+    await feedItem(page).getByRole("button", { name: FEED_COPY.refreshNow }).click();
+    await expect(feedItem(page).getByRole("status")).toHaveText(/You can refresh this calendar again in \d+ minutes?\./);
+    await page.goto("/calendar?view=agenda");
+    await expect(eventButtons(page, "Robotics practice")).toHaveCount(3);
+
+    // A removes the feed behind the in-app confirm, and its events go for everyone.
+    await page.goto("/settings");
+    await feedItem(page).getByRole("button", { name: FEED_COPY.removeLabel(FEED_NAME) }).click();
+    await page.getByRole("button", { name: FEED_COPY.removeConfirm }).click();
+    await expect(page.getByText(FEED_COPY.removedToast)).toBeVisible();
+    await spouse.goto("/calendar?view=agenda");
+    await expect(eventButtons(spouse, "Robotics practice")).toHaveCount(0);
+  } finally {
+    await spouseContext.close();
+  }
+});

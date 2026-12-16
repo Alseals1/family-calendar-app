@@ -120,3 +120,28 @@ describe("EventRow in the Night Calendar look (D-30)", () => {
     expect(button.style.backgroundColor).toBe("");
   });
 });
+
+describe("EventRow for an imported event (T23, #78)", () => {
+  it("draws the imported icon after the title and ends the name with the source", () => {
+    const event = makeEvent({
+      id: "imp",
+      title: "Open house",
+      visibility: "family",
+      calendar_type: "family",
+      feedId: "feed-1",
+      feedName: "Example School",
+    });
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    const row = screen.getByRole("button");
+    expect(row).toHaveAccessibleName("Open house, 3:00 PM, imported from Example School");
+    const icon = row.querySelector("svg.lucide-calendar-arrow-down");
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon).toHaveClass("size-4");
+  });
+
+  it("draws no imported icon on an ordinary event", () => {
+    render(<EventRow event={makeEvent({ id: "o", title: "Band" })} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
+    expect(screen.getByRole("button").querySelector("svg.lucide-calendar-arrow-down")).toBeNull();
+  });
+});

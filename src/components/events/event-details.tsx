@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { Repeat } from "lucide-react";
+import { CalendarArrowDown, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { EVENT_COPY, FEED_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { formatEventWhen } from "@/lib/events/format";
 import { repeatSummary } from "@/lib/events/recurrence";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { cn } from "@/lib/utils";
+import { ImportedAssignForm } from "./imported-assign-form";
 import { VISIBILITY_ICONS } from "./visibility-icons";
 
 type EventDetailsProps = {
@@ -21,7 +22,8 @@ type EventDetailsProps = {
 /**
  * Everything about one event. Edit and Delete show only to someone who may use them (EVT-8). A
  * repeating event names its rule; a cancelled occurrence says so, is struck through, and has no Edit
- * (T21: a cancelled occurrence is not restored).
+ * (T21: a cancelled occurrence is not restored). An imported event (T23) names its source and has no
+ * Edit or Delete; the assign form takes their place, as setting who it is for is the one change allowed.
  */
 export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDelete }: EventDetailsProps) {
   const assigned = members.filter((member) => event.assignedMemberIds.includes(member.id));
@@ -50,30 +52,42 @@ export function EventDetails({ event, members, timeZone, canEdit, onEdit, onDele
           <span className="whitespace-pre-wrap break-words">{event.description}</span>
         </Detail>
       ) : null}
-      <Detail label={EVENT_COPY.membersLabel}>
-        {assigned.length === 0 ? (
-          <span className="text-muted-foreground">{EVENT_COPY.noMembers}</span>
-        ) : (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
-            {assigned.map((member) => (
-              <li key={member.id} className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: member.calendar_color }}
-                />
-                {member.member_name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Detail>
+      {event.feedId ? (
+        <ImportedAssignForm key={event.key} eventId={event.id} members={members} value={event.assignedMemberIds} />
+      ) : (
+        <Detail label={EVENT_COPY.membersLabel}>
+          {assigned.length === 0 ? (
+            <span className="text-muted-foreground">{EVENT_COPY.noMembers}</span>
+          ) : (
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {assigned.map((member) => (
+                <li key={member.id} className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-full"
+                    style={{ backgroundColor: member.calendar_color }}
+                  />
+                  {member.member_name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Detail>
+      )}
       <Detail label={EVENT_COPY.visibilityLabel}>
         <span className="flex items-center gap-2">
           <VisibilityIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <span>{VISIBILITY_LABELS[event.visibility]}</span>
         </span>
       </Detail>
+      {event.feedId && event.feedName ? (
+        <Detail label={FEED_COPY.sourceLabel}>
+          <span className="flex items-center gap-2 text-sm">
+            <CalendarArrowDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span>{FEED_COPY.importedFrom(event.feedName)}</span>
+          </span>
+        </Detail>
+      ) : null}
       {canEdit ? (
         <div className="flex flex-wrap justify-end gap-2">
           {event.isCancelled ? null : (

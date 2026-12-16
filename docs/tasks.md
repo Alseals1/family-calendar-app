@@ -170,10 +170,11 @@ These are research proposals (from #76–#79), not Phase 1. They start only when
 - **Gate:** none (no migration, no new dependency)
 - **Scope:** a visible flag in week, agenda and Home when two events the viewer can see overlap; never reveals a private event (a test covers this).
 
-### T23 · Subscribe to school and activity calendars by link (read-only) — L · **proposed (#78)**
+### T23 · Subscribe to school and activity calendars by link (read-only) — L · **built (#78), in review**
 - **Depends on:** T21 (recurring feeds)
 - **Gate:** new dependency (ICS parser), SSRF safety for user URLs, a refresh scheduler on the free tier
 - **Scope:** read-only ICS subscribe; imported events are marked and de-duplicated on the event UID; a last-refreshed time is shown.
+- **Built:** a 3-part stack (schema and RPCs; fetch and parse with `ical.js@2.2.1`; UI). Decisions D-31 to D-34. Refresh is on demand plus a browser refresh of the viewer's stale feeds (no cron); the SSRF guard is in `src/lib/feeds/safe-fetch.ts`.
 
 ### T24 · Reminder controls and a morning digest — L · **proposed (#79), scope open (D-21)**
 - **Depends on:** T22 (not a hard dependency); D-21 decided by the owner

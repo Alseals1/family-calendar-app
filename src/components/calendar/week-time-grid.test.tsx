@@ -40,3 +40,22 @@ describe("a week time-grid block", () => {
     expect(screen.getByText("7 AM")).toHaveClass("mono-figures");
   });
 });
+
+describe("a week block for an imported event (T23, #78)", () => {
+  it("draws the imported icon and ends its name with the source", () => {
+    const event = makeEvent({
+      id: "imp",
+      title: "Open house",
+      visibility: "family",
+      calendar_type: "family",
+      start_time: "2026-12-08T15:00:00.000Z",
+      end_time: "2026-12-08T16:00:00.000Z",
+      feedId: "feed-1",
+      feedName: "Example School",
+    });
+    render(<WeekTimeGrid week={WEEK} events={[event]} members={MEMBERS} timeZone="UTC" onOpenEvent={vi.fn()} />);
+    const button = screen.getByRole("button", { name: /^Open house,/ });
+    expect(button).toHaveAccessibleName(expect.stringMatching(/, imported from Example School$/));
+    expect(button.querySelector("svg.lucide-calendar-arrow-down")).toHaveAttribute("aria-hidden", "true");
+  });
+});
