@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MAX_EVENTS_PER_FEED, parseFeed, type ImportedEventInput } from "./ics";
 
@@ -8,7 +9,7 @@ const NOW = new Date("2030-01-01T12:00:00.000Z");
 const FALLBACK = "America/Denver";
 
 function fixture(name: string): string {
-  return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
+  return readFileSync(join(process.cwd(), "src/lib/feeds/fixtures", name), "utf8");
 }
 
 function calendar(...events: string[]): string {

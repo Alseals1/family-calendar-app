@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { myFamilyId } from "@/lib/auth/family";
-import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
+import { EVENT_COPY, FEED_COPY, REPEAT_COPY } from "@/lib/copy";
+import { isImported } from "./permissions";
 import { getEvent } from "./queries";
 import { calendarTypeFor, type CalendarEvent, type EventInput, type OccurrenceTarget } from "./schema";
 import type { EventActionResult, EventField } from "./form-state";
@@ -104,6 +105,8 @@ export async function updateEvent(
 
   const existing = await getEvent(supabase, id);
   if (!existing) return failure(EVENT_COPY.notFound);
+  // T23: imported rows are read-only (RLS refuses them too).
+  if (isImported(existing)) return failure(FEED_COPY.importedReadOnly);
   // A single event may become a series here (spec criterion 11); a series row needs a scope.
   if (isSeriesRow(existing)) return failure(EVENT_COPY.seriesNeedsScope);
 
@@ -162,6 +165,7 @@ export async function deleteEvent(supabase: Client, id: string): Promise<EventAc
     // RLS hides events the person may not see or delete, so both look the same. A series row
     // is left alone: it needs a scope.
     const existing = await getEvent(supabase, id);
+    if (existing && isImported(existing)) return failure(FEED_COPY.importedReadOnly);
     return failure(existing && isSeriesRow(existing) ? EVENT_COPY.seriesNeedsScope : EVENT_COPY.notFound);
   }
   return { status: "ok", id };
@@ -251,4 +255,31 @@ export async function deleteOccurrence(supabase: Client, target: OccurrenceTarge
   });
   if (error) return occurrenceError(error, EVENT_COPY.deleteFailed);
   return { status: "ok", id: target.eventId };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Imported events (T23, #78; D-26, D-34): any adult of the family sets who one is for, on every
+// date of the same feed and UID, through a security definer RPC. Direct writes are refused.
+// ---------------------------------------------------------------------------------------------
+
+const IMPORTED_ASSIGN_ERRORS: Record<string, EventActionResult> = {
+  "not authenticated": failure(EVENT_COPY.notSignedIn),
+  not_family_adult: failure(EVENT_COPY.noFamily),
+  event_not_found: failure(EVENT_COPY.notFound),
+  not_imported: failure(EVENT_COPY.notFound),
+  invalid_member: { status: "error", fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember } },
+};
+
+export async function setImportedEventAssignments(
+  supabase: Client,
+  eventId: string,
+  memberIds: string[],
+): Promise<EventActionResult> {
+  if (!(await hasUser(supabase))) return failure(EVENT_COPY.notSignedIn);
+  const { error } = await supabase.rpc("set_imported_event_assignments", {
+    p_event_id: eventId,
+    p_member_ids: memberIds,
+  });
+  if (error) return IMPORTED_ASSIGN_ERRORS[error.message ?? ""] ?? failure(EVENT_COPY.assignmentsFailed);
+  return { status: "ok", id: eventId };
 }

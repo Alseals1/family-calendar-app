@@ -66,7 +66,7 @@ function feedRow(over: Record<string, unknown> = {}) {
 }
 
 function fetcher(result: { ok: true; text: string } | { ok: false; error: string }) {
-  return vi.fn(async (_url: string) => result as never);
+  return vi.fn(async (url: string) => (url ? result : result) as never);
 }
 
 describe("refreshFeed", () => {

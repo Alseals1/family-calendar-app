@@ -1,12 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { CALENDAR_PATH, HOME_SCREEN_PATH } from "@/lib/auth/redirects";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { EVENT_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
 import type { EventActionResult } from "./form-state";
-import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  editOccurrence,
+  setImportedEventAssignments,
+  updateEvent,
+} from "./mutations";
 import { eventIdSchema, eventInputSchema, occurrenceTargetSchema } from "./schema";
 
 // Thin layer: validate with the shared zod schema first, then call the mutation with the
@@ -57,4 +65,18 @@ export async function deleteOccurrenceAction(target: unknown): Promise<EventActi
   const parsedTarget = occurrenceTargetSchema.safeParse(target);
   if (!parsedTarget.success) return notFound;
   return done(await deleteOccurrence(await createClient(), parsedTarget.data));
+}
+
+/** A family holds far fewer members, so a longer list is refused before any database call. */
+const importedMembersSchema = z.array(z.uuid()).max(20);
+
+/** T23 (#78): who an imported event is for, on every date of it (D-34). */
+export async function setImportedEventAssignmentsAction(id: unknown, memberIds: unknown): Promise<EventActionResult> {
+  const parsedId = eventIdSchema.safeParse(id);
+  if (!parsedId.success) return notFound;
+  const parsed = importedMembersSchema.safeParse(memberIds);
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember } };
+  }
+  return done(await setImportedEventAssignments(await createClient(), parsedId.data, [...new Set(parsed.data)]));
 }
