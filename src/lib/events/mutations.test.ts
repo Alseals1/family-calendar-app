@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
-import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
+import { EVENT_COPY, FEED_COPY, REPEAT_COPY } from "@/lib/copy";
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  editOccurrence,
+  setImportedEventAssignments,
+  updateEvent,
+} from "./mutations";
 import type { EventInput } from "./schema";
 
 // Unit tests for the error handling and the creator rules, with a scripted fake client.
@@ -391,5 +398,59 @@ describe("deleteOccurrence", () => {
     });
     expect(await deleteOccurrence(client, TARGET)).toEqual({ status: "error", formError: EVENT_COPY.forbidden });
     expect(await deleteOccurrence(client, TARGET)).toEqual({ status: "error", formError: EVENT_COPY.deleteFailed });
+  });
+});
+
+describe("imported events (T23, #78)", () => {
+  const imported = () =>
+    storedEvent({ created_by: ME, feed_id: "feed-1", calendar_feeds: { name: "Example School" } });
+
+  it("updateEvent refuses an imported row and writes nothing", async () => {
+    const { client, calls } = fakeClient({ ...inFamily, "events.select": [{ data: imported(), error: null }] });
+    expect(await updateEvent(client, EVENT_ID, input())).toEqual({
+      status: "error",
+      formError: FEED_COPY.importedReadOnly,
+    });
+    expect(calls.filter((c) => c.op !== "select")).toEqual([]);
+  });
+
+  it("deleteEvent says read-only when nothing was deleted and the row is imported", async () => {
+    const { client } = fakeClient({
+      ...inFamily,
+      "events.delete": [{ data: [], error: null }],
+      "events.select": [{ data: imported(), error: null }],
+    });
+    expect(await deleteEvent(client, EVENT_ID)).toEqual({ status: "error", formError: FEED_COPY.importedReadOnly });
+  });
+
+  it("setImportedEventAssignments calls the RPC with the event and members", async () => {
+    const { client, rpcs } = fakeClient({ "rpc.set_imported_event_assignments": [{ data: null, error: null }] });
+    expect(await setImportedEventAssignments(client, EVENT_ID, [KID])).toEqual({ status: "ok", id: EVENT_ID });
+    expect(rpcs).toEqual([
+      { name: "set_imported_event_assignments", args: { p_event_id: EVENT_ID, p_member_ids: [KID] } },
+    ]);
+  });
+
+  it("setImportedEventAssignments maps the RPC's keys to copy, and anything else to a generic failure", async () => {
+    const cases: [string, unknown][] = [
+      ["invalid_member", { status: "error", fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember } }],
+      ["event_not_found", { status: "error", formError: EVENT_COPY.notFound }],
+      ["not_imported", { status: "error", formError: EVENT_COPY.notFound }],
+      [RAW, { status: "error", formError: EVENT_COPY.assignmentsFailed }],
+    ];
+    for (const [message, expected] of cases) {
+      const { client } = fakeClient({
+        "rpc.set_imported_event_assignments": [{ data: null, error: { code: "P0001", message } }],
+      });
+      expect(await setImportedEventAssignments(client, EVENT_ID, [KID])).toEqual(expected);
+    }
+  });
+
+  it("setImportedEventAssignments needs a signed-in user", async () => {
+    const { client } = fakeClient({}, null);
+    expect(await setImportedEventAssignments(client, EVENT_ID, [])).toEqual({
+      status: "error",
+      formError: EVENT_COPY.notSignedIn,
+    });
   });
 });

@@ -30,6 +30,8 @@ export function makeEvent(over: Partial<CalendarEvent> & { id: string }): Calend
     occurrenceDate: null,
     isCancelled: false,
     repeat: null,
+    feedId: null,
+    feedName: null,
     ...over,
   };
 }

@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { FEED_URL_MAX, normalizeFeedUrl, validateFeedUrl } from "./url";
+
+describe("normalizeFeedUrl", () => {
+  it("trims and turns webcal into https", () => {
+    expect(normalizeFeedUrl("  webcal://school.example.test/cal.ics ")).toBe("https://school.example.test/cal.ics");
+    expect(normalizeFeedUrl("WEBCAL://school.example.test/cal.ics")).toBe("https://school.example.test/cal.ics");
+    expect(normalizeFeedUrl("webcals://school.example.test/cal.ics")).toBe("https://school.example.test/cal.ics");
+  });
+
+  it("leaves http and https alone", () => {
+    expect(normalizeFeedUrl("http://club.example.test/a.ics")).toBe("http://club.example.test/a.ics");
+    expect(normalizeFeedUrl("https://club.example.test/a.ics")).toBe("https://club.example.test/a.ics");
+  });
+});
+
+describe("validateFeedUrl", () => {
+  it.each([
+    "https://school.example.test/cal.ics",
+    "http://school.example.test/cal.ics?token=abc",
+    "webcal://school.example.test/cal.ics",
+    "https://school.example.test:443/cal.ics",
+    "http://school.example.test:80/cal.ics",
+  ])("accepts %s", (url) => {
+    const result = validateFeedUrl(url);
+    expect(result.ok).toBe(true);
+  });
+
+  it("returns the normalized URL", () => {
+    const result = validateFeedUrl("webcal://school.example.test/cal.ics");
+    expect(result.ok && result.url.href).toBe("https://school.example.test/cal.ics");
+  });
+
+  it.each([
+    ["ftp://school.example.test/cal.ics", "another scheme"],
+    ["file:///etc/passwd", "a file URL"],
+    ["javascript:alert(1)", "javascript"],
+    ["https://school.example.test:8443/cal.ics", "a non-default port"],
+    ["http://school.example.test:443/cal.ics", "https's port on http"],
+    ["https://user:pass@school.example.test/cal.ics", "userinfo"],
+    ["https://user@school.example.test/cal.ics", "a user name"],
+    ["not a url", "no URL at all"],
+    ["", "an empty string"],
+    ["https://", "no host"],
+  ])("refuses %s (%s)", (url) => {
+    expect(validateFeedUrl(url)).toEqual({ ok: false, error: "invalid_url" });
+  });
+
+  it("refuses a URL longer than 2,048 characters", () => {
+    const base = "https://school.example.test/";
+    expect(validateFeedUrl(base + "a".repeat(FEED_URL_MAX - base.length)).ok).toBe(true);
+    expect(validateFeedUrl(base + "a".repeat(FEED_URL_MAX - base.length + 1))).toEqual({
+      ok: false,
+      error: "invalid_url",
+    });
+  });
+});
+
+describe("validateFeedUrl with the test-only origin", () => {
+  it("lets exactly that origin use its port", () => {
+    expect(validateFeedUrl("http://127.0.0.1:54399/feed.ics", "http://127.0.0.1:54399").ok).toBe(true);
+    expect(validateFeedUrl("http://127.0.0.1:54400/feed.ics", "http://127.0.0.1:54399")).toEqual({
+      ok: false,
+      error: "invalid_url",
+    });
+    expect(validateFeedUrl("http://u:p@127.0.0.1:54399/feed.ics", "http://127.0.0.1:54399").ok).toBe(false);
+    expect(validateFeedUrl("http://127.0.0.1:54399/feed.ics").ok).toBe(false);
+  });
+});
