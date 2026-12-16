@@ -29,8 +29,9 @@ select columns_are('public', 'family_invitations',
 select columns_are('public', 'events',
   array['id', 'family_id', 'created_by', 'title', 'description', 'location', 'start_time',
         'end_time', 'is_all_day', 'visibility', 'calendar_type', 'created_at', 'updated_at',
-        'repeat_rule', 'repeat_until', 'repeat_time_zone', 'series_id', 'occurrence_date', 'is_cancelled'],
-  'events has exactly its columns (T21 adds the recurring columns)');
+        'repeat_rule', 'repeat_until', 'repeat_time_zone', 'series_id', 'occurrence_date', 'is_cancelled',
+        'feed_id', 'external_uid', 'external_recurrence_id'],
+  'events has exactly its columns (T21 adds the recurring columns, T23 the feed columns)');
 select columns_are('public', 'event_assignments',
   array['id', 'event_id', 'family_member_id', 'family_id'],
   'event_assignments has exactly its columns');
