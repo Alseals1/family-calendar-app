@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
+import { EVENT_COPY, FEED_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
 import { canEditEvent } from "@/lib/events/permissions";
@@ -126,3 +126,43 @@ describe("EventDetails visibility line (D-28)", () => {
     expect(icon).toHaveAttribute("aria-hidden", "true");
   });
 });
+
+describe("EventDetails for an imported event (T23, #78)", () => {
+  const imported = makeEvent({
+    id: "imp",
+    title: "Open house",
+    visibility: "family",
+    calendar_type: "family",
+    assignedMemberIds: ["m-mia"],
+    feedId: "feed-1",
+    feedName: "Example School",
+  });
+
+  it("shows the source with its icon, the assign form, and no Edit or Delete", () => {
+    render(
+      <EventDetails
+        event={imported}
+        members={members}
+        timeZone="UTC"
+        canEdit={canEditEvent(imported, ME)}
+        onEdit={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    const source = screen.getByText("Imported from Example School");
+    expect(source.parentElement?.querySelector("svg.lucide-calendar-arrow-down")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: EVENT_COPY.edit })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: EVENT_COPY.delete })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: FEED_COPY.assignSave })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: EVENT_COPY.membersLabel })).toBeInTheDocument();
+    expect(screen.getByText(FEED_COPY.assignHint)).toBeInTheDocument();
+  });
+
+  it("shows no source and no assign form for an ordinary event", () => {
+    show();
+    expect(screen.queryByText(/Imported from/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: FEED_COPY.assignSave })).not.toBeInTheDocument();
+  });
+});
+
+vi.mock("@/lib/events/actions", () => ({ setImportedEventAssignmentsAction: vi.fn() }));

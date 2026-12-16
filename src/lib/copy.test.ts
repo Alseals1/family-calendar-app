@@ -48,3 +48,11 @@ describe("FEED_COPY (T23, #78)", () => {
     expect(FEED_COPY.neverRefreshed).toMatch(/\S/);
   });
 });
+
+describe("CALENDAR_COPY.eventLabel with an imported source (T23, #78)", () => {
+  it("puts the source after the repeat", () => {
+    expect(CALENDAR_COPY.eventLabel("Practice", "4:00 PM", { repeats: "repeats weekly", imported: "imported from Club" })).toBe(
+      "Practice, 4:00 PM, repeats weekly, imported from Club",
+    );
+  });
+});

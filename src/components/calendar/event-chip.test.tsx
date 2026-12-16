@@ -34,3 +34,16 @@ describe("a month chip", () => {
     expect(chip("shared")).toHaveAccessibleName(expect.not.stringContaining(VISIBILITY_LABELS.private));
   });
 });
+
+describe("a month chip for an imported event (T23, #78)", () => {
+  it("names the source, with no icon", () => {
+    const event = makeEvent({ id: "imp", title: "Open house", visibility: "family", feedId: "f", feedName: "Example School" });
+    const segment = { event, startCol: 0, span: 1, lane: 0, continuesBefore: false, continuesAfter: false };
+    render(
+      <EventChip segment={segment} firstDate="2026-12-03" lastDate="2026-12-03" members={MEMBERS} timeZone="UTC" onOpen={vi.fn()} />,
+    );
+    const button = screen.getByRole("button");
+    expect(button).toHaveAccessibleName(expect.stringMatching(/^Open house, .*, imported from Example School$/));
+    expect(button.querySelector("svg.lucide-calendar-arrow-down")).toBeNull();
+  });
+});
