@@ -8,6 +8,7 @@ import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
 import { useEventDialogs } from "@/components/events/use-event-dialogs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { FeedAutoRefresh } from "@/components/feeds/feed-auto-refresh";
 import { localDateKey } from "@/lib/calendar/month-grid";
 import { findOverlaps } from "@/lib/calendar/overlaps";
 import { rangeDays } from "@/lib/calendar/week";
@@ -89,6 +90,7 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
           />
         </>
       ) : null}
+      <FeedAutoRefresh />
     </>
   );
 }

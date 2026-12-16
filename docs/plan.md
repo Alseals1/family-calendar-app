@@ -157,6 +157,38 @@ Update is column-limited for `authenticated` (anon has none): profiles `full_nam
 - `delete_event_occurrence(p_event_id, p_occurrence_date, p_scope)` (T21): `this` cancels the occurrence (a cancelled override that stays on the calendar, D-20); `following` ends the series the day before (on the first occurrence, deletes it); `all` deletes the series with its overrides (D-27).
 - Both are security definer with `search_path = ''`, `authenticated` only, take the user from `auth.uid()`, find the event only inside the caller's family, answer `event_not_found` for another adult's private series, lock the master, and raise stable keys: `not_family_adult`, `invalid_scope`, `event_not_found`, `not_an_occurrence`, `forbidden`, `visibility_creator_only`, `scope_this_series_fields`, `occurrence_cancelled`, `series_ended`, `invalid_member`.
 
+### Calendar feeds (T23, #78; D-26, D-31 to D-34)
+
+Read-only ICS subscriptions. Inbound only: nothing is ever sent to an outside calendar.
+
+**Tables** (migration `20261216200000_calendar_feeds.sql`)
+- `calendar_feeds`: `id`, `family_id`, `created_by`, `name` (1–80, trimmed), `last_refreshed_at`, `last_attempt_at`, `last_error` (one of 8 keys, see `src/lib/feeds/errors.ts`), `event_count` (0–2000), timestamps. Unique `(id, family_id)`. An after-insert trigger (`private.limit_calendar_feeds`, locks the family row) refuses an 11th feed per family (`too_many_feeds`).
+- `calendar_feed_sources`: `feed_id` (pk, composite FK to the feed, cascade), `family_id`, `created_by`, `url` (1–2048). The URL lives here so only the subscriber can read it (D-32).
+- `events` gains `feed_id`, `external_uid` (1–1000), `external_recurrence_id` (≤ 64), all set together. An imported event is always a family event with no repeat rule (checks), and unique on `(feed_id, external_uid, external_recurrence_id)`, so a refresh never duplicates. Composite FK `(feed_id, family_id)` cascades, so removing a feed removes its events and their assignments.
+
+**RLS and grants**
+- `calendar_feeds`: select by any adult of the family; insert, update (`name` only, column grant) and delete by the creator.
+- `calendar_feed_sources`: select and insert by the creator only; no update or delete grant (it goes with its feed).
+- `events` insert, update and delete, and `event_assignments` insert and delete, now also require `feed_id is null`: imported events are read-only for everyone through the API. Select is unchanged (imported events are family events, so every adult sees them, D-26).
+- anon has nothing on either table; truncate, references and trigger are revoked.
+
+**RPCs** (security definer, `search_path = ''`, `authenticated` only, caller from `auth.uid()`)
+- `refresh_calendar_feed(p_feed_id, p_events jsonb, p_fetched_at) → int`: creator only (`private.lock_own_feed`). Validates every row (`invalid_event`, `too_many_events`), upserts on the UID key, gives a new row of a UID the assignments that UID already has (D-34), deletes rows that left the feed, and records `last_refreshed_at` (clamped to the last hour), `event_count` and a cleared error. Returns the number of rows changed.
+- `record_calendar_feed_error(p_feed_id, p_error)`: creator only; `invalid_error_key` for an unknown key.
+- `set_imported_event_assignments(p_event_id, p_member_ids uuid[])`: any adult of the family; replaces the assignments on every row with the same feed and UID (`event_not_found`, `not_imported`, `invalid_member`).
+- `remove_member` and `leave_family` also delete the leaving adult's feeds, with their imported events (D-32).
+
+**Fetching and parsing (server only, `src/lib/feeds/`)**
+- URL rules (`url.ts`): `webcal://` becomes `https://`; `http`/`https` only; no credentials; default ports only; at most 2048 characters.
+- SSRF guard (`safe-fetch.ts`, `address-policy.ts`): resolve the host once, refuse if any address is loopback, private, link-local, CGNAT, multicast, reserved or a mapped/NAT64 form of one, then pin the socket to the checked address. Redirects are followed by hand (at most 3), each one checked again. 10 s timeout, 5 MB cap, a fixed User-Agent, no cookies.
+- `CALENDAR_FEED_TEST_ORIGIN` lets exactly one origin past the address and port checks, and only when `NEXT_PUBLIC_SITE_URL`'s host is `localhost` or `127.0.0.1`. The integration and e2e tests use it for a feed server on 127.0.0.1.
+- Parsing (`ics.ts`, `ical.js@2.2.1`, D-33): RRULE, EXDATE and RECURRENCE-ID overrides are expanded into dated rows from 60 days ago to 400 days ahead, in the event's own time zone (IANA or the feed's VTIMEZONE), at most 2000 rows; all-day events stay on their date.
+
+**Refresh model (D-31).** No cron and no service-role key: a refresh runs as the subscriber, through the RPCs above.
+- "Refresh now" in Settings, at most once per 5 minutes per feed (by `last_attempt_at`).
+- After Home or Calendar loads, the browser asks the server to refresh the viewer's own feeds older than 6 hours (3 at most per load) and reloads the page data if anything changed.
+- A failure records an error key on the feed and keeps the events from the last good refresh.
+
 ## 5. Calendar logic (pure, unit-tested)
 - `getVisibleRange(view, anchorDate, weekStartsOn)` → the start/end of the month grid, week, or agenda window (agenda = 30 days from anchor).
 - Query: events overlapping the range: `start_time < rangeEnd and end_time > rangeStart`.
@@ -196,6 +228,7 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 # Resend SMTP credentials are set in the Supabase dashboard (production only), never in this app.
+CALENDAR_FEED_TEST_ORIGIN=   # test only (T23); ignored unless the site URL's host is localhost or 127.0.0.1
 ```
 
 | Environment | Supabase | App |

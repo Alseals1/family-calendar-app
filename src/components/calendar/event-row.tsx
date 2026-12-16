@@ -1,4 +1,4 @@
-import { Lock, Repeat } from "lucide-react";
+import { CalendarArrowDown, Lock, Repeat } from "lucide-react";
 import { CALENDAR_COPY, REPEAT_COPY } from "@/lib/copy";
 import { readableTextColor } from "@/lib/colors/contrast";
 import { eventColor } from "@/lib/events/color";
@@ -22,7 +22,8 @@ type EventRowProps = {
  * One event as a list row (DESIGN.md, Event card): a card on surface with a 4 px bar in the event's
  * color (CAL-6), the title and the time in mono figures. They share one wrapping line, so the time
  * drops under the title when both do not fit. The viewer's own private event sits on the hatch with
- * a lock, and its name ends with the private label (D-28, `isOwnPrivateMark`). Opens the details.
+ * a lock, and its name ends with the private label (D-28, `isOwnPrivateMark`). An imported event (T23)
+ * shows CalendarArrowDown after the title and its name ends with its source. Opens the details.
  */
 export function EventRow({ event, members, time, label, onOpen }: EventRowProps) {
   const isPrivate = isOwnPrivateMark(event);
@@ -63,6 +64,9 @@ export function EventRow({ event, members, time, label, onOpen }: EventRowProps)
           ) : null}
           {event.repeat ? (
             <Repeat aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
+          ) : null}
+          {event.feedId ? (
+            <CalendarArrowDown aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
           ) : null}
         </span>
         {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the

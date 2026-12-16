@@ -33,7 +33,7 @@ describe("FeedListItem", () => {
     render(<FeedListItem feed={feed} isMine={false} />);
     expect(screen.getByText("Example School")).toBeInTheDocument();
     expect(screen.getByText(FEED_COPY.addedBy("Pat"))).toBeInTheDocument();
-    expect(screen.getByText(/^Last refreshed /)).toBeInTheDocument();
+    expect(screen.getByText(/^Last refreshed/)).toBeInTheDocument();
   });
 
   it("gives the other adult no controls and no URL", () => {

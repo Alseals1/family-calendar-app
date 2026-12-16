@@ -37,8 +37,10 @@ test("a subscribed school calendar brings read-only events in for both adults", 
     await section.getByLabel(FEED_COPY.urlLabel).fill(FEED_URL);
     await section.getByRole("button", { name: FEED_COPY.addSubmit }).click();
     await expect(page.getByText(FEED_COPY.addedToast)).toBeVisible();
-    await expect(feedItem(page).getByText(/^Last refreshed /)).toBeVisible();
+    await expect(feedItem(page).getByText(/^Last refreshed/)).toBeVisible();
     await expect(feedItem(page).getByText(FEED_COPY.addedBy(TEST_NAME))).toBeVisible();
+    // axe measures a toast mid-fade as low contrast, so check the screen once it has gone.
+    await expect(page.getByText(FEED_COPY.addedToast)).toBeHidden({ timeout: 10_000 });
     await expectNoA11yViolations(page, "/settings with a calendar subscription");
 
     // A: Home and the agenda show the events with the marker.
@@ -69,14 +71,14 @@ test("a subscribed school calendar brings read-only events in for both adults", 
     await expect(eventButtons(spouse, "Robotics practice")).toHaveCount(3);
     await eventButtons(spouse, "Robotics practice").first().click();
     const spouseDetails = spouse.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
-    await spouseDetails.getByRole("group", { name: EVENT_COPY.membersLabel }).getByRole("button", { name: /Mia/ }).click();
+    await spouseDetails.getByRole("group", { name: EVENT_COPY.membersLabel }).getByRole("checkbox", { name: "Mia" }).check();
     await spouseDetails.getByRole("button", { name: FEED_COPY.assignSave }).click();
     await expect(spouse.getByText(FEED_COPY.assignedToast)).toBeVisible();
 
     // A: every date carries Mia now; a second refresh within 5 minutes is refused and says so.
     await page.goto("/calendar?view=agenda");
     await eventButtons(page, "Robotics practice").last().click();
-    await expect(details.getByRole("button", { name: /Mia/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(details.getByRole("checkbox", { name: "Mia" })).toBeChecked();
     await details.getByRole("button", { name: EVENT_COPY.close }).first().click();
     await page.goto("/settings");
     await feedItem(page).getByRole("button", { name: FEED_COPY.refreshNow }).click();

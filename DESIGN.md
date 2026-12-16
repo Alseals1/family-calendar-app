@@ -142,6 +142,8 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 - Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. Surface, 1 px rule, `rounded-panel`, backdrop of the ink at 45% (light) or the page color at 60% (dark).
 - Toasts: surface, 1 px rule, `rounded-control`, no shadow.
 - Repeating and cancelled occurrences (T21, D-20, D-24, D-27): list rows and week blocks show a lucide `Repeat` (`size-4`, `aria-hidden`) after the title, in the row's text color. Month chips and all-day bars draw no icon; every occurrence's accessible name ends with "repeats weekly" or "repeats monthly". A cancelled occurrence stays at its time: rows keep the member bar and show "Cancelled" (`text-sm`, 600, muted ink) before a struck, muted title; chips and blocks drop the member fill for the page color with a 1 px dashed rule, muted text, a small member-color dot, then "Cancelled" and the struck title. The details view says "Cancelled" above a struck title and offers no Edit. Meaning never rests on color: the word and the strike carry it.
+- Imported events (T23, D-26, D-31 to D-34): events from a subscribed calendar follow the repeat-marker pattern. List rows and week blocks show a lucide `CalendarArrowDown` (`size-4`, `aria-hidden`) after the title, after `Repeat` when both apply, in the row's text color. Month chips and all-day bars draw no icon; the accessible name ends with "imported from <feed name>". No new color: an unassigned imported event is the CAL-6 gray like any unassigned family event. The details view adds a "Source" line under the visibility line (muted label, the icon plus "Imported from <feed name>", `text-sm`) and offers no Edit or Delete; in place of the members list it shows member chips with a muted hint and a primary Save, which assigns every date of the event.
+- Calendar subscriptions (T23, Settings, between Preferences and Family): a hairline-separated list, no cards and no shadows. Each row: the feed name in 600, "Added by" and "Last refreshed" in muted ink with the time in mono tabular figures, and on failure an error line with `TriangleAlert` and text in the error token. The subscriber also gets Refresh now (outline, `RefreshCw` that spins only under `motion-safe` while pending), Rename (inline form, outline) and Remove (outline; the destructive button lives only inside the in-app confirm, which says the feed's events go too). Status changes are announced through `aria-live="polite"`. Empty state per the row above with `Link2`. The add form (name and link) uses the primary button. Targets are `min-h-11`.
 
 ## Motion
 
@@ -154,6 +156,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 
 - lucide (`lucide-react`) only. Stroke `--icon-stroke: 2`. Sizes: `size-4` inline and in the visibility line, `size-5` nav and toolbar. Icons next to text are `aria-hidden`.
 - Visibility icons: Private `Lock`, Shared `Users`, Family `House`.
+- Status icons: repeating `Repeat`, imported `CalendarArrowDown`, refresh `RefreshCw`, subscriptions empty state `Link2`, error `TriangleAlert`.
 
 ## Imagery and illustration
 
@@ -238,6 +241,7 @@ The values above are copied from `src/app/globals.css`; the file is the source. 
 - Run 2026-12-09 for #92 on 36 screenshots, Swiss Transit. It stays on record. The Night Calendar audit runs on the build issue's screenshots, against the same checks.
 - Passed in both modes on Swiss Transit: no serif; no shadows; mono only on times, numerals, hour labels and counts; no uppercase body or buttons; the hatch only on the viewer's private row; no light islands in dark; the sidebar is 220 px on surface; no sideways scroll on phones.
 - Known risks for Night Calendar: a dark page with a steel-blue accent drifting into a generic "dark mode dashboard" look; member fills washing out the readable text; Michroma spreading beyond the date header and page titles.
+- 2026-12-16, T23 (#78): the imported marker and the Calendar subscriptions list add no token, color, font or package. Only the refresh icon moves, and only under `motion-safe`; meaning is carried by the icon and the words "Imported from …", never by color.
 
 ## Changelog
 
@@ -250,6 +254,7 @@ The values above are copied from `src/app/globals.css`; the file is the source. 
 - 2026-12-05: Axe suite added (#18, D-18). One finding, `label-content-name-mismatch`, fixed in the event rows and week headers; no token, color, label or icon changed.
 - 2026-12-06: Recurring events (#76, T21; D-20, D-24, D-27). The Repeat field, the scope choice, the repeat marker and the cancelled occurrence style (see Components and states). No new tokens.
 - 2026-12-09: Swiss Transit built (#92, T25), in light and dark mode following the device, as a 4-part stack. Recorded decisions: the sidebar sits on surface; `--scrim` as a token; `mono-figures` and `bg-hatch` utilities; the privacy mark on list rows, with a lock on week blocks; member colors as marks asserted at 3:1 in dark mode only.
+- 2026-12-16: Calendar subscriptions (#78, T23; D-31 to D-34). The imported marker (`CalendarArrowDown`), the details Source line and assign form, and the Settings subscriptions list (see Components and states). No new tokens.
 - 2026-12-21: Overlap notice (#77, T22; D-25). One new component row (see Components and states), above the week, agenda and Home schedule. No new tokens: `text-warning` on surface is a pair the contrast test already checks in both modes.
 - 2026-12-23: Overlap notice (#77 review): long titles wrap and are left-aligned; dismissals last through Month view and end when the clash changes. No token change.
 - 2026-12-23: Overlap notice (#77 review round 2): a dismissal on Home or Calendar holds on both until the page reloads. No token change.

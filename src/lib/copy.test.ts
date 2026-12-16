@@ -44,7 +44,7 @@ describe("FEED_COPY (T23, #78)", () => {
 
   it("says who added a feed and when it was last refreshed", () => {
     expect(FEED_COPY.addedBy("Sam")).toBe("Added by Sam");
-    expect(FEED_COPY.lastRefreshed("Dec 16, 3:00 PM")).toBe("Last refreshed Dec 16, 3:00 PM");
+    expect(FEED_COPY.lastRefreshedLabel).toBe("Last refreshed");
     expect(FEED_COPY.neverRefreshed).toMatch(/\S/);
   });
 });
