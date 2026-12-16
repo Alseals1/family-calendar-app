@@ -9,6 +9,7 @@ vi.mock("./mutations", () => ({
   deleteEvent: vi.fn(),
   editOccurrence: vi.fn(),
   deleteOccurrence: vi.fn(),
+  setImportedEventAssignments: vi.fn(),
 }));
 
 import { revalidatePath } from "next/cache";
@@ -18,9 +19,17 @@ import {
   deleteEventAction,
   deleteOccurrenceAction,
   editOccurrenceAction,
+  setImportedEventAssignmentsAction,
   updateEventAction,
 } from "./actions";
-import { createEvent, deleteEvent, deleteOccurrence, editOccurrence, updateEvent } from "./mutations";
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  editOccurrence,
+  setImportedEventAssignments,
+  updateEvent,
+} from "./mutations";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const fakeClient = { fake: true };
@@ -178,5 +187,32 @@ describe("deleteOccurrenceAction (T21)", () => {
     vi.mocked(deleteOccurrence).mockResolvedValueOnce({ status: "error", formError: EVENT_COPY.forbidden });
     await deleteOccurrenceAction(TARGET);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("setImportedEventAssignmentsAction (T23, #78)", () => {
+  const KID = "22222222-2222-4222-8222-222222222222";
+
+  it("rejects a bad id or member list and calls nothing", async () => {
+    expect(await setImportedEventAssignmentsAction("nope", [KID])).toEqual({
+      status: "error",
+      formError: EVENT_COPY.notFound,
+    });
+    expect(await setImportedEventAssignmentsAction(ID, ["nope"])).toEqual({
+      status: "error",
+      fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember },
+    });
+    expect(await setImportedEventAssignmentsAction(ID, Array.from({ length: 21 }, () => KID))).toEqual({
+      status: "error",
+      fieldErrors: { assignedMemberIds: EVENT_COPY.invalidMember },
+    });
+    expect(setImportedEventAssignments).not.toHaveBeenCalled();
+  });
+
+  it("calls the mutation with unique members and revalidates on success", async () => {
+    vi.mocked(setImportedEventAssignments).mockResolvedValueOnce({ status: "ok", id: ID });
+    expect(await setImportedEventAssignmentsAction(ID, [KID, KID])).toEqual({ status: "ok", id: ID });
+    expect(setImportedEventAssignments).toHaveBeenCalledWith(fakeClient, ID, [KID]);
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
   });
 });
