@@ -55,3 +55,15 @@ describe("validateFeedUrl", () => {
     });
   });
 });
+
+describe("validateFeedUrl with the test-only origin", () => {
+  it("lets exactly that origin use its port", () => {
+    expect(validateFeedUrl("http://127.0.0.1:54399/feed.ics", "http://127.0.0.1:54399").ok).toBe(true);
+    expect(validateFeedUrl("http://127.0.0.1:54400/feed.ics", "http://127.0.0.1:54399")).toEqual({
+      ok: false,
+      error: "invalid_url",
+    });
+    expect(validateFeedUrl("http://u:p@127.0.0.1:54399/feed.ics", "http://127.0.0.1:54399").ok).toBe(false);
+    expect(validateFeedUrl("http://127.0.0.1:54399/feed.ics").ok).toBe(false);
+  });
+});

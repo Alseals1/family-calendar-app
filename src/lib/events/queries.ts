@@ -8,14 +8,23 @@ import { parseCalendarType, parseRepeatRule, parseVisibility, type CalendarEvent
 // neither does any row of their private series (overrides carry the master's visibility).
 
 const EVENT_COLUMNS =
-  "id, family_id, created_by, title, description, location, start_time, end_time, is_all_day, visibility, calendar_type, repeat_rule, repeat_until, repeat_time_zone, series_id, occurrence_date, is_cancelled, event_assignments(family_member_id)";
+  "id, family_id, created_by, title, description, location, start_time, end_time, is_all_day, visibility, calendar_type, repeat_rule, repeat_until, repeat_time_zone, series_id, occurrence_date, is_cancelled, feed_id, calendar_feeds(name), event_assignments(family_member_id)";
 
 /** An occurrence lasts at most 28 days (events_monthly_max_28_days), plus a day of zone offset. */
 const PAD_DAYS = 29;
 
 type EventRow = Omit<
   CalendarEvent,
-  "assignedMemberIds" | "visibility" | "calendar_type" | "key" | "seriesId" | "occurrenceDate" | "isCancelled" | "repeat"
+  | "assignedMemberIds"
+  | "visibility"
+  | "calendar_type"
+  | "key"
+  | "seriesId"
+  | "occurrenceDate"
+  | "isCancelled"
+  | "repeat"
+  | "feedId"
+  | "feedName"
 > & {
   visibility: string;
   calendar_type: string;
@@ -25,6 +34,8 @@ type EventRow = Omit<
   series_id?: string | null;
   occurrence_date?: string | null;
   is_cancelled?: boolean;
+  feed_id?: string | null;
+  calendar_feeds?: { name: string } | null;
   event_assignments: { family_member_id: string }[];
 };
 
@@ -56,6 +67,8 @@ function toCalendarEvent(row: EventRow): CalendarEvent {
     occurrenceDate,
     isCancelled: row.is_cancelled ?? false,
     repeat,
+    feedId: row.feed_id ?? null,
+    feedName: row.feed_id ? (row.calendar_feeds?.name ?? null) : null,
   };
 }
 

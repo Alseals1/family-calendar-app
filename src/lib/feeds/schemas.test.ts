@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FEED_COPY } from "@/lib/copy";
-import { addFeedSchema, feedIdSchema, renameFeedSchema, timeZoneSchema } from "./schemas";
+import { addFeedSchema, addFeedSchemaFor, feedIdSchema, renameFeedSchema, timeZoneSchema } from "./schemas";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -53,5 +53,13 @@ describe("timeZoneSchema", () => {
     expect(timeZoneSchema.safeParse("America/Chicago").success).toBe(true);
     expect(timeZoneSchema.safeParse("Not/AZone").success).toBe(false);
     expect(timeZoneSchema.safeParse(42).success).toBe(false);
+  });
+});
+
+describe("addFeedSchemaFor", () => {
+  it("accepts the test-only origin's port only when given it", () => {
+    const input = { name: "Fixture", url: "http://127.0.0.1:54399/feed.ics" };
+    expect(addFeedSchemaFor("http://127.0.0.1:54399").safeParse(input).success).toBe(true);
+    expect(addFeedSchemaFor(null).safeParse(input).success).toBe(false);
   });
 });
