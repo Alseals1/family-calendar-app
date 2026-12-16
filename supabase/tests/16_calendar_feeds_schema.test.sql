@@ -5,7 +5,7 @@
 -- People (made up): alex owns F1 and has a feed; jordan is the only adult of F2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(45);
 
 -- ---------------------------------------------------------------------------
 -- Shape

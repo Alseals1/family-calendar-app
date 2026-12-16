@@ -7,7 +7,7 @@
 -- jordan is the only adult of F2; riley has no family.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -114,7 +114,8 @@ select is((select count(*)::int from public.event_assignments
   'the other adult reads the imported event''s assignment');
 update public.calendar_feeds set name = 'Sam rename' where id = '00000000-0000-0000-0000-00000000fe01';
 delete from public.calendar_feeds where id = '00000000-0000-0000-0000-00000000fe01';
-delete from public.calendar_feed_sources where feed_id = '00000000-0000-0000-0000-00000000fe01';
+select throws_ok($$delete from public.calendar_feed_sources where feed_id = '00000000-0000-0000-0000-00000000fe01'$$,
+  '42501', null, 'nobody deletes a source directly (it goes with its feed)');
 update public.events set title = 'Sam changed' where id = '00000000-0000-0000-0000-0000000e0001';
 delete from public.events where id = '00000000-0000-0000-0000-0000000e0001';
 delete from public.event_assignments where event_id = '00000000-0000-0000-0000-0000000e0001';

@@ -8,7 +8,7 @@
 -- children of F1; jordan is the only adult of F2 (kid three is F2's child); riley has no family.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
