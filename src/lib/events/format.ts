@@ -63,6 +63,19 @@ export function formatDayTime(event: CalendarEvent, timeZone: string): string {
 }
 
 /**
+ * The "when" line of an overlap warning (T22): the day and clock range of the shared interval, in
+ * the viewer's zone. An interval that crosses midnight names both days.
+ */
+export function formatOverlapWhen(start: string, end: string, timeZone: string): string {
+  const from = zoned(start, timeZone);
+  const to = zoned(end, timeZone);
+  if (format(from, "yyyy-MM-dd") === format(to, "yyyy-MM-dd")) {
+    return `${format(from, DAY)}${SEPARATOR}${format(from, CLOCK)}${RANGE_DASH}${format(to, CLOCK)}`;
+  }
+  return `${format(from, DAY)}, ${format(from, CLOCK)}${RANGE_DASH}${format(to, DAY)}, ${format(to, CLOCK)}`;
+}
+
+/**
  * The parts of an event's accessible name after its title and time: cancelled and how it repeats
  * (T21), and whether it is the viewer's own private event (D-28, see `isOwnPrivateMark`).
  */

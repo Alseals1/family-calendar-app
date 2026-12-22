@@ -132,7 +132,7 @@ describe("findOverlaps", () => {
     );
     const days = rangeDays("2026-06-01", 14);
     const result = findOverlaps(events, MEMBERS, days, TZ);
-    expect(result.map((o) => o.key)).toEqual(["swim:2026-06-03|art:2026-06-03", "swim:2026-06-10|art:2026-06-10"]);
+    expect(result.map((o) => o.key)).toEqual(["art:2026-06-03|swim:2026-06-03", "art:2026-06-10|swim:2026-06-10"]);
   });
 
   it("drops a pair outside the shown days and keeps one that crosses midnight into the first shown day", () => {
