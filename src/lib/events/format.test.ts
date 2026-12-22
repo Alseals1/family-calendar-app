@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent } from "./fixtures";
-import { eventLabelParts, formatDayTime, formatEventTime, formatEventWhen } from "./format";
+import { eventLabelParts, formatDayTime, formatEventTime, formatEventWhen, formatOverlapWhen } from "./format";
 
 const allDay = (start: string, end: string) =>
   makeEvent({ id: "a", is_all_day: true, start_time: start, end_time: end });
@@ -91,5 +92,19 @@ describe("eventLabelParts", () => {
 
   it.each(["shared", "family"] as const)("does not flag a %s event", (visibility) => {
     expect(eventLabelParts(makeEvent({ id: visibility, visibility }))).toMatchObject({ private: false });
+  });
+});
+
+describe("formatOverlapWhen", () => {
+  it("shows the day and the clock range of an overlap inside one day", () => {
+    expect(
+      formatOverlapWhen(localDateTimeToUtc("2026-12-04", "15:30", "America/Chicago"), localDateTimeToUtc("2026-12-04", "16:00", "America/Chicago"), "America/Chicago"),
+    ).toBe("Fri, Dec 4 · 3:30 PM – 4:00 PM");
+  });
+
+  it("shows both days when the overlap crosses midnight, in the viewer's zone", () => {
+    expect(
+      formatOverlapWhen(localDateTimeToUtc("2026-12-04", "23:00", "America/Chicago"), localDateTimeToUtc("2026-12-05", "01:00", "America/Chicago"), "America/Chicago"),
+    ).toBe("Fri, Dec 4, 11:00 PM – Sat, Dec 5, 1:00 AM");
   });
 });

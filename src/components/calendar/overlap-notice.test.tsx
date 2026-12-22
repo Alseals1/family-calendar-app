@@ -1,0 +1,109 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Overlap } from "@/lib/calendar/overlaps";
+import { OVERLAP_COPY } from "@/lib/copy";
+import { localDateTimeToUtc } from "@/lib/dates/zoned";
+import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
+import type { AssignableMember } from "@/lib/events/members";
+import type { CalendarEvent } from "@/lib/events/schema";
+import { OverlapNotice } from "./overlap-notice";
+
+const TZ = "America/Chicago";
+
+// Made-up members.
+const members: AssignableMember[] = [
+  { id: "m-me", user_id: ME, member_name: "Pat", member_type: "adult", calendar_color: "#2563eb" },
+  { id: "m-spouse", user_id: SPOUSE, member_name: "Sam", member_type: "adult", calendar_color: "#dc2626" },
+  { id: "m-kid1", user_id: null, member_name: "Mia", member_type: "child", calendar_color: "#16a34a" },
+];
+
+function event(id: string, title: string, from: string, to: string): CalendarEvent {
+  return makeEvent({
+    id,
+    title,
+    start_time: localDateTimeToUtc("2026-12-04", from, TZ),
+    end_time: localDateTimeToUtc("2026-12-04", to, TZ),
+  });
+}
+
+function pair(a: CalendarEvent, b: CalendarEvent, memberIds: string[]): Overlap {
+  return { key: `${a.key}|${b.key}`, first: a, second: b, start: b.start_time, end: a.end_time, memberIds };
+}
+
+const swim = event("swim", "Swim lesson", "15:00", "16:00");
+const art = event("art", "Art class", "15:30", "16:30");
+const piano = event("piano", "Piano", "17:00", "18:00");
+const recital = event("recital", "Recital", "17:30", "18:30");
+const first = pair(swim, art, ["m-kid1"]);
+const second = pair(piano, recital, ["m-kid1", "m-spouse"]);
+
+function show(overlaps: Overlap[], onOpenEvent = vi.fn()) {
+  const view = render(<OverlapNotice overlaps={overlaps} members={members} timeZone={TZ} onOpenEvent={onOpenEvent} />);
+  return { ...view, onOpenEvent };
+}
+
+describe("OverlapNotice", () => {
+  it("renders nothing when there are no overlaps", () => {
+    const { container } = show([]);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("names both events, the overlap time and the shared person", () => {
+    show([first]);
+    const region = screen.getByRole("region", { name: OVERLAP_COPY.regionLabel });
+    expect(within(region).getByRole("heading", { level: 2, name: "1 overlap" })).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Art class" })).toBeInTheDocument();
+    expect(within(region).getByText(/Fri, Dec 4 · 3:30 PM – 4:00 PM/)).toBeInTheDocument();
+    expect(within(region).getByText("For Mia")).toBeInTheDocument();
+  });
+
+  it("joins several shared people", () => {
+    show([second]);
+    expect(screen.getByText("For Mia and Sam")).toBeInTheDocument();
+  });
+
+  it("counts the overlaps in the heading", () => {
+    show([first, second]);
+    expect(screen.getByRole("heading", { level: 2, name: "2 overlaps" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("opens an event from its title", () => {
+    const { onOpenEvent } = show([first]);
+    fireEvent.click(screen.getByRole("button", { name: "Art class" }));
+    expect(onOpenEvent).toHaveBeenCalledWith("art");
+    fireEvent.click(screen.getByRole("button", { name: "Swim lesson" }));
+    expect(onOpenEvent).toHaveBeenLastCalledWith("swim");
+  });
+
+  it("dismisses only that pair", () => {
+    show([first, second]);
+    const dismiss = screen.getByRole("button", { name: OVERLAP_COPY.dismissLabel("Swim lesson", "Art class") });
+    fireEvent.click(dismiss);
+    expect(screen.queryByRole("button", { name: "Swim lesson" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "1 overlap" })).toBeInTheDocument();
+  });
+
+  it("removes the whole region once the last pair is dismissed", () => {
+    const { container } = show([first]);
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("starts the Dismiss accessible name with its visible word (WCAG 2.5.3)", () => {
+    show([first]);
+    const button = screen.getByRole("button", { name: /^Dismiss/ });
+    expect(button).toHaveTextContent(OVERLAP_COPY.dismiss);
+    expect(button).toHaveAccessibleName("Dismiss overlap of Swim lesson and Art class");
+  });
+
+  it("brings a dismissed pair back when it is rendered again from scratch (a reload)", () => {
+    const view = show([first]);
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
+    view.unmount();
+    show([first]);
+    expect(screen.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+  });
+});

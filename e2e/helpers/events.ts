@@ -11,13 +11,25 @@ export async function openNewEvent(page: Page): Promise<Locator> {
   return dialog;
 }
 
-/** Creates an event for today and waits for the dialog to close. */
+/**
+ * Creates an event for today and waits for the dialog to close. `start` and `end` are "HH:MM"
+ * (24-hour); leave them out for the form's defaults.
+ */
 export async function createEvent(
   page: Page,
-  { title, visibility, members = [] }: { title: string; visibility?: EventVisibility; members?: string[] },
+  {
+    title,
+    visibility,
+    members = [],
+    start,
+    end,
+  }: { title: string; visibility?: EventVisibility; members?: string[]; start?: string; end?: string },
 ) {
   const dialog = await openNewEvent(page);
   await dialog.getByLabel(EVENT_COPY.titleLabel).fill(title);
+  // Start first: changing it may move the end, so the end is set after.
+  if (start) await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill(start);
+  if (end) await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill(end);
   if (visibility) await dialog.getByRole("radio", { name: VISIBILITY_LABELS[visibility] }).check({ force: true });
   for (const member of members) await dialog.getByRole("checkbox", { name: member }).check({ force: true });
   await dialog.getByRole("button", { name: EVENT_COPY.save }).click();

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENT_COPY, HOME_COPY } from "@/lib/copy";
+import { EVENT_COPY, HOME_COPY, OVERLAP_COPY } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
@@ -21,7 +21,9 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const members: AssignableMember[] = [
   { id: "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d", user_id: ME, member_name: "Pat", member_type: "adult", calendar_color: "#2563eb" },
   { id: "3f2a1c9e-8b4d-4e6a-9c1f-2d7e5a0b4c18", user_id: SPOUSE, member_name: "Sam", member_type: "adult", calendar_color: "#dc2626" },
+  { id: "5b8e6d2c-1f3a-4c7b-9d0e-6a4f2b8c1e37", user_id: null, member_name: "Mia", member_type: "child", calendar_color: "#16a34a" },
 ];
+const MIA = "5b8e6d2c-1f3a-4c7b-9d0e-6a4f2b8c1e37";
 
 function today(id: string, over: Partial<CalendarEvent> = {}): CalendarEvent {
   return makeEvent({
@@ -75,5 +77,48 @@ describe("HomeScreen", () => {
     show([today("a", { title: "Dentist" })]);
     fireEvent.click(screen.getByRole("button", { name: /^Dentist,/ }));
     expect(screen.getByRole("dialog", { name: EVENT_COPY.detailsTitle })).toBeInTheDocument();
+  });
+  describe("overlap warning (T22)", () => {
+    const at = (id: string, from: string, to: string, over: Partial<CalendarEvent> = {}) =>
+      today(id, {
+        start_time: localDateTimeToUtc("2026-12-04", from, CHICAGO),
+        end_time: localDateTimeToUtc("2026-12-04", to, CHICAGO),
+        ...over,
+      });
+    const region = () => screen.queryByRole("region", { name: OVERLAP_COPY.regionLabel });
+
+    it("warns about two visible events that overlap and share a person", () => {
+      show([
+        at("a", "15:00", "16:00", { title: "Swim lesson", assignedMemberIds: [MIA] }),
+        at("b", "15:30", "16:30", { title: "Art class", created_by: SPOUSE, assignedMemberIds: [MIA] }),
+      ]);
+      const warning = within(region()!);
+      expect(warning.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+      expect(warning.getByRole("button", { name: "Art class" })).toBeInTheDocument();
+      expect(warning.getByText("For Mia")).toBeInTheDocument();
+    });
+
+    it("shows nothing when the events do not overlap", () => {
+      show([at("a", "15:00", "16:00", { assignedMemberIds: [MIA] }), at("b", "16:00", "17:00", { assignedMemberIds: [MIA] })]);
+      expect(region()).toBeNull();
+    });
+
+    it("never warns about, or names, another adult's private event the server leaked (criterion 7)", () => {
+      show([
+        at("a", "15:00", "16:00", { title: "B event", created_by: ME, assignedMemberIds: [MIA] }),
+        at("b", "15:30", "16:30", { title: "Secret A", created_by: SPOUSE, visibility: "private", assignedMemberIds: [MIA] }),
+      ]);
+      expect(region()).toBeNull();
+      expect(screen.queryByText("Secret A")).toBeNull();
+    });
+
+    it("opens the details dialog from a title in the warning", () => {
+      show([
+        at("a", "15:00", "16:00", { title: "Swim lesson", assignedMemberIds: [MIA] }),
+        at("b", "15:30", "16:30", { title: "Art class", assignedMemberIds: [MIA] }),
+      ]);
+      fireEvent.click(within(region()!).getByRole("button", { name: "Art class" }));
+      expect(screen.getByRole("dialog", { name: EVENT_COPY.detailsTitle })).toBeInTheDocument();
+    });
   });
 });
