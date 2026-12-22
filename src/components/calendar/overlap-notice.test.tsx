@@ -77,6 +77,16 @@ describe("OverlapNotice", () => {
     expect(onOpenEvent).toHaveBeenLastCalledWith("swim");
   });
 
+  it("keeps a short title a 44 px touch target in both directions", () => {
+    const shortA = event("a", "Gym", "15:00", "16:00");
+    const shortB = event("b", "PT", "15:30", "16:30");
+    show([pair(shortA, shortB, ["m-kid1"])]);
+    for (const name of ["Gym", "PT"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("min-h-11", "min-w-11", "justify-center");
+    }
+  });
+
   it("dismisses only that pair", () => {
     show([first, second]);
     const dismiss = screen.getByRole("button", { name: OVERLAP_COPY.dismissLabel("Swim lesson", "Art class") });
