@@ -34,6 +34,10 @@ describe("eventPeople", () => {
     expect(eventPeople(both, MEMBERS).sort()).toEqual(["m-kid1", "m-me"]);
   });
 
+  it("does not add the creator to a personal event that is assigned to someone else", () => {
+    expect(eventPeople(ev("a", "10:00", "11:00", { assignedMemberIds: ["m-kid1"] }), MEMBERS)).toEqual(["m-kid1"]);
+  });
+
   it("gives no creator for a family event, and none when the creator is not a member", () => {
     expect(eventPeople(ev("a", "10:00", "11:00", { ...family, created_by: SPOUSE }), MEMBERS)).toEqual([]);
     expect(eventPeople(ev("a", "10:00", "11:00", { created_by: "user-unknown" }), MEMBERS)).toEqual([]);
@@ -65,6 +69,12 @@ describe("findOverlaps", () => {
   it("does not flag two different children", () => {
     const a = ev("a", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid1"] });
     const b = ev("b", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid2"] });
+    expect(findOverlaps([a, b], MEMBERS, WEEK, TZ)).toEqual([]);
+  });
+
+  it("does not flag two personal events by one adult that are for different children (D-25)", () => {
+    const a = ev("a", "10:00", "11:00", { assignedMemberIds: ["m-kid1"] });
+    const b = ev("b", "10:30", "11:30", { assignedMemberIds: ["m-kid2"] });
     expect(findOverlaps([a, b], MEMBERS, WEEK, TZ)).toEqual([]);
   });
 

@@ -63,7 +63,7 @@ test("two events for different children do not show a warning", async ({ page })
   await page.goto("/family");
   await addChildOnFamilyScreen(page, "Kai", COLOR_NAMES.green);
   await addChildOnFamilyScreen(page, "Remy", COLOR_NAMES.orange);
-  await page.goto("/home");
+  await page.goto("/calendar?view=agenda");
   await createEvent(page, { title: "Swim lesson", visibility: "shared", members: ["Kai"], start: "15:00", end: "16:00" });
   await createEvent(page, { title: "Art class", visibility: "shared", members: ["Remy"], start: "15:30", end: "16:30" });
   for (const view of VIEWS) {
