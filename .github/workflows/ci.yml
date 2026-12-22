@@ -1,11 +1,11 @@
-# CI for every pull request, whatever branch it targets, so stacked PRs (which target another PR's branch)
-# get the same checks the autopilot requires before it merges. The db job starts its own local Supabase stack. e2e is not in CI:
+# CI for pull requests into dev. The db job starts its own local Supabase stack. e2e is not in CI:
 # run it locally with npm run test:e2e.
 # (CLI pinned to 2.75.0 so the config means the same thing as on the dev machine).
 name: CI
 
 on:
   pull_request:
+    branches: [dev]
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [dev]
