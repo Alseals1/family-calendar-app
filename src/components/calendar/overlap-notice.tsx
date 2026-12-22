@@ -17,7 +17,7 @@ type OverlapNoticeProps = {
 };
 
 const TITLE_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center rounded-control font-semibold underline-offset-4 hover:underline focus-ring";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-control font-semibold underline-offset-4 hover:underline focus-ring";
 
 function TitleButton({ event, onOpen }: { event: CalendarEvent; onOpen: (eventKey: string) => void }) {
   return (
