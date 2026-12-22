@@ -19,12 +19,13 @@ export type Overlap = {
 };
 
 /**
- * Who an event is for: its assigned members and, for a personal event, its creator's own member
- * (the rule CAL-5 filters by and CAL-6 colors by). A family event with no assignee is nobody's.
+ * Who an event is for: its assigned members. A personal event with nobody assigned is its creator's
+ * (CAL-6 colors it that way); one assigned to a child is that child's, so two events by one adult for
+ * two different children never flag each other (D-25). A family event with no assignee is nobody's.
  */
 export function eventPeople(event: CalendarEvent, members: FilterMember[]): string[] {
   const people = new Set(event.assignedMemberIds);
-  if (event.calendar_type === "personal") {
+  if (people.size === 0 && event.calendar_type === "personal") {
     const creator = members.find((m) => m.user_id === event.created_by);
     if (creator) people.add(creator.id);
   }
