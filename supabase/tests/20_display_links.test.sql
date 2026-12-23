@@ -1,6 +1,7 @@
 -- T34 (#120): wall display links and the display_snapshot read.
 --
--- display_snapshot is the only function `anon` may execute, and it bypasses RLS, so this file
+-- display_snapshot is one of the three functions `anon` may execute (the others take a one-time
+-- reminder ticket: 23_reminders_sender.test.sql), and it bypasses RLS, so this file
 -- proves what it can NOT do: no Private or Shared row of either adult, nothing of another
 -- family, nothing for a revoked, unknown or malformed token, no window far from now, and no
 -- field beyond the ones the wall display draws.
@@ -68,8 +69,8 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('anon', p.oid, 'execute')
      order by 1$$,
-  array['display_snapshot'],
-  'display_snapshot is the only public function anon can execute');
+  array['claim_due_reminders', 'display_snapshot', 'forget_push_devices'],
+  'anon can execute only the wall display read and the two reminder ticket functions');
 select is_empty(
   $$select p.proname from pg_proc p
      where p.pronamespace = 'private'::regnamespace
