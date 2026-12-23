@@ -35,10 +35,10 @@ export function DisplayToday({ events, now, rows }: DisplayTodayProps) {
       tick={now.getTime()}
       followRef={nowRef}
       tightFollowRef={pinned.length > 0 ? lineRef : undefined}
-      // With nothing left today, the rows above the line can use the space below it.
-      fromTopRef={upcoming.length === 0 ? lineRef : undefined}
       pinned={pinned.length > 0 ? <EventList events={pinned} {...rows} compact /> : null}
       hiddenAbove={moreAllDay.length > 0 ? DISPLAY_COPY.moreAllDay(moreAllDay.length) : undefined}
+      // Not a row: below the now line it could be cut off, and "More below" would point at it.
+      ending={events.length > 0 && upcoming.length === 0 ? DISPLAY_COPY.nothingElseToday : undefined}
     >
       {moreAllDay.length > 0 ? <EventList events={moreAllDay} {...rows} compact /> : null}
       {past.length > 1 ? <EventList events={past.slice(0, -1)} {...rows} /> : null}
@@ -48,13 +48,8 @@ export function DisplayToday({ events, now, rows }: DisplayTodayProps) {
           <NowLine time={formatClock(now, rows.timeZone)} />
         </div>
       </div>
-      {upcoming.length > 0 ? (
-        <EventList events={upcoming} {...rows} />
-      ) : (
-        <p className="py-2 text-muted-foreground">
-          {events.length > 0 ? DISPLAY_COPY.nothingElseToday : HOME_COPY.noEventsToday}
-        </p>
-      )}
+      {upcoming.length > 0 ? <EventList events={upcoming} {...rows} /> : null}
+      {events.length === 0 ? <p className="py-2 text-muted-foreground">{HOME_COPY.noEventsToday}</p> : null}
     </DisplayColumn>
   );
 }

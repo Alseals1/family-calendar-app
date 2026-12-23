@@ -19,12 +19,12 @@ type DisplayColumnProps = {
   followRef?: RefObject<HTMLElement | null>;
   /** Under `pinned` rows there is less room: this goes to the top when not everything from `followRef` on fits. */
   tightFollowRef?: RefObject<HTMLElement | null>;
-  /** When everything down to the end of this fits, the column stays at its top. */
-  fromTopRef?: RefObject<HTMLElement | null>;
   /** Stays between the heading and the part that scrolls. */
   pinned?: ReactNode;
   /** Says which rows are at the top of the scrolling part, once they are scrolled out of view. */
   hiddenAbove?: string;
+  /** Says that nothing comes after the rows. Outside the scrolling part, in place of "More below". */
+  ending?: string;
   children: ReactNode;
 };
 
@@ -38,9 +38,9 @@ export function DisplayColumn({
   tick,
   followRef,
   tightFollowRef,
-  fromTopRef,
   pinned,
   hiddenAbove,
+  ending,
   children,
 }: DisplayColumnProps) {
   const headingId = useId();
@@ -70,13 +70,11 @@ export function DisplayColumn({
     const topOf = (ref?: RefObject<HTMLElement | null>) => Math.max(0, (ref?.current?.offsetTop ?? 0) - SCROLL_SLACK);
     let top = topOf(followRef);
     if (tightFollowRef?.current && height - top > region.clientHeight) top = topOf(tightFollowRef);
-    const last = fromTopRef?.current;
-    if (last && last.offsetTop + last.offsetHeight <= region.clientHeight) top = 0;
     // Near the end of the day the column could not scroll that far, and would cut a row in half at the top.
     const overflows = height > region.clientHeight;
     spacer.style.height = `${overflows ? Math.max(0, top + region.clientHeight - height) : 0}px`;
     region.scrollTop = top;
-  }, [followRef, tightFollowRef, fromTopRef]);
+  }, [followRef, tightFollowRef]);
 
   useEffect(settle, [settle, tick]);
 
@@ -127,7 +125,9 @@ export function DisplayColumn({
       </div>
       {/* Always the same height, so the line changes nothing above it. */}
       <div className="lg:landscape:min-h-6">
-        {hasMore ? (
+        {ending ? (
+          <p className="text-muted-foreground">{ending}</p>
+        ) : hasMore ? (
           <p className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
             <ChevronDown aria-hidden="true" className="size-4" />
             {DISPLAY_COPY.moreBelow}
