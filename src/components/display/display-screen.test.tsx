@@ -153,8 +153,26 @@ describe("DisplayScreen", () => {
   it("says when nothing else is on today", async () => {
     fetchMock.mockImplementation(ok({ ...DATA, events: [DATA.events[0]] }));
     await show();
-    expect(within(today()).getByText(DISPLAY_COPY.nothingElseToday)).toBeInTheDocument();
+    expect(screen.getByText(DISPLAY_COPY.nothingElseToday)).toBeInTheDocument();
     expect(within(upcoming()).getByText(HOME_COPY.noEventsUpcoming)).toBeInTheDocument();
+  });
+
+  it("keeps the end of the day out of the part that scrolls, in place of More below", async () => {
+    fetchMock.mockImplementation(ok({ ...DATA, events: [DATA.events[0]] }));
+    await show();
+    expect(today()).not.toContainElement(screen.getByText(DISPLAY_COPY.nothingElseToday));
+
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(400);
+    fireEvent.scroll(today());
+    expect(screen.queryByText(DISPLAY_COPY.moreBelow)).toBeNull();
+  });
+
+  it("has its own words for a day with no events", async () => {
+    fetchMock.mockImplementation(ok({ ...DATA, events: [] }));
+    await show();
+    expect(screen.getByText(HOME_COPY.noEventsToday)).toBeInTheDocument();
+    expect(screen.queryByText(DISPLAY_COPY.nothingElseToday)).toBeNull();
   });
 
   it("counts today's Family events per person", async () => {

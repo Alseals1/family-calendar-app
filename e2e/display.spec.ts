@@ -9,7 +9,7 @@ import { localDateTimeToUtc } from "../src/lib/dates/zoned";
 import { addChild } from "./helpers/children";
 import { startClockAt } from "./helpers/clock";
 import { createDisplayLink, revokeDisplayLink } from "./helpers/display";
-import { insertEvents, type EventVisibility, type NewEvent } from "./helpers/events";
+import { deleteAllEvents, insertEvents, type EventVisibility, type NewEvent } from "./helpers/events";
 import { createFamily, familyWithSpouse } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
@@ -195,7 +195,8 @@ test("once nothing is left today, all-day events use the empty space", async ({ 
     const { context, tablet } = await openTablet(browser, testInfo, viewport);
     await startClockAt(tablet, localDateTimeToUtc(today(), "21:00", ZONE));
     await tablet.goto(link);
-    await expect(tablet.getByText(DISPLAY_COPY.nothingElseToday)).toBeAttached();
+    await expect(tablet.getByText(DISPLAY_COPY.nothingElseToday)).toBeInViewport({ ratio: 1 });
+    await expect(tablet.getByText(DISPLAY_COPY.moreBelow)).toHaveCount(0);
     const line = tablet.getByRole("separator", { name: HOME_COPY.nowLine("9:00 PM") });
     return { context, tablet, line };
   };
@@ -218,6 +219,80 @@ test("once nothing is left today, all-day events use the empty space", async ({ 
     await expect(tablet.getByText(DISPLAY_COPY.moreAllDay(3))).toBeInViewport({ ratio: 1 });
     await context.close();
   });
+});
+
+/** `count` hour-long Family events today, "Timed 1" and so on, `every` hours apart. */
+const timedToday = (count: number, firstHour: number, every = 1) =>
+  Array.from({ length: count }, (_, i) =>
+    at(`Timed ${i + 1}`, "family", 0, `${String(firstHour + i * every).padStart(2, "0")}:00`),
+  );
+const allDaysToday = (count: number) => Array.from({ length: count }, (_, i) => allDayToday(`All day ${i + 1}`));
+
+const EVENING = { time: "21:00", clock: "9:00 PM" };
+const MIDDAY = { time: "12:30", clock: "12:30 PM" };
+/** `next`: the running event and the one after it; empty when nothing is left today. */
+const DAYS: { name: string; now: typeof EVENING; events: () => NewEvent[]; next: string[] }[] = [
+  { name: "3 finished", now: EVENING, events: () => timedToday(3, 8), next: [] },
+  { name: "4 finished", now: EVENING, events: () => timedToday(4, 8), next: [] },
+  { name: "1 all-day, 3 finished", now: EVENING, events: () => [...allDaysToday(1), ...timedToday(3, 8)], next: [] },
+  { name: "5 all-day", now: EVENING, events: () => allDaysToday(5), next: [] },
+  { name: "5 all-day, 1 finished", now: EVENING, events: () => [...allDaysToday(5), ...timedToday(1, 8)], next: [] },
+  {
+    name: "2 all-day, 12 timed, at midday",
+    now: MIDDAY,
+    events: () => [...allDaysToday(2), ...timedToday(12, 0, 2)],
+    next: ["Timed 7", "Timed 8"],
+  },
+  { name: "an empty day", now: EVENING, events: () => [], next: [] },
+];
+
+test("on every kind of day, Today says what is left and never points at nothing", async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "On a phone the page scrolls");
+  test.setTimeout(180_000);
+  // Soft, so one kind of day that breaks a rule does not hide the others.
+  const softly = expect.configure({ soft: true });
+  const adult = await registerAndConfirm(page, "display-days");
+  await createFamily(page, { familyName: "The Many Days Family", colorName: COLOR_NAMES.blue });
+  const link = await createDisplayLink(page, "Kitchen");
+  for (const day of DAYS) {
+    const events = day.events();
+    await deleteAllEvents(adult);
+    await insertEvents(adult, events);
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 1920, height: 1200 }]) {
+      await test.step(`${day.name}, ${viewport.width}x${viewport.height}`, async () => {
+        const { context, tablet } = await openTablet(browser, testInfo, viewport);
+        await startClockAt(tablet, localDateTimeToUtc(today(), day.now.time, ZONE));
+        await tablet.goto(link);
+        const todayRegion = region(tablet, HOME_COPY.todayHeading);
+        const rows = tablet.locator("[data-event-row]");
+        await expect(todayRegion).toBeVisible();
+        await expect(rows).toHaveCount(events.length);
+
+        await softly(tablet.getByRole("separator", { name: HOME_COPY.nowLine(day.now.clock) })).toBeInViewport({ ratio: 1 });
+        for (const title of day.next) {
+          await softly(rows.filter({ has: tablet.getByText(title, { exact: true }) })).toBeInViewport({ ratio: 1 });
+        }
+
+        // An empty day has its own words.
+        const ending = day.next.length > 0 ? null : events.length > 0 ? DISPLAY_COPY.nothingElseToday : HOME_COPY.noEventsToday;
+        for (const words of [DISPLAY_COPY.nothingElseToday, HOME_COPY.noEventsToday]) {
+          const text = tablet.getByText(words, { exact: true });
+          if (words === ending) await softly(text).toBeInViewport({ ratio: 1 });
+          else await softly(text).toHaveCount(0);
+        }
+
+        const rowsBelow = await todayRegion.evaluate((column) => {
+          const { bottom } = column.getBoundingClientRect();
+          return [...column.querySelectorAll("[data-event-row]")].filter(
+            (row) => row.getBoundingClientRect().bottom > bottom + 2,
+          ).length;
+        });
+        // Next 7 days is empty here, so the words can only be about Today.
+        await softly(tablet.getByText(DISPLAY_COPY.moreBelow)).toHaveCount(rowsBelow > 0 ? 1 : 0);
+        await context.close();
+      });
+    }
+  }
 });
 
 test("the display fits the screen and keeps all-day events and the now line in view", async ({ page, browser }, testInfo) => {

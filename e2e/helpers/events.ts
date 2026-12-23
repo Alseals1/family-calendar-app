@@ -90,3 +90,10 @@ export async function insertEvents(adult: Credentials, events: NewEvent[]) {
     if (assigned.error) throw assigned.error;
   }
 }
+
+/** Deletes every event this adult can see, for a test that goes through several kinds of day. */
+export async function deleteAllEvents(adult: Credentials) {
+  const { client, familyId } = await signInToApi(adult);
+  const { error } = await client.from("events").delete().eq("family_id", familyId);
+  if (error) throw error;
+}
