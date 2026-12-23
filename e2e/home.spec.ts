@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { dayLabel } from "../src/lib/calendar/labels";
 import { localDateKey } from "../src/lib/calendar/month-grid";
 import { addDays } from "../src/lib/calendar/week";
-import { APP_NAME, COLOR_NAMES, EVENT_COPY, HOME_COPY } from "../src/lib/copy";
+import { APP_NAME, COLOR_NAMES, EVENT_COPY, HOME_COPY, NAV_COPY } from "../src/lib/copy";
 import { toAllDayRange } from "../src/lib/dates/all-day";
 import { insertEvents } from "./helpers/events";
 import { createFamily } from "./helpers/family";
@@ -128,6 +128,16 @@ test.describe("signed in", () => {
 
       const text = page.getByRole("region", { name: heading }).getByText(title, { exact: true });
       await expect(text).toBeVisible();
+      // #135: on a phone the tab bar stays on the screen.
+      const screen = page.viewportSize()!;
+      if (screen.width < 640) {
+        const nav = page.getByRole("navigation", { name: NAV_COPY.mainLabel });
+        for (const link of [NAV_COPY.home, NAV_COPY.calendar, NAV_COPY.family, NAV_COPY.settings]) {
+          const box = (await nav.getByRole("link", { name: link, exact: true }).boundingBox())!;
+          expect(box.x + box.width, `${link} is off the right of the screen`).toBeLessThanOrEqual(screen.width);
+          expect(box.y + box.height, `${link} is off the bottom of the screen`).toBeLessThanOrEqual(screen.height);
+        }
+      }
       // Not window.innerWidth: in phone emulation it grows with the overflow and hides it.
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, "Home scrolls sideways").toBeLessThanOrEqual(0);
@@ -135,7 +145,7 @@ test.describe("signed in", () => {
         (element) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight,
       );
       expect(whole, "the title is cut off").toBe(true);
-      if (page.viewportSize()!.width < 640) {
+      if (screen.width < 640) {
         expect((await text.boundingBox())!.height, "the title does not wrap").toBeGreaterThan(40);
       }
     });
