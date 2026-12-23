@@ -204,7 +204,8 @@ begin
       select jsonb_agg(
                jsonb_build_object(
                  'id', m.id, 'name', m.member_name, 'color', m.calendar_color, 'kind', m.member_type)
-               order by m.created_at, m.id)
+               -- Adults first, as listAssignableMembers in src/lib/events/members.ts.
+               order by m.member_type, m.created_at, m.member_name, m.id)
         from public.family_members m
        where m.family_id = fid), '[]'::jsonb),
     'events', coalesce((

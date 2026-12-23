@@ -102,7 +102,7 @@ insert into public.family_members (id, family_id, user_id, member_name, member_t
   ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000f1',
    '00000000-0000-0000-0000-0000000000a2', 'Sam', 'adult', '#2b3c4d', now() - interval '2 days'),
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1',
-   null, 'Kid One', 'child', '#3c4d5e', now() - interval '1 day'),
+   null, 'Kid One', 'child', '#3c4d5e', now() - interval '4 days'),
   ('00000000-0000-0000-0000-0000000000b3', '00000000-0000-0000-0000-0000000000f2',
    '00000000-0000-0000-0000-0000000000a3', 'Jordan', 'adult', '#4d5e6f', now());
 
@@ -270,7 +270,7 @@ select is(
   '[{"id":"00000000-0000-0000-0000-0000000000b1","name":"Alex","color":"#1a2b3c","kind":"adult"},
     {"id":"00000000-0000-0000-0000-0000000000b2","name":"Sam","color":"#2b3c4d","kind":"adult"},
     {"id":"00000000-0000-0000-0000-0000000000c1","name":"Kid One","color":"#3c4d5e","kind":"child"}]'::jsonb,
-  'members carry only id, name, color and kind, in family order');
+  'members carry only id, name, color and kind, adults first');
 select is(
   current_setting('t.snap')::jsonb -> 'assignments',
   '[{"event_id":"00000000-0000-0000-0000-000000000e01","member_id":"00000000-0000-0000-0000-0000000000b1"},
