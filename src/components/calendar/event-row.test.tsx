@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { VISIBILITY_LABELS } from "@/lib/copy";
+import { REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { eventColor } from "@/lib/events/color";
 import { makeEvent, MEMBERS } from "@/lib/events/fixtures";
@@ -162,6 +162,14 @@ describe("a read-only row", () => {
   it("says who it is for, so the color is not the only cue", () => {
     render(<EventRow event={event} members={MEMBERS} time="3:00 PM" who="Mia, Leo" />);
     expect(screen.getByText("Mia, Leo")).toBeInTheDocument();
+  });
+
+  it.each(["weekly", "monthly"] as const)("says that it repeats %s in words, not by the icon alone", (rule) => {
+    const repeating = { ...event, repeat: { rule, until: null, timeZone: CHICAGO } };
+    render(<EventRow event={repeating} members={MEMBERS} time="3:00 PM" who="Mia" />);
+    expect(screen.getByText(REPEAT_COPY.repeatsLabel[rule])).toHaveClass("sr-only");
+    const row = screen.getByText("Swim").closest("[data-event-row]");
+    expect(row).toHaveTextContent(new RegExp(`^Swim 3:00 PM ?Mia ${REPEAT_COPY.repeatsLabel[rule]}$`));
   });
 
   it("turns to the page color with muted ink when muted, never to a lower opacity", () => {

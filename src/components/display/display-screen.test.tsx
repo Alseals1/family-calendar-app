@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DISPLAY_COPY, HOME_COPY } from "@/lib/copy";
+import { DISPLAY_COPY, EVENT_COPY, HOME_COPY } from "@/lib/copy";
 import type { DisplayData } from "@/lib/display/snapshot";
 import { makeEvent } from "@/lib/events/fixtures";
 import { DisplayScreen } from "./display-screen";
@@ -96,6 +96,35 @@ describe("DisplayScreen", () => {
     expect(line.compareDocumentPosition(row("Pizza night")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await advance(MINUTE);
     expect(screen.getByRole("separator", { name: HOME_COPY.nowLine("2:01 PM") })).toBeInTheDocument();
+  });
+
+  it("keeps today's all-day events above the part that scrolls, and says how many more there are", async () => {
+    const allDay = (id: string, title: string) => ({
+      ...family(id, title, "2026-12-21T00:00:00Z", "2026-12-22T00:00:00Z"),
+      is_all_day: true,
+    });
+    const events = [allDay("a", "No school"), allDay("b", "Grandma visits"), ...DATA.events];
+    fetchMock.mockImplementation(ok({ ...DATA, events }));
+    const { unmount } = await show();
+    for (const title of ["No school", "Grandma visits"]) {
+      expect(row(title)).toHaveTextContent(EVENT_COPY.allDay);
+      expect(today()).not.toContainElement(row(title));
+      expect(row(title)!.compareDocumentPosition(today()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    today().scrollTop = 200;
+    fireEvent.scroll(today());
+    expect(screen.queryByText(/more all day/)).toBeNull();
+    unmount();
+
+    // Too many to keep in view: the rest scroll with the day, and words say so once they are hidden.
+    const more = [allDay("c", "Bake sale"), allDay("d", "Library books due")];
+    fetchMock.mockImplementation(ok({ ...DATA, events: [...events, ...more] }));
+    await show();
+    for (const title of ["Bake sale", "Library books due"]) expect(today()).toContainElement(row(title));
+    expect(screen.queryByText(DISPLAY_COPY.moreAllDay(2))).toBeNull();
+    today().scrollTop = 200;
+    fireEvent.scroll(today());
+    expect(screen.getByText(DISPLAY_COPY.moreAllDay(2))).toBeInTheDocument();
   });
 
   it("says when nothing else is on today", async () => {

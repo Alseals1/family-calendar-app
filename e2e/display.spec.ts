@@ -3,7 +3,8 @@ import { expect, test, type Browser, type Page, type TestInfo } from "@playwrigh
 import { addDays } from "../src/lib/calendar/week";
 import { dayLabel } from "../src/lib/calendar/labels";
 import { localDateKey } from "../src/lib/calendar/month-grid";
-import { COLOR_NAMES, DISPLAY_COPY, HOME_COPY } from "../src/lib/copy";
+import { COLOR_NAMES, DISPLAY_COPY, EVENT_COPY, HOME_COPY } from "../src/lib/copy";
+import { toAllDayRange } from "../src/lib/dates/all-day";
 import { localDateTimeToUtc } from "../src/lib/dates/zoned";
 import { addChild } from "./helpers/children";
 import { startClockAt } from "./helpers/clock";
@@ -25,6 +26,12 @@ const today = () => localDateKey(new Date(), ZONE);
 function at(title: string, visibility: EventVisibility, day: number, time: string, memberIds?: string[]): NewEvent {
   const start = localDateTimeToUtc(addDays(today(), day), time, ZONE);
   return { title, visibility, start, end: new Date(Date.parse(start) + 3_600_000).toISOString(), memberIds };
+}
+
+/** An all-day Family event today. */
+function allDayToday(title: string): NewEvent {
+  const { startTime: start, endTime: end } = toAllDayRange(today(), today());
+  return { title, visibility: "family", start, end, allDay: true };
 }
 
 /** The tablet: a browser with no session. */
@@ -145,7 +152,7 @@ test("a malformed and an unknown link show the same page, with no family data", 
   }
 });
 
-test("the display fits the screen and keeps the now line in view", async ({ page, browser }, testInfo) => {
+test("the display fits the screen and keeps all-day events and the now line in view", async ({ page, browser }, testInfo) => {
   test.setTimeout(90_000);
   const adult = await registerAndConfirm(page, "display-layout");
   await createFamily(page, { familyName: "The Layout Family", colorName: COLOR_NAMES.blue });
@@ -154,6 +161,8 @@ test("the display fits the screen and keeps the now line in view", async ({ page
   await insertEvents(adult, [
     ...hours.map((time, i) => at(`Today ${i + 1}`, "family", 0, time, i % 2 ? [mia] : [])),
     at("Tomorrow", "family", 1, "12:00"),
+    // Two fit above the scrolling column; the third is what the "more" line is for.
+    ...["No school", "Grandma visits", "Bake sale"].map(allDayToday),
   ]);
   const link = await createDisplayLink(page, "Kitchen");
 
@@ -175,7 +184,11 @@ test("the display fits the screen and keeps the now line in view", async ({ page
       if (!left || !right) throw new Error("A column is not on the page");
 
       if (phone) {
-        // Stacked, and the page scrolls.
+        // Stacked, and the page scrolls, so no all-day event needs a "more" line.
+        for (const title of ["No school", "Grandma visits", "Bake sale"]) {
+          await expect(tablet.getByText(title)).toBeAttached();
+        }
+        await expect(tablet.getByText(DISPLAY_COPY.moreAllDay(1))).toHaveCount(0);
         expect(right.y).toBeGreaterThan(left.y + left.height - 1);
       } else {
         expect(right.x).toBeGreaterThan(left.x + left.width - 1);
@@ -184,7 +197,12 @@ test("the display fits the screen and keeps the now line in view", async ({ page
         );
         expect(pageScrolls).toBe(false);
         await expect(tablet.getByRole("separator", { name: HOME_COPY.nowLine("10:30 AM") })).toBeInViewport({ ratio: 1 });
-        await expect(todayRegion.getByText("Today 7", { exact: true })).toBeInViewport({ ratio: 1 });
+        const row = (title: string) => tablet.locator("[data-event-row]").filter({ hasText: title });
+        const allDay = tablet.locator("[data-event-row]").filter({ hasText: EVENT_COPY.allDay });
+        await expect(allDay).toHaveCount(3);
+        for (const pinned of [allDay.nth(0), allDay.nth(1)]) await expect(pinned).toBeInViewport({ ratio: 1 });
+        await expect(tablet.getByText(DISPLAY_COPY.moreAllDay(1))).toBeInViewport({ ratio: 1 });
+        await expect(row("Today 7")).toBeInViewport({ ratio: 1 });
         await expect(tablet.getByText(DISPLAY_COPY.moreBelow)).toBeVisible();
         await expect(tablet.getByText(DISPLAY_COPY.familyOnly)).toBeInViewport({ ratio: 1 });
       }

@@ -56,6 +56,8 @@ export type NewEvent = {
   /** ISO instants. */
   start: string;
   end: string;
+  /** `start` and `end` are then midnights in UTC (`toAllDayRange`). */
+  allDay?: boolean;
   memberIds?: string[];
 };
 
@@ -71,6 +73,7 @@ export async function insertEvents(adult: Credentials, events: NewEvent[]) {
         title: event.title,
         start_time: event.start,
         end_time: event.end,
+        is_all_day: event.allDay ?? false,
         visibility: event.visibility,
         calendar_type: event.visibility === "family" ? "family" : "personal",
       })
