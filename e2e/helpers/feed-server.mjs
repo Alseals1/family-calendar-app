@@ -34,7 +34,25 @@ function calendar() {
   ].join("\r\n");
 }
 
+// A slow feed: /held/<key>.ics answers only once /release/<key> is asked for, so a test decides
+// how long the refresh takes instead of racing a timer.
+const held = new Map();
+const released = new Set();
+
 createServer((req, res) => {
+  const [, action, key] = /^\/(held|release)\/([\w-]+?)(?:\.ics)?$/.exec(req.url) ?? [];
+  if (action === "held") {
+    const answer = () => res.writeHead(200, { "content-type": "text/calendar; charset=utf-8" }).end(calendar());
+    if (released.has(key)) answer();
+    else held.set(key, answer);
+    return;
+  }
+  if (action === "release") {
+    released.add(key);
+    held.get(key)?.();
+    res.writeHead(204).end();
+    return;
+  }
   if (req.url === "/school.ics") {
     res.writeHead(200, { "content-type": "text/calendar; charset=utf-8" }).end(calendar());
     return;

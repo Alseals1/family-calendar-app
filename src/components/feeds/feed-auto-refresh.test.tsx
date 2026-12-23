@@ -1,40 +1,54 @@
 import { act, render } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("@/lib/feeds/actions", () => ({ refreshStaleFeedsAction: vi.fn() }));
 
-import { refreshStaleFeedsAction } from "@/lib/feeds/actions";
 import { FeedAutoRefresh } from "./feed-auto-refresh";
+
+const fetchMock = vi.fn();
 
 beforeEach(() => {
   refresh.mockClear();
-  vi.mocked(refreshStaleFeedsAction).mockReset();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("FeedAutoRefresh (D-31)", () => {
+  // A plain request, not a server action: Next runs actions one at a time, so a slow feed would
+  // hold up the user's next save (F3, #78).
   it("asks once per mount, with the browser's zone, and refreshes the page when something changed", async () => {
-    vi.mocked(refreshStaleFeedsAction).mockResolvedValue({ changed: true });
+    fetchMock.mockResolvedValue(Response.json({ changed: true }));
     const view = render(<FeedAutoRefresh />);
     await act(async () => {});
     view.rerender(<FeedAutoRefresh />);
     await act(async () => {});
-    expect(refreshStaleFeedsAction).toHaveBeenCalledTimes(1);
-    expect(refreshStaleFeedsAction).toHaveBeenCalledWith(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/feeds/refresh-stale");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the page alone when nothing changed, and renders nothing", async () => {
-    vi.mocked(refreshStaleFeedsAction).mockResolvedValue({ changed: false });
+    fetchMock.mockResolvedValue(Response.json({ changed: false }));
     const { container } = render(<FeedAutoRefresh />);
     await act(async () => {});
     expect(refresh).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("never lets a failure reach the page", async () => {
-    vi.mocked(refreshStaleFeedsAction).mockRejectedValue(new Error("network"));
+  it.each([
+    ["a network error", () => Promise.reject(new Error("network"))],
+    ["a refused request", () => Promise.resolve(Response.json({ changed: true }, { status: 403 }))],
+    ["a sign-in page", () => Promise.resolve(new Response("<!doctype html>"))],
+  ])("never lets %s reach the page", async (_, answer) => {
+    fetchMock.mockImplementation(answer);
     render(<FeedAutoRefresh />);
     await act(async () => {});
     expect(refresh).not.toHaveBeenCalled();

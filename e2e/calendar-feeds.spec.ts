@@ -3,8 +3,10 @@ import { COLOR_NAMES, EVENT_COPY, FEED_COPY } from "../src/lib/copy";
 import { FEED_ORIGIN } from "../playwright.config";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChildOnFamilyScreen } from "./helpers/children";
-import { familyWithSpouse } from "./helpers/family";
-import { TEST_NAME } from "./helpers/users";
+import { createEvent } from "./helpers/events";
+import { createFamily, familyWithSpouse } from "./helpers/family";
+import { addStaleFeed } from "./helpers/feeds";
+import { TEST_NAME, registerAndConfirm } from "./helpers/users";
 
 // T23 (#78): subscribe to a school calendar by link (D-26, D-31, D-32, D-34). A adds a made-up
 // feed served on 127.0.0.1 by e2e/helpers/feed-server.mjs; its events show for both adults as
@@ -96,4 +98,32 @@ test("a subscribed school calendar brings read-only events in for both adults", 
   } finally {
     await spouseContext.close();
   }
+});
+
+test("an event saves while a slow calendar is still refreshing in the background", async ({ page, request }) => {
+  const credentials = await registerAndConfirm(page, "slow-feed");
+  await createFamily(page, { familyName: "The Slow Feed Family", colorName: COLOR_NAMES.green });
+  // Save once first, so the save measured below does not include compiling the action (next dev).
+  await createEvent(page, { title: "Warm up" });
+
+  const key = `slow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await addStaleFeed(credentials, { name: FEED_NAME, url: `${FEED_ORIGIN}/held/${key}.ics` });
+
+  // Home asks for the refresh, and the feed does not answer yet.
+  let refreshed = false;
+  const answer = page.waitForResponse((r) => r.url().endsWith("/api/feeds/refresh-stale")).then((r) => {
+    refreshed = true;
+    return r;
+  });
+  const asked = page.waitForRequest((r) => r.url().endsWith("/api/feeds/refresh-stale"), { timeout: 30_000 });
+  await page.goto("/home");
+  await asked;
+
+  await createEvent(page, { title: "Dentist" });
+  expect(refreshed, "the event was saved before the slow calendar answered").toBe(false);
+
+  // Once the feed answers, its events show without a reload.
+  await request.get(`${FEED_ORIGIN}/release/${key}`);
+  expect(await (await answer).json()).toEqual({ changed: true });
+  await expect(eventButtons(page, "Open house")).toBeVisible();
 });
