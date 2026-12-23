@@ -510,7 +510,8 @@ export const REMINDER_COPY = {
   device: {
     title: "This device",
     checking: "Checking this device…",
-    on: "Reminders are on for this device. Signing out pauses them here.",
+    // Log out ends every session of the adult (logOut in lib/auth/actions.ts), so it is not only "here".
+    on: "Reminders are on for this device. Logging out on any device pauses them on all your devices until you log in there again.",
     off: "Reminders are off for this device.",
     blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
     install: "On iPhone, add this app to your Home Screen, open it from there, sign in, then turn on reminders.",

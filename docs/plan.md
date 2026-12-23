@@ -211,7 +211,7 @@ So the sender never learns a title, a time, a count or a person (D-37), and the 
 
 **Tables** (migrations `20261223231500`, `20261223234500`, `20261223235500`)
 - `public.reminder_settings`: one row per adult: `mode` (`off`, `each`, `digest`), `lead_minutes` (10, 30, 60, 1440), `morning_hour` (6 to 9), `time_zone` (IANA, checked by a trigger). RLS: own row only for select, insert and update; no delete; anon has nothing. No row means Off.
-- `private.push_devices`: `user_id`, `session_id` (one device per sign-in session), `endpoint` (known push services only, by constraint), `last_alert_id` (what this device has already shown), `last_ticket_id`, `seen_at`. At most 10 per adult. A device is live only while its `auth.sessions` row exists, so signing out stops the wake-ups with no extra step.
+- `private.push_devices`: `user_id`, `session_id` (one device per sign-in session), `endpoint` (known push services only, by constraint), `last_alert_id` (what this device has already shown), `last_ticket_id`, `seen_at`. At most 10 per adult. A device is live only while its `auth.sessions` row exists, so signing out stops the wake-ups with no extra step. Log out ends **every** session of the adult (`logOut()` calls `signOut()` with the default scope), so logging out on one device pauses reminders on all of them. Each one resumes when the adult logs in there again.
 - `private.reminder_alerts`: the log that makes "once" true. Unique on (adult, event or series, date) and on (adult, digest day). `is_carried` marks a copy made when a series was edited: it counts as sent but is not shown.
 - `private.reminder_tickets`, and `private.reminder_config` (one row; `app_url` null = sending off, the state everywhere until a person sets it).
 
