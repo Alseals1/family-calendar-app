@@ -28,7 +28,7 @@ A tablet on the kitchen wall can show today and the next 7 days without anyone l
 
 Any browser in kiosk mode works too, for example Chromium with `--kiosk` on a Raspberry Pi, or an old iPad with Guided Access. Keep the tablet's date and time on automatic: a clock that is days off loads nothing.
 
-**The link is a key.** Anyone who has it can see your Family events around today, and it can appear in the browser history and in the host's request logs. If a device is lost, choose **Revoke** next to its name in Settings; the display stops within 5 minutes. A family can have 3 links at a time.
+**The link is a key.** Anyone who has it can see your Family events around today, and it can appear in the browser history and in the host's request logs. If a device is lost, choose **Revoke** next to its name in Settings; the display stops within 5 minutes once it is online. A tablet that is offline keeps showing its last events until then. A family can have 3 links at a time.
 
 ## Tech stack
 
