@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { COLOR_NAMES, EVENT_COPY, OVERLAP_COPY } from "../src/lib/copy";
+import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, OVERLAP_COPY } from "../src/lib/copy";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChildOnFamilyScreen } from "./helpers/children";
 import { createEvent } from "./helpers/events";
@@ -55,6 +55,64 @@ test("a shared child's two overlapping events show a warning that can be opened,
   await expect(notice(page)).toHaveCount(0);
   await page.reload();
   await expect(notice(page)).toBeVisible();
+});
+
+/** One adult with a child, Kai, on the agenda. */
+async function familyWithChild(page: Page, label: string) {
+  await registerAndConfirm(page, label);
+  await createFamily(page, { familyName: "The Overlap Family", colorName: COLOR_NAMES.blue });
+  await page.goto("/family");
+  await addChildOnFamilyScreen(page, "Kai", COLOR_NAMES.green);
+  await page.goto("/calendar?view=agenda");
+}
+
+test("a long unbroken title wraps inside the notice and the page does not scroll sideways", async ({ page }) => {
+  const link = `https://example.com/${"a".repeat(120)}`;
+  await familyWithChild(page, "overlap-long-title");
+  await createEvent(page, { title: link, visibility: "shared", members: ["Kai"], start: "15:00", end: "16:00" });
+  await createEvent(page, { title: "Art class", visibility: "shared", members: ["Kai"], start: "15:30", end: "16:30" });
+
+  for (const view of VIEWS) {
+    await page.goto(view);
+    const title = notice(page).getByRole("button", { name: link, exact: true });
+    await expect(title).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${view} scrolls sideways`).toBeLessThanOrEqual(0);
+    await expect(title).toHaveCSS("text-align", "left");
+  }
+});
+
+test("a dismissed warning stays dismissed after Month view, and returns when the clash changes", async ({ page }) => {
+  await familyWithChild(page, "overlap-dismiss");
+  await createEvent(page, { title: "Swim lesson", visibility: "shared", members: ["Kai"], start: "15:00", end: "16:00" });
+  await createEvent(page, { title: "Art class", visibility: "shared", members: ["Kai"], start: "15:30", end: "16:30" });
+
+  await notice(page).getByRole("button", { name: /^Dismiss/ }).click();
+  await expect(notice(page)).toHaveCount(0);
+
+  // Month has no warning, and going there and back is not a reload.
+  const views = page.getByRole("navigation", { name: CALENDAR_COPY.viewSwitcherLabel });
+  for (const name of [CALENDAR_COPY.views.month, CALENDAR_COPY.views.agenda, CALENDAR_COPY.views.week]) {
+    await views.getByRole("link", { name, exact: true }).click();
+    await expect(views.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(notice(page)).toHaveCount(0);
+  }
+  await views.getByRole("link", { name: CALENDAR_COPY.views.agenda, exact: true }).click();
+  await expect(views.getByRole("link", { name: CALENDAR_COPY.views.agenda, exact: true })).toHaveAttribute("aria-current", "page");
+
+  // Moving one event so the two clash at another time is a new warning.
+  await page.getByRole("button", { name: /^Art class,/ }).click();
+  const details = page.getByRole("dialog", { name: EVENT_COPY.detailsTitle });
+  await details.getByRole("button", { name: EVENT_COPY.edit }).click();
+  const edit = page.getByRole("dialog", { name: EVENT_COPY.editTitle });
+  await edit.getByLabel(EVENT_COPY.startTimeLabel).fill("15:45");
+  await edit.getByLabel(EVENT_COPY.endTimeLabel).fill("16:45");
+  await edit.getByRole("button", { name: EVENT_COPY.save }).click();
+  await expect(edit).toBeHidden();
+  await details.getByRole("button", { name: EVENT_COPY.close, exact: true }).first().click();
+  await expect(details).toBeHidden();
+  await expect(notice(page)).toBeVisible();
+  await expect(notice(page).getByRole("button", { name: "Art class", exact: true })).toBeVisible();
 });
 
 test("two events for different children do not show a warning", async ({ page }) => {

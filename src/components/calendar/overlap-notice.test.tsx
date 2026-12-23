@@ -83,8 +83,19 @@ describe("OverlapNotice", () => {
     show([pair(shortA, shortB, ["m-kid1"])]);
     for (const name of ["Gym", "PT"]) {
       const button = screen.getByRole("button", { name });
-      expect(button).toHaveClass("min-h-11", "min-w-11", "justify-center");
+      expect(button).toHaveClass("min-h-11", "min-w-11");
     }
+  });
+
+  it("left-aligns a title, short or wrapped, with the lines below it", () => {
+    show([first]);
+    expect(screen.getByRole("button", { name: "Swim lesson" })).toHaveClass("justify-start", "text-left");
+  });
+
+  it("lets a long unbroken title wrap inside its button", () => {
+    const link = event("link", `https://example.com/${"a".repeat(120)}`, "15:00", "16:00");
+    show([pair(link, art, ["m-kid1"])]);
+    expect(screen.getByText(link.title)).toHaveClass("min-w-0", "break-words");
   });
 
   it("dismisses only that pair", () => {
@@ -94,6 +105,28 @@ describe("OverlapNotice", () => {
     expect(screen.queryByRole("button", { name: "Swim lesson" })).toBeNull();
     expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "1 overlap" })).toBeInTheDocument();
+  });
+
+  it("shows a dismissed pair again when the two events now clash at a different time", () => {
+    const view = show([first]);
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
+    const rerender = (overlap: Overlap) =>
+      view.rerender(<OverlapNotice overlaps={[overlap]} members={members} timeZone={TZ} onOpenEvent={view.onOpenEvent} />);
+
+    // The same events at the same time (a fresh list from the server) stay dismissed.
+    rerender({ ...first });
+    expect(screen.queryByRole("region", { name: OVERLAP_COPY.regionLabel })).toBeNull();
+
+    // A later start, an earlier end, or both moved to another day is a new warning.
+    const movedStart = { ...first, start: localDateTimeToUtc("2026-12-04", "15:45", TZ) };
+    rerender(movedStart);
+    expect(screen.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+    rerender({ ...first, end: localDateTimeToUtc("2026-12-04", "15:45", TZ) });
+    expect(screen.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+
+    // Moving back to the dismissed clash hides it again.
+    rerender(first);
+    expect(screen.queryByRole("region", { name: OVERLAP_COPY.regionLabel })).toBeNull();
   });
 
   it("removes the whole region once the last pair is dismissed", () => {
