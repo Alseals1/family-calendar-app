@@ -181,7 +181,7 @@ select throws_ok($$select public.create_display_link('Kitchen')$$, 'P0001', 'no_
 reset role;
 
 select is(
-  (select l.token_hash from public.display_links l where l.label = 'Kitchen'),
+  (select l.token_hash from public.display_links l where l.family_id = '00000000-0000-0000-0000-0000000000f1' and l.label = 'Kitchen'),
   encode(sha256(convert_to(current_setting('t.kitchen'), 'UTF8')), 'hex'),
   'only the sha256 of the token is stored, and the label is trimmed');
 select is_empty(
@@ -189,7 +189,7 @@ select is_empty(
      where to_jsonb(l)::text like '%' || current_setting('t.kitchen') || '%'$$,
   'no column holds the token');
 select is(
-  (select l.created_by from public.display_links l where l.label = 'Kitchen'),
+  (select l.created_by from public.display_links l where l.family_id = '00000000-0000-0000-0000-0000000000f1' and l.label = 'Kitchen'),
   '00000000-0000-0000-0000-0000000000a1'::uuid, 'the creator comes from the session');
 
 -- ---------------------------------------------------------------------------
@@ -385,27 +385,27 @@ reset role;
 -- earlier visits are written by hand.
 -- ---------------------------------------------------------------------------
 
-select is((select last_seen_at from public.display_links where label = 'Kitchen'), now(),
+select is((select last_seen_at from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen'), now(),
   'the first call sets last_seen_at');
-update public.display_links set last_seen_at = now() - interval '30 minutes' where label = 'Kitchen';
+update public.display_links set last_seen_at = now() - interval '30 minutes' where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen';
 set local role anon;
 select public.display_snapshot(current_setting('t.kitchen'), pg_temp.today(), pg_temp.today() + interval '8 days') is not null as called \gset
 reset role;
-select is((select last_seen_at from public.display_links where label = 'Kitchen'), now() - interval '30 minutes',
+select is((select last_seen_at from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen'), now() - interval '30 minutes',
   'a call within the hour does not change it');
-update public.display_links set last_seen_at = now() - interval '61 minutes' where label = 'Kitchen';
+update public.display_links set last_seen_at = now() - interval '61 minutes' where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen';
 set local role anon;
 select public.display_snapshot(current_setting('t.kitchen'), pg_temp.today(), pg_temp.today() + interval '8 days') is not null as called \gset
 reset role;
-select is((select last_seen_at from public.display_links where label = 'Kitchen'), now(),
+select is((select last_seen_at from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen'), now(),
   'a call after an hour moves it');
 
 -- ---------------------------------------------------------------------------
 -- revoke_display_link
 -- ---------------------------------------------------------------------------
 
-select set_config('t.kitchen_id', (select id::text from public.display_links where label = 'Kitchen'), true);
-select set_config('t.hall_id', (select id::text from public.display_links where label = 'Hall'), true);
+select set_config('t.kitchen_id', (select id::text from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen'), true);
+select set_config('t.hall_id', (select id::text from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Hall'), true);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
@@ -415,7 +415,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a4","r
 select throws_ok($$select public.revoke_display_link(current_setting('t.kitchen_id')::uuid)$$,
   'P0001', 'display_link_not_found', 'U cannot revoke a link of F1');
 reset role;
-select is((select revoked_at from public.display_links where label = 'Kitchen'), null, 'the link of F1 is still active');
+select is((select revoked_at from public.display_links where family_id = '00000000-0000-0000-0000-0000000000f1' and label = 'Kitchen'), null, 'the link of F1 is still active');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
