@@ -5,8 +5,8 @@ import { CALENDAR_PATH, HOME_SCREEN_PATH, SETTINGS_PATH } from "@/lib/auth/redir
 import { fieldErrors } from "@/lib/auth/schemas";
 import { FEED_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
-import { addFeed, refreshFeed, refreshStaleFeeds, removeFeed, renameFeed, type FeedActionResult } from "./mutations";
-import { addFeedSchemaFor, feedIdSchema, renameFeedSchema, timeZoneSchema } from "./schemas";
+import { addFeed, refreshFeed, removeFeed, renameFeed, type FeedActionResult } from "./mutations";
+import { addFeedSchemaFor, feedIdSchema, renameFeedSchema, timeZoneOrUtc } from "./schemas";
 import { testOriginFromEnv } from "./test-origin";
 
 // Thin layer: validate with the shared zod schemas, then call the mutation with the request's
@@ -29,16 +29,10 @@ function done<T extends { status: string }>(result: T): T {
   return result;
 }
 
-/** A missing or unknown zone falls back to UTC; it only matters for floating feed times. */
-function zoneOf(timeZone: unknown): string {
-  const parsed = timeZoneSchema.safeParse(timeZone);
-  return parsed.success ? parsed.data : "UTC";
-}
-
 export async function addFeedAction(input: unknown, timeZone: unknown): Promise<FeedFormResult> {
   const parsed = addFeedSchemaFor(testOriginFromEnv()).safeParse(input);
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed) };
-  return done(await addFeed(await createClient(), parsed.data, zoneOf(timeZone)));
+  return done(await addFeed(await createClient(), parsed.data, timeZoneOrUtc(timeZone)));
 }
 
 export async function renameFeedAction(input: unknown): Promise<FeedFormResult> {
@@ -60,14 +54,7 @@ export async function removeFeedAction(id: unknown): Promise<FeedActionResult> {
 export async function refreshFeedAction(id: unknown, timeZone: unknown): Promise<FeedActionResult> {
   const parsed = feedIdSchema.safeParse(id);
   if (!parsed.success) return notFound;
-  const result = await refreshFeed(await createClient(), parsed.data, zoneOf(timeZone));
+  const result = await refreshFeed(await createClient(), parsed.data, timeZoneOrUtc(timeZone));
   revalidate();
   return result;
-}
-
-/** The automatic refresh after Home or Calendar loads (D-31). Returns whether anything changed. */
-export async function refreshStaleFeedsAction(timeZone: unknown): Promise<{ changed: boolean }> {
-  const { refreshed, changed } = await refreshStaleFeeds(await createClient(), zoneOf(timeZone));
-  if (refreshed > 0) revalidatePath(SETTINGS_PATH);
-  return { changed: changed > 0 };
 }

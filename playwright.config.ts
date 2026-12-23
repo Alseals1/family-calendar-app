@@ -4,6 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
 // whatever already listens on a port could test another worktree's server.
 // A busy port fails loudly; set E2E_PORT to pick another.
 const port = Number(process.env.E2E_PORT ?? 3100);
+// T23 (#78): the made-up feed for calendar-feeds.spec.ts. The app opens exactly this origin
+// through the test-only CALENDAR_FEED_TEST_ORIGIN, and only because the site URL is local.
+const feedPort = Number(process.env.E2E_FEED_PORT ?? 3199);
+export const FEED_ORIGIN = `http://127.0.0.1:${feedPort}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -62,12 +66,21 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: process.env.CI
-      ? `npm run start -- -p ${port}`
-      : `npm run dev -- -p ${port}`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: process.env.CI
+        ? `npm run start -- -p ${port}`
+        : `npm run dev -- -p ${port}`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { CALENDAR_FEED_TEST_ORIGIN: FEED_ORIGIN },
+    },
+    {
+      command: `node e2e/helpers/feed-server.mjs ${feedPort}`,
+      url: `${FEED_ORIGIN}/`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
 });

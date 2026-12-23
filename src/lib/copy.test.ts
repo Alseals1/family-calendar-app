@@ -44,7 +44,15 @@ describe("FEED_COPY (T23, #78)", () => {
 
   it("says who added a feed and when it was last refreshed", () => {
     expect(FEED_COPY.addedBy("Sam")).toBe("Added by Sam");
-    expect(FEED_COPY.lastRefreshed("Dec 16, 3:00 PM")).toBe("Last refreshed Dec 16, 3:00 PM");
+    expect(FEED_COPY.lastRefreshedLabel).toBe("Last refreshed");
     expect(FEED_COPY.neverRefreshed).toMatch(/\S/);
+  });
+});
+
+describe("CALENDAR_COPY.eventLabel with an imported source (T23, #78)", () => {
+  it("puts the source after the repeat", () => {
+    expect(CALENDAR_COPY.eventLabel("Practice", "4:00 PM", { repeats: "repeats weekly", imported: "imported from Club" })).toBe(
+      "Practice, 4:00 PM, repeats weekly, imported from Club",
+    );
   });
 });

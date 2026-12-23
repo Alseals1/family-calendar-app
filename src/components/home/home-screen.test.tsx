@@ -16,6 +16,8 @@ vi.mock("@/lib/events/actions", () => ({
   updateEventAction: vi.fn(),
   deleteEventAction: vi.fn(),
 }));
+// FeedAutoRefresh (T23) needs the app router; it has its own tests.
+vi.mock("@/components/feeds/feed-auto-refresh", () => ({ FeedAutoRefresh: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // Made-up members. The ids are valid UUIDs because the form runs the shared zod schema.

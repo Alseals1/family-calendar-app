@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
-import { EVENT_COPY, REPEAT_COPY } from "@/lib/copy";
+import { EVENT_COPY, FEED_COPY, REPEAT_COPY } from "@/lib/copy";
 import { fromAllDayRange } from "@/lib/dates/all-day";
 import { eventDays } from "@/lib/dates/ranges";
 import { isOwnPrivateMark } from "./privacy-mark";
@@ -77,12 +77,19 @@ export function formatOverlapWhen(start: string, end: string, timeZone: string):
 
 /**
  * The parts of an event's accessible name after its title and time: cancelled and how it repeats
- * (T21), and whether it is the viewer's own private event (D-28, see `isOwnPrivateMark`).
+ * (T21), and whether it is the viewer's own private event (D-28, see `isOwnPrivateMark`), and an imported event's source (T23).
  */
-export function eventLabelParts(event: CalendarEvent): { cancelled: boolean; repeats?: string; private: boolean } {
+export function eventLabelParts(event: CalendarEvent): {
+  cancelled: boolean;
+  repeats?: string;
+  private: boolean;
+  imported?: string;
+} {
   return {
     cancelled: event.isCancelled,
     repeats: event.repeat ? REPEAT_COPY.repeatsLabel[event.repeat.rule] : undefined,
     private: isOwnPrivateMark(event),
+    // T23 (#78): an imported event's name ends with where it comes from (spec criterion 4).
+    imported: event.feedId && event.feedName ? FEED_COPY.importedFromLabel(event.feedName) : undefined,
   };
 }

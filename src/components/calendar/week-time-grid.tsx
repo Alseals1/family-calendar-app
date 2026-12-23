@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Lock, Repeat } from "lucide-react";
+import { CalendarArrowDown, Lock, Repeat } from "lucide-react";
 import { hourLabel } from "@/lib/calendar/labels";
 import { HOUR_HEIGHT, initialScrollHour, layoutDay, type TimedBlock } from "@/lib/calendar/day-layout";
 import { readableTextColor } from "@/lib/colors/contrast";
@@ -65,6 +65,7 @@ function Block({
       {event.repeat && !event.isCancelled ? (
         <Repeat aria-hidden="true" className="ml-1 inline size-4 align-text-bottom" />
       ) : null}
+      {event.feedId ? <CalendarArrowDown aria-hidden="true" className="ml-1 inline size-4 align-text-bottom" /> : null}
     </button>
   );
 }

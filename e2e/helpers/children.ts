@@ -32,11 +32,8 @@ function supabaseEnv(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
-/** Adds a child to the family of the adult with these credentials. Returns the child's member id. */
-export async function addChild(
-  { email, password }: { email: string; password: string },
-  { name, color }: { name: string; color: string },
-): Promise<string> {
+/** A client signed in as the adult with these credentials, and their family. */
+export async function signedInClient({ email, password }: { email: string; password: string }) {
   const { url, anonKey } = supabaseEnv();
   const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const signedIn = await client.auth.signInWithPassword({ email, password });
@@ -45,10 +42,18 @@ export async function addChild(
 
   const mine = await client.from("family_members").select("family_id").eq("user_id", userId).single();
   if (mine.error) throw mine.error;
+  return { client, userId, familyId: mine.data.family_id as string };
+}
 
+/** Adds a child to the family of the adult with these credentials. Returns the child's member id. */
+export async function addChild(
+  credentials: { email: string; password: string },
+  { name, color }: { name: string; color: string },
+): Promise<string> {
+  const { client, familyId } = await signedInClient(credentials);
   const child = await client
     .from("family_members")
-    .insert({ family_id: mine.data.family_id, member_type: "child", member_name: name, calendar_color: color })
+    .insert({ family_id: familyId, member_type: "child", member_name: name, calendar_color: color })
     .select("id")
     .single();
   if (child.error) throw child.error;
