@@ -9,7 +9,7 @@
 -- C = jordan, adult of F2; U = riley, no family.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(93);
+select plan(94);
 
 -- ---------------------------------------------------------------------------
 -- Structure
@@ -64,7 +64,7 @@ select ok(
   'only authenticated can execute the two write functions');
 -- An exact list: a function added later that anon can run fails here.
 select results_eq(
-  $$select p.proname::text from pg_proc p
+  $$select p.proname::text collate "default" from pg_proc p
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('anon', p.oid, 'execute')
      order by 1$$,
@@ -260,8 +260,7 @@ select results_eq(
         '00000000-0000-0000-0000-000000000e03', '00000000-0000-0000-0000-000000000e04',
         '00000000-0000-0000-0000-000000000e07', '00000000-0000-0000-0000-000000000e08',
         '00000000-0000-0000-0000-000000000e09'],
-  'it returns the one-off, the all-day event, the series, its moved and cancelled dates, and the
-   ended series of a date moved into the window; nothing outside the window');
+  'it returns the one-off, the all-day event, both series and their changed dates, and nothing outside the window');
 select results_eq(
   $$select e ->> 'is_cancelled' from jsonb_array_elements(current_setting('t.snap')::jsonb -> 'events') e
      where e ->> 'id' = '00000000-0000-0000-0000-000000000e08'$$,
@@ -308,6 +307,8 @@ select unalike(current_setting('t.snap'), '%Jordan%', 'the link of F1 returns no
 -- ---------------------------------------------------------------------------
 
 reset role;
+-- No caller while the fixtures are written: check_series_row looks at the role in the JWT.
+set local request.jwt.claims = '';
 insert into public.events (id, family_id, created_by, title, start_time, end_time, visibility, calendar_type,
                            repeat_rule, repeat_time_zone) values
   ('00000000-0000-0000-0000-000000000e11', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1',
