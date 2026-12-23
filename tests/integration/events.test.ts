@@ -203,4 +203,19 @@ describe("listEventsInRange", () => {
     expect(ids.indexOf(early)).toBeLessThan(ids.indexOf(late));
     for (const id of [late, early, outside]) await ok(deleteEvent(a.client, id));
   });
+
+  it("returns every event past the API's 1,000-row cap, including the last one", async () => {
+    // Same start time for all but the last, so the pages only stay apart through the id tie-breaker.
+    runLocalSql(`
+      insert into public.events (family_id, created_by, title, start_time, end_time, visibility, calendar_type)
+      select '${families.f1}', '${a.id}', 'Bulk ' || n, '2027-03-02T10:00:00Z', '2027-03-02T11:00:00Z', 'family', 'family'
+      from generate_series(1, 1200) n;`);
+    const last = await ok(createEvent(a.client, input({ title: "Last", startTime: "2027-03-05T10:00:00.000Z", endTime: "2027-03-05T11:00:00.000Z" })));
+    const events = await listEventsInRange(a.client, { start: new Date("2027-03-01T00:00:00Z"), end: new Date("2027-03-08T00:00:00Z") });
+    expect(events).toHaveLength(1201);
+    expect(new Set(events.map((e) => e.id)).size).toBe(1201);
+    expect(events.at(-1)?.id).toBe(last);
+    runLocalSql(`delete from public.events where family_id = '${families.f1}' and title like 'Bulk %';`);
+    await ok(deleteEvent(a.client, last));
+  });
 });

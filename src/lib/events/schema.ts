@@ -179,6 +179,10 @@ export type CalendarEvent = {
   /** A cancelled occurrence stays on the calendar, labelled (D-20). */
   isCancelled: boolean;
   repeat: Repeat | null;
+  /** T23 (#78): the subscribed calendar an imported event comes from; null for every other event. */
+  feedId: string | null;
+  /** The feed's name, shown as "Imported from …"; null when not imported. */
+  feedName: string | null;
 };
 
 /** Narrows the database's plain-string columns. A value outside the enums throws instead of being cast. */

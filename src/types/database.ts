@@ -9,6 +9,99 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      calendar_feed_sources: {
+        Row: {
+          created_at: string
+          created_by: string
+          family_id: string
+          feed_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          family_id: string
+          feed_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          family_id?: string
+          feed_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_feed_sources_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_feed_sources_feed_fk"
+            columns: ["feed_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_feeds"
+            referencedColumns: ["id", "family_id"]
+          },
+        ]
+      }
+      calendar_feeds: {
+        Row: {
+          created_at: string
+          created_by: string
+          event_count: number
+          family_id: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          last_refreshed_at: string | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          event_count?: number
+          family_id: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_refreshed_at?: string | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          event_count?: number
+          family_id?: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_refreshed_at?: string | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_feeds_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_feeds_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_assignments: {
         Row: {
           event_id: string
@@ -52,7 +145,10 @@ export type Database = {
           created_by: string
           description: string | null
           end_time: string
+          external_recurrence_id: string | null
+          external_uid: string | null
           family_id: string
+          feed_id: string | null
           id: string
           is_all_day: boolean
           is_cancelled: boolean
@@ -73,7 +169,10 @@ export type Database = {
           created_by: string
           description?: string | null
           end_time: string
+          external_recurrence_id?: string | null
+          external_uid?: string | null
           family_id: string
+          feed_id?: string | null
           id?: string
           is_all_day?: boolean
           is_cancelled?: boolean
@@ -94,7 +193,10 @@ export type Database = {
           created_by?: string
           description?: string | null
           end_time?: string
+          external_recurrence_id?: string | null
+          external_uid?: string | null
           family_id?: string
+          feed_id?: string | null
           id?: string
           is_all_day?: boolean
           is_cancelled?: boolean
@@ -123,6 +225,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "families"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_feed_fk"
+            columns: ["feed_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_feeds"
+            referencedColumns: ["id", "family_id"]
           },
           {
             foreignKeyName: "events_series_fk"
@@ -342,7 +451,19 @@ export type Database = {
         }[]
       }
       leave_family: { Args: never; Returns: undefined }
+      record_calendar_feed_error: {
+        Args: { p_error: string; p_feed_id: string }
+        Returns: undefined
+      }
+      refresh_calendar_feed: {
+        Args: { p_events: Json; p_feed_id: string; p_fetched_at: string }
+        Returns: number
+      }
       remove_member: { Args: { member_id: string }; Returns: undefined }
+      set_imported_event_assignments: {
+        Args: { p_event_id: string; p_member_ids: string[] }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
