@@ -1,13 +1,13 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Overlap } from "@/lib/calendar/overlaps";
 import { OVERLAP_COPY } from "@/lib/copy";
 import { formatOverlapWhen } from "@/lib/events/format";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { useOverlapDismissals } from "./overlap-dismissals";
 
 type OverlapNoticeProps = {
   overlaps: Overlap[];
@@ -35,16 +35,14 @@ const dismissalKey = (overlap: Overlap) => `${overlap.key}|${overlap.start}|${ov
 /**
  * The overlap warning (T22, D-25, DESIGN.md "Overlap notice"): a list of the pairs of events the
  * viewer can see that overlap in time and share a person. Each title opens that event; Dismiss hides
- * one pair's clash until the page reloads (the dismissals are not stored anywhere, so this component
- * must stay mounted, even with nothing to show). It only formats what
- * `findOverlaps` found in the rows the view already draws. With nothing to show it renders nothing.
+ * one pair's clash until the page reloads, on Home and Calendar alike (`OverlapDismissalsProvider`).
+ * It only formats what `findOverlaps` found in the rows the view already draws. With nothing to show it
+ * renders nothing.
  */
 export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent }: OverlapNoticeProps) {
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
+  const { dismissed, dismiss } = useOverlapDismissals();
   const shown = overlaps.filter((overlap) => !dismissed.has(dismissalKey(overlap)));
   if (shown.length === 0) return null;
-
-  const dismiss = (key: string) => setDismissed((current) => new Set(current).add(key));
 
   return (
     <section aria-label={OVERLAP_COPY.regionLabel} className="rounded-control border border-border bg-surface">

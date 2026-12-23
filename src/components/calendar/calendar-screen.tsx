@@ -156,7 +156,6 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
             nav={navWithFilters(toolbarNav({ view, month: monthOf(anchor), anchor, weekStartsOn }), filters)}
             onToday={() => setSelectedDate(null)}
           />
-          {/* In every view: month has no overlaps to draw, but unmounting would forget the dismissals. */}
           <OverlapNotice overlaps={overlaps} members={members} timeZone={timeZone} onOpenEvent={dialogs.openDetails} />
           <CalendarBody
             view={view}
