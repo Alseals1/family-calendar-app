@@ -2,13 +2,17 @@
 
 import { Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { OverlapNotice } from "@/components/calendar/overlap-notice";
 import { EventDialogs } from "@/components/events/event-dialogs";
 import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
 import { useEventDialogs } from "@/components/events/use-event-dialogs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { localDateKey } from "@/lib/calendar/month-grid";
+import { findOverlaps } from "@/lib/calendar/overlaps";
+import { rangeDays } from "@/lib/calendar/week";
 import { EVENT_COPY, NAV_COPY } from "@/lib/copy";
+import { HOME_UPCOMING_DAYS } from "@/lib/dates/ranges";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
 import { applyScope } from "@/lib/events/scope-filter";
@@ -36,6 +40,9 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
   const visible = applyScope(events, "all", userId);
   const today = timeZone ? localDateKey(new Date(), timeZone) : null;
 
+  // Today and the next 7 days, the days the schedule lists. Only what is drawn is compared.
+  const overlaps = timeZone && today ? findOverlaps(visible, members, rangeDays(today, 1 + HOME_UPCOMING_DAYS), timeZone) : [];
+
   const openCreate = () => {
     if (!today) return;
     setOpenedAt(new Date());
@@ -61,6 +68,7 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
       {timeZone && today ? (
         <>
           <HomeDate dateKey={today} />
+          <OverlapNotice overlaps={overlaps} members={members} timeZone={timeZone} onOpenEvent={dialogs.openDetails} />
           <HomeSchedule
             today={today}
             timeZone={timeZone}

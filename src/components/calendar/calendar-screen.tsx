@@ -9,6 +9,7 @@ import { useEventDialogs } from "@/components/events/use-event-dialogs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { localDateKey, monthOf, newEventDate, type MonthKey } from "@/lib/calendar/month-grid";
+import { findOverlaps } from "@/lib/calendar/overlaps";
 import { filtersHref, parseMemberIds, parseScope, withFilters, type CalendarFilters } from "@/lib/calendar/filters";
 import { switchTargets, toolbarNav, viewCookie, type CalendarView, type ToolbarNav } from "@/lib/calendar/view";
 import { newEventDateInDays, rangeDays, weekDays } from "@/lib/calendar/week";
@@ -21,6 +22,7 @@ import { applyScope, shownEvents } from "@/lib/events/scope-filter";
 import { CalendarBody } from "./calendar-body";
 import { DayEventsDialog } from "./day-events-dialog";
 import { MemberFilter } from "./member-filter";
+import { OverlapNotice } from "./overlap-notice";
 import { ScopeSwitcher } from "./scope-switcher";
 import { CalendarToolbar } from "./toolbar";
 import { useWideScreen } from "./use-wide-screen";
@@ -98,6 +100,13 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
   // The first shown day: the 1st of the month, or the URL's day (else today) for a week or agenda.
   const anchor = view === "month" ? (shownMonth ? `${shownMonth}-01` : null) : (date ?? today);
 
+  // The warning covers week and agenda only, and only the events drawn (`shown`), so it never names
+  // one the filter hides. It waits for the time zone, like the views.
+  const overlaps =
+    timeZone && anchor && view !== "month"
+      ? findOverlaps(shown, members, shownDays(view, anchor, weekStartsOn), timeZone)
+      : [];
+
   const openCreate = (day?: DateKey) => {
     setOpenedAt(new Date());
     dialogs.openCreate(day);
@@ -147,6 +156,7 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
             nav={navWithFilters(toolbarNav({ view, month: monthOf(anchor), anchor, weekStartsOn }), filters)}
             onToday={() => setSelectedDate(null)}
           />
+          <OverlapNotice overlaps={overlaps} members={members} timeZone={timeZone} onOpenEvent={dialogs.openDetails} />
           <CalendarBody
             view={view}
             anchor={anchor}

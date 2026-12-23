@@ -453,6 +453,20 @@ export const CALENDAR_COPY = {
   todayBadge: "Today",
 } as const;
 
+/** The overlap warning (T22, D-25): two events the viewer can see that share a time and a person. */
+export const OVERLAP_COPY = {
+  regionLabel: "Overlapping events",
+  heading: (n: number) => (n === 1 ? "1 overlap" : `${n} overlaps`),
+  and: "and",
+  overlap: "overlap",
+  /** "For Mia", "For Mia and Sam", "For Mia, Leo and Sam". */
+  people: (names: string[]) =>
+    `For ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("")}`,
+  dismiss: "Dismiss",
+  /** Starts with the visible word (WCAG 2.5.3). */
+  dismissLabel: (a: string, b: string) => `Dismiss overlap of ${a} and ${b}`,
+} as const;
+
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.
 export const VISIBILITY_LABELS: Record<"private" | "shared" | "family", string> = {
   private: "Private — Only you",
