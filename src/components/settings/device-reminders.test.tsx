@@ -122,6 +122,12 @@ describe("DeviceReminders", () => {
     expect(sub.unsubscribe).toHaveBeenCalled();
   });
 
+  it("says that logging out anywhere pauses every device, since log out ends every session", async () => {
+    browser({ permission: "granted", subscription: makeSub(ENDPOINT) });
+    render(<DeviceReminders publicKey={PUBLIC_KEY} />);
+    expect(await screen.findByText(/logging out on any device pauses them on all your devices/i)).toBeInTheDocument();
+  });
+
   it("undoes the subscription when the server refuses, and says so", async () => {
     vi.mocked(turnOnReminders).mockResolvedValue({ ok: false, formError: REMINDER_COPY.deviceFailed });
     browser();
