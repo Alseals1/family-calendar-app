@@ -143,6 +143,18 @@ describe("refreshFeed", () => {
     expect(rpcs[0].args.p_error).toBe("not_a_calendar");
   });
 
+  it("records timeout when the calendar takes too much work to read", { timeout: 5_000 }, async () => {
+    const { client, rpcs } = fakeClient({
+      "calendar_feeds.select": [{ data: feedRow(), error: null }],
+      "calendar_feed_sources.select": [{ data: { url: URL_SECRET }, error: null }],
+      "rpc.record_calendar_feed_error": [{ data: null, error: null }],
+    });
+    const never = CALENDAR.replace("SUMMARY:", "RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30\r\nSUMMARY:");
+    const result = await refreshFeed(client, FEED, "UTC", { now: () => NOW, fetchText: fetcher({ ok: true, text: never }) });
+    expect(result).toEqual({ status: "error", formError: FEED_COPY.errors.timeout });
+    expect(rpcs).toEqual([{ name: "record_calendar_feed_error", args: { p_feed_id: FEED, p_error: "timeout" } }]);
+  });
+
   it("does not refresh another adult's feed", async () => {
     const { client, calls } = fakeClient({ "calendar_feeds.select": [{ data: feedRow({ created_by: OTHER }), error: null }] });
     const fetchText = fetcher({ ok: true, text: CALENDAR });

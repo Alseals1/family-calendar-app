@@ -308,3 +308,114 @@ describe("parseFeed: limits and bad input", () => {
     expect(result.skipped).toBe(1);
   });
 });
+
+describe("parseFeed: cancelled events (STATUS:CANCELLED)", () => {
+  const weekly = (...extra: string[]) =>
+    vevent([
+      "UID:practice@example.test",
+      "DTSTART:20300107T160000Z",
+      "DTEND:20300107T170000Z",
+      "RRULE:FREQ=WEEKLY;COUNT=3",
+      "SUMMARY:Practice",
+      ...extra,
+    ]);
+  const override = (rid: string, ...extra: string[]) =>
+    vevent([
+      "UID:practice@example.test",
+      `RECURRENCE-ID:${rid}`,
+      "DTSTART:20300115T180000Z",
+      "DTEND:20300115T190000Z",
+      "SUMMARY:Practice (moved)",
+      ...extra,
+    ]);
+  const starts = (text: string) => parsed(text).events.map((e) => e.startTime);
+
+  it("leaves out a cancelled one-off event, and does not count it as unreadable", () => {
+    const game = (uid: string, status: string) =>
+      vevent([`UID:${uid}@example.test`, "DTSTART:20300116T090000Z", "DTEND:20300116T100000Z", "SUMMARY:Soccer game", `STATUS:${status}`]);
+    const result = parsed(calendar(game("off", "CANCELLED"), game("off-lower", "cancelled"), game("on", "CONFIRMED"), game("maybe", "TENTATIVE")));
+    expect(result.events.map((e) => e.uid).sort()).toEqual(["maybe@example.test", "on@example.test"]);
+    expect(result.skipped).toBe(0);
+  });
+
+  it("removes the date a cancelled override names, and keeps the rest of the series", () => {
+    const result = parsed(calendar(weekly(), override("20300114T160000Z", "STATUS:CANCELLED")));
+    expect(result.events.map((e) => e.startTime)).toEqual(["2030-01-07T16:00:00.000Z", "2030-01-21T16:00:00.000Z"]);
+    expect(result.skipped).toBe(0);
+  });
+
+  it("leaves out a cancelled override that has no date to replace", () => {
+    expect(parsed(calendar(override("20300114T160000Z", "STATUS:CANCELLED")))).toMatchObject({ events: [], skipped: 0 });
+  });
+
+  it("leaves out the whole series, moved dates included, when its master is cancelled", () => {
+    expect(starts(calendar(weekly("STATUS:CANCELLED"), override("20300114T160000Z")))).toEqual([]);
+  });
+});
+
+describe("parseFeed: a date-only RECURRENCE-ID on a timed series", () => {
+  const series = vevent([
+    "UID:club@example.test",
+    "DTSTART;TZID=America/Denver:20300107T180000",
+    "DTEND;TZID=America/Denver:20300107T190000",
+    "RRULE:FREQ=WEEKLY;COUNT=3",
+    "SUMMARY:Club",
+  ]);
+  const moved = (rid: string, summary: string, ...extra: string[]) =>
+    vevent([
+      "UID:club@example.test",
+      rid,
+      "DTSTART;TZID=America/Denver:20300115T180000",
+      "DTEND;TZID=America/Denver:20300115T190000",
+      `SUMMARY:${summary}`,
+      ...extra,
+    ]);
+
+  it("replaces the occurrence on that local date instead of adding a second one", () => {
+    // 18:00 in Denver is the next day in UTC, so this also proves the date is the event's own.
+    const result = parsed(calendar(series, moved("RECURRENCE-ID;VALUE=DATE:20300114", "Club (moved)")));
+    expect(result.events.map((e) => [e.title, e.recurrenceId, e.startTime])).toEqual([
+      ["Club", "2030-01-08T01:00:00.000Z", "2030-01-08T01:00:00.000Z"],
+      ["Club (moved)", "2030-01-15T01:00:00.000Z", "2030-01-16T01:00:00.000Z"],
+      ["Club", "2030-01-22T01:00:00.000Z", "2030-01-22T01:00:00.000Z"],
+    ]);
+  });
+
+  it("prefers the override that names the exact time", () => {
+    const exact = moved("RECURRENCE-ID;TZID=America/Denver:20300114T180000", "Exact");
+    const { events } = parsed(calendar(series, moved("RECURRENCE-ID;VALUE=DATE:20300114", "By date"), exact));
+    expect(events.find((e) => e.recurrenceId === "2030-01-15T01:00:00.000Z")?.title).toBe("Exact");
+  });
+
+  it("removes the date when that override is cancelled", () => {
+    const { events } = parsed(calendar(series, moved("RECURRENCE-ID;VALUE=DATE:20300114", "Club", "STATUS:CANCELLED")));
+    expect(events.map((e) => e.startTime)).toEqual(["2030-01-08T01:00:00.000Z", "2030-01-22T01:00:00.000Z"]);
+  });
+});
+
+describe("parseFeed: the limit on the work one feed can cause", () => {
+  const good = vevent(["UID:good@example.test", "DTSTART:20300116T090000Z", "DTEND:20300116T100000Z", "SUMMARY:Good"]);
+  const repeating = (uid: string, start: string, rule: string) =>
+    vevent([`UID:${uid}@example.test`, `DTSTART:${start}`, "DURATION:PT1M", `RRULE:${rule}`, "SUMMARY:R"]);
+
+  // ical.js loops inside one next() call for these, so only a limit on the whole parse can stop it.
+  it.each([
+    "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30",
+    "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30;UNTIL=20310101T000000Z",
+    "FREQ=DAILY;BYMONTH=4;BYMONTHDAY=31;COUNT=3",
+  ])("stops on a rule that never matches: %s", { timeout: 5_000 }, (rule) => {
+    const text = calendar(good, repeating("never", "20300101T100000Z", rule));
+    expect(parseFeed(text, { now: NOW, fallbackTimeZone: FALLBACK })).toEqual({ ok: false, error: "timeout" });
+  });
+
+  it("stops on many rules with tiny steps from long ago", { timeout: 5_000 }, () => {
+    const many = Array.from({ length: 50 }, (_, i) => repeating(`tiny${i}`, "19700101T000000Z", "FREQ=MINUTELY"));
+    expect(parseFeed(calendar(...many), { now: NOW, fallbackTimeZone: FALLBACK })).toEqual({ ok: false, error: "timeout" });
+  });
+
+  it("still reads a busy calendar with many old weekly series", { timeout: 5_000 }, () => {
+    const many = Array.from({ length: 25 }, (_, i) => repeating(`old${i}`, "20150105T100000Z", "FREQ=WEEKLY"));
+    const { events } = parsed(calendar(...many));
+    expect(new Set(events.map((e) => e.uid)).size).toBe(25);
+  });
+});
