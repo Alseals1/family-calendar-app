@@ -130,3 +130,44 @@ test("an event saves while a slow calendar is still refreshing in the background
     await removeFeed();
   }
 });
+
+test("adding a calendar says when its link can't be read or has no events", async ({ page }) => {
+  await registerAndConfirm(page, "feed-messages");
+  await createFamily(page, { familyName: "The Unread Feed Family", colorName: COLOR_NAMES.green });
+  await page.goto("/settings");
+  const section = page.getByRole("region", { name: FEED_COPY.sectionTitle });
+  const item = section.getByRole("listitem").filter({ hasText: FEED_NAME });
+  const alert = section.getByRole("alert");
+  const name = section.getByLabel(FEED_COPY.nameLabel);
+  const link = section.getByLabel(FEED_COPY.urlLabel);
+
+  async function add(path: string) {
+    await name.fill(FEED_NAME);
+    await link.fill(`${FEED_ORIGIN}${path}`);
+    await section.getByRole("button", { name: FEED_COPY.addSubmit }).click();
+  }
+  // Every feed is removed again: the pgTAP files count all feeds in the shared local database.
+  async function remove() {
+    await item.getByRole("button", { name: FEED_COPY.removeLabel(FEED_NAME) }).click();
+    await page.getByRole("button", { name: FEED_COPY.removeConfirm }).click();
+    await expect(item).toHaveCount(0);
+  }
+
+  // A web page instead of a calendar: saved, and the form says it could not be read.
+  await add("/page.html");
+  await expect(alert).toHaveText(FEED_COPY.addedUnread(FEED_COPY.errors.not_a_calendar));
+  await expect(item.getByText(FEED_COPY.errors.not_a_calendar)).toBeVisible();
+  await expect(page.getByText(FEED_COPY.addedToast)).toHaveCount(0);
+  await expect(name).toHaveValue("");
+  await expect(link).toHaveValue("");
+  await expectNoA11yViolations(page, "/settings with a calendar that could not be read");
+  await remove();
+  await expect(alert).toHaveCount(0);
+
+  // A calendar with nothing in it: read, and it says no events came in.
+  await add("/empty.ics");
+  await expect(page.getByText(FEED_COPY.addedNoEventsToast)).toBeVisible();
+  await expect(item.getByText(/^Last refreshed/)).toBeVisible();
+  await expect(page.getByText(FEED_COPY.addedToast, { exact: true })).toHaveCount(0);
+  await remove();
+});

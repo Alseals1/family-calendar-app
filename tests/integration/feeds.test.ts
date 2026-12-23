@@ -182,4 +182,19 @@ describe("calendar subscriptions", () => {
     expect(data).toEqual([{ id: feedId }]);
     expect(await importedRows(b)).toHaveLength(0);
   });
+
+  it("keeps a feed whose first refresh fails, and says why", async () => {
+    const result = await addFeed(
+      a.client,
+      { name: "Missing file", url: `${origin}/school/secret-token/missing.ics` },
+      "UTC",
+      viaTestOrigin,
+    );
+    expect(result).toMatchObject({ status: "unread", reason: FEED_COPY.errors.http_error });
+    expect(JSON.stringify(result)).not.toContain("secret-token");
+    const id = result.status === "unread" ? result.id : "";
+    const { data } = await a.client.from("calendar_feeds").select("last_error, last_refreshed_at").eq("id", id);
+    expect(data).toEqual([{ last_error: "http_error", last_refreshed_at: null }]);
+    await a.client.from("calendar_feeds").delete().eq("id", id);
+  });
 });

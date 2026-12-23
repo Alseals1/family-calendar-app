@@ -57,6 +57,16 @@ createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/calendar; charset=utf-8" }).end(calendar());
     return;
   }
+  // A web page pasted by mistake, and a real calendar with nothing in it (#139).
+  if (req.url === "/page.html") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><title>Example Elementary</title>");
+    return;
+  }
+  if (req.url === "/empty.ics") {
+    const empty = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Example Elementary//E2E fixture//EN", "END:VCALENDAR", ""];
+    res.writeHead(200, { "content-type": "text/calendar; charset=utf-8" }).end(empty.join("\r\n"));
+    return;
+  }
   // The root answers too, so Playwright can tell the server is up.
   res.writeHead(req.url === "/" ? 200 : 404).end();
 }).listen(port, "127.0.0.1");
