@@ -25,14 +25,18 @@ export function DisplayToday({ events, now, rows }: DisplayTodayProps) {
   const nowRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const { allDay, past, upcoming } = splitAtNow(events, now);
-  const pinned = allDay.slice(0, PINNED_ALL_DAY);
-  const moreAllDay = allDay.slice(PINNED_ALL_DAY);
+  // A cancelled event must not take the place of one that is on.
+  const byImportance = [...allDay.filter((event) => !event.isCancelled), ...allDay.filter((event) => event.isCancelled)];
+  const pinned = byImportance.slice(0, PINNED_ALL_DAY);
+  const moreAllDay = byImportance.slice(PINNED_ALL_DAY);
   return (
     <DisplayColumn
       title={HOME_COPY.todayHeading}
       tick={now.getTime()}
       followRef={nowRef}
       tightFollowRef={pinned.length > 0 ? lineRef : undefined}
+      // With nothing left today, the rows above the line can use the space below it.
+      fromTopRef={upcoming.length === 0 ? lineRef : undefined}
       pinned={pinned.length > 0 ? <EventList events={pinned} {...rows} compact /> : null}
       hiddenAbove={moreAllDay.length > 0 ? DISPLAY_COPY.moreAllDay(moreAllDay.length) : undefined}
     >

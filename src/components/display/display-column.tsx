@@ -19,6 +19,8 @@ type DisplayColumnProps = {
   followRef?: RefObject<HTMLElement | null>;
   /** Under `pinned` rows there is less room: this goes to the top when not everything from `followRef` on fits. */
   tightFollowRef?: RefObject<HTMLElement | null>;
+  /** When everything down to the end of this fits, the column stays at its top. */
+  fromTopRef?: RefObject<HTMLElement | null>;
   /** Stays between the heading and the part that scrolls. */
   pinned?: ReactNode;
   /** Says which rows are at the top of the scrolling part, once they are scrolled out of view. */
@@ -31,7 +33,16 @@ type DisplayColumnProps = {
  * fits; nobody scrolls a tablet on a wall, so the column returns to its place on its own and says
  * "More below" when rows are hidden. On a portrait screen it is a plain block and the page scrolls.
  */
-export function DisplayColumn({ title, tick, followRef, tightFollowRef, pinned, hiddenAbove, children }: DisplayColumnProps) {
+export function DisplayColumn({
+  title,
+  tick,
+  followRef,
+  tightFollowRef,
+  fromTopRef,
+  pinned,
+  hiddenAbove,
+  children,
+}: DisplayColumnProps) {
   const headingId = useId();
   const regionRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -59,11 +70,13 @@ export function DisplayColumn({ title, tick, followRef, tightFollowRef, pinned, 
     const topOf = (ref?: RefObject<HTMLElement | null>) => Math.max(0, (ref?.current?.offsetTop ?? 0) - SCROLL_SLACK);
     let top = topOf(followRef);
     if (tightFollowRef?.current && height - top > region.clientHeight) top = topOf(tightFollowRef);
+    const last = fromTopRef?.current;
+    if (last && last.offsetTop + last.offsetHeight <= region.clientHeight) top = 0;
     // Near the end of the day the column could not scroll that far, and would cut a row in half at the top.
     const overflows = height > region.clientHeight;
     spacer.style.height = `${overflows ? Math.max(0, top + region.clientHeight - height) : 0}px`;
     region.scrollTop = top;
-  }, [followRef, tightFollowRef]);
+  }, [followRef, tightFollowRef, fromTopRef]);
 
   useEffect(settle, [settle, tick]);
 
