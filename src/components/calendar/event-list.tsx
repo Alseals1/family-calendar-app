@@ -12,13 +12,14 @@ type EventListProps = {
   whoFor?: (event: CalendarEvent) => string;
   isMuted?: (event: CalendarEvent) => boolean;
   large?: boolean;
+  compact?: boolean;
 };
 
 /**
  * A day's events as rows. A row is named by its title, then the time it shows (EventRow): WCAG 2.5.3
  * wants the accessible name to contain the visible text. The day is the heading of the section above it.
  */
-export function EventList({ events, members, timeZone, onOpenEvent, whoFor, isMuted, large }: EventListProps) {
+export function EventList({ events, members, timeZone, onOpenEvent, whoFor, isMuted, large, compact }: EventListProps) {
   return (
     <ul className="flex flex-col gap-2">
       {events.map((event) => (
@@ -31,6 +32,7 @@ export function EventList({ events, members, timeZone, onOpenEvent, whoFor, isMu
             who={whoFor?.(event)}
             muted={isMuted?.(event)}
             large={large}
+            compact={compact}
           />
         </li>
       ))}

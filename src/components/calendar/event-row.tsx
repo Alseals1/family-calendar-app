@@ -23,6 +23,8 @@ type EventRowProps = {
   muted?: boolean;
   /** For reading across a room (T34): a large title on its own line, with the time and `who` under it. */
   large?: boolean;
+  /** With `large`, on a landscape wall display: one line for title, time and `who`; a long title takes two. */
+  compact?: boolean;
 };
 
 /**
@@ -32,7 +34,17 @@ type EventRowProps = {
  * a lock, and its name ends with the private label (D-28, `isOwnPrivateMark`). An imported event (T23)
  * shows CalendarArrowDown after the title and its name ends with its source.
  */
-export function EventRow({ event, members, time, label, onOpen, who, muted = false, large = false }: EventRowProps) {
+export function EventRow({
+  event,
+  members,
+  time,
+  label,
+  onOpen,
+  who,
+  muted = false,
+  large = false,
+  compact = false,
+}: EventRowProps) {
   const isPrivate = isOwnPrivateMark(event);
   // Night Calendar (D-30): an ordinary event is filled with its member color, with readable text on top.
   // Private and cancelled rows keep the bar and their own marks; their text stays muted.
@@ -46,12 +58,20 @@ export function EventRow({ event, members, time, label, onOpen, who, muted = fal
     "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border px-3 py-2 text-left",
     !filled && (muted ? "bg-background text-muted-foreground" : "bg-surface"),
     isPrivate && "bg-hatch",
+    compact && "lg:landscape:min-h-0 lg:landscape:py-0.5",
     // At this size a grey rule around a fill shows as a notch at the corners; the fill runs under a clear one.
     filled && large && "border-y-transparent border-r-transparent",
   );
+  const { repeats } = eventLabelParts(event);
   const content = (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-      <span className={cn("min-w-0 grow break-words font-bold", large && "basis-full text-2xl")}>
+    <span className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-3", compact && "lg:landscape:flex-nowrap")}>
+      <span
+        className={cn(
+          "min-w-0 grow break-words font-bold",
+          large && "basis-full text-2xl",
+          compact && "lg:landscape:line-clamp-2 lg:landscape:basis-0 lg:landscape:pb-0.5",
+        )}
+      >
         {event.isCancelled ? (
           <>
             <span className="text-sm font-semibold text-muted-foreground">{REPEAT_COPY.cancelled}</span>{" "}
@@ -72,8 +92,14 @@ export function EventRow({ event, members, time, label, onOpen, who, muted = fal
       </span>
       {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
           button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
-      <span className={cn("max-w-full text-sm mono-figures", mutedText)}>{time}</span>
-      {who ? <span className={cn("min-w-0 break-words text-sm font-semibold", mutedText)}>{who}</span> : null}
+      <span className={cn("max-w-full text-sm mono-figures", compact && "lg:landscape:shrink-0", mutedText)}>{time}</span>
+      {who ? (
+        <span className={cn("min-w-0 break-words text-sm font-semibold", compact && "lg:landscape:max-w-1/3", mutedText)}>
+          {who}
+        </span>
+      ) : null}
+      {/* A button says this in its name; a read-only row has none, and the icon alone is not enough. */}
+      {!onOpen && repeats ? <span className="sr-only"> {repeats}</span> : null}
     </span>
   );
 

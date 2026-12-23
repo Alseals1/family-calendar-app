@@ -473,6 +473,7 @@ export const DISPLAY_COPY = {
   nothingElseToday: "Nothing else today",
   showAll: "Show all",
   moreBelow: "More below",
+  moreAllDay: (n: number) => `+${n} more all day`,
   familyOnly: "Family events only",
   updated: (time: string) => `Updated ${time}`,
   offline: (time: string) => `Offline, showing ${time}`,

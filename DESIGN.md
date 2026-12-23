@@ -125,8 +125,8 @@ A kitchen tablet at `/display/<token>`: Family events only, read-only, always on
 - Event titles are `text-2xl` in the sans face, on their own line: 36 px at 1280 wide. On a 10" tablet (about 217 mm wide, 1280 CSS px) that is a capital about 4.4 mm high, which is 5 arc minutes at 3 m, the limit for normal eyesight. Times and names (`text-sm`, 21 px) read from about 1.7 m. This is calculated, not yet tried on the device.
 - Landscape from `lg` (1280x800 and 1920x1200): the page never scrolls. Date and clock, Pulse bar, two columns (55 / 45), footer. Each column scrolls inside itself.
 - Portrait (800x1280 and 390x844): the columns stack and the page scrolls.
-- Overflow: nobody scrolls a tablet on a wall. Each minute, unless it was touched in the last 30 s, Today returns to its last finished event with the now line under it, and Next 7 days returns to its top. "More below" (`ChevronDown` and the words) shows while rows are hidden. The move is instant.
-- Rows: the Event card without a control (not focusable, no details). Time and names sit under the title; "Family" when no one is assigned. The names are there because there is no details view, and color is never the only cue.
+- Overflow: nobody scrolls a tablet on a wall. Today's all-day events stay between the heading and the part that scrolls: at most 2, in compact rows (title, "All day" and names on one line; a long title takes two, then an ellipsis). Any others are the first rows of the scrolling part, and "+1 more all day" (`ChevronUp` and the words) shows beside the heading while they are scrolled away. Each minute, unless it was touched in the last 30 s, Today returns to its last finished event with the now line under it, or, when all-day events are pinned and the rest of the day does not fit, to the now line itself, so the running and the next event fit at 1280x800. A blank space at the end lets it scroll that far, so no row is cut in half at the top. Next 7 days returns to its top. "More below" (`ChevronDown` and the words) shows while rows are hidden. The move is instant.
+- Rows: the Event card without a control (not focusable, no details). Time and names sit under the title; "Family" when no one is assigned. A repeating event says "repeats weekly" or "repeats monthly" to a screen reader, as text, because the row has no accessible name of its own. The names are there because there is no details view, and color is never the only cue.
 - Highlight: as on the Pulse bar. "Show all" clears it, and it clears itself after 30 s.
 - Footer: `House` and "Family events only" on the left; "Updated 8:05 AM" on the right, or `WifiOff` and "Offline, showing 8:05 AM". No toasts.
 - Motion: the clock and now line change once a minute. Nothing animates continuously, which also spares the battery and limits screen burn-in. The dark palette suits a kitchen at night; it follows the device.
@@ -144,7 +144,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 | Input, select, textarea | surface, 1 px control border, `min-h-11` | none | ring | page fill, 60% opacity | error: error border plus icon and text |
 | Family Pulse column | surface, 4 px member color cap, name (`text-xs` 700), today's count (mono) | hover tint | inset ring | none | hover tint fill, 6 px cap, a check icon instead of the dot, 2 px accent rule at the bottom, `aria-pressed` |
 | Event card | member fill, readable text, `rounded-control` | darker member fill (a 6% ink overlay) | ring | none | while a person is selected: their cards keep the fill; the others turn to the page color with muted ink (never lowered opacity) |
-| Event card, read-only (`large`, wall display) | member fill, title `text-2xl`, then time and names | none | none (not a control) | none | as Event card |
+| Event card, read-only (`large`, wall display; `compact` for pinned all-day events) | member fill, title `text-2xl`, then time and names (`compact`: on the same line in landscape) | none | none (not a control) | none | as Event card |
 | Private event card (viewer's own) | the hatch behind the card, lock icon | as card | as card | none | as card |
 | Nav, sidebar | muted ink | hover tint, ink | inset ring | none | ink, 700, a 2 px accent rule on the left, `aria-current` |
 | Nav, tab bar | muted ink, icon over label | none | inset ring | none | ink, 800, a 3 px accent rule on top, `aria-current` |
@@ -267,6 +267,7 @@ The values above are copied from `src/app/globals.css`; the file is the source. 
 
 ## Changelog
 
+- 2026-12-23: Wall display (#120): today's all-day events stay in view above the scrolling part of Today, in compact rows.
 - 2026-12-23: Wall display added (T34, D-31, #120): the kiosk section above, `--display-root-size`, the large read-only event card, and the first build of the Family Pulse bar and the now line. Home is unchanged.
 - 2026-12-09: Dark mode notes corrected to match the code: dark is under `prefers-color-scheme: dark`, light is in `:root`; the tokens block now copies `globals.css` in oklch.
 - 2026-12-09: Night Calendar (D-30, the owner) specified, replacing the look in Swiss Transit (D-28). Dark is the default, light is the second palette. Michroma for the Home date header and page titles, Plus Jakarta Sans for text, JetBrains Mono for times. Member colors fill event cards; the steel-blue accent is the only other chromatic hue. Contrast for every pair in both modes is computed in this file. Built in this repo, in the order in `docs/tasks.md`.
