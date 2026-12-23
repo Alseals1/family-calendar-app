@@ -122,7 +122,7 @@ All primary keys are `uuid default gen_random_uuid()`. All timestamps are `times
 - Composite FKs `(event_id, family_id) → events(id, family_id) on delete cascade` and `(family_member_id, family_id) → family_members(id, family_id) on delete cascade`, so an event can only be assigned to members of its own family. (`family_id` is an addition to the spec's columns for this reason.)
 - Unique `(event_id, family_member_id)`. Index on `family_member_id`.
 
-**display_links** (T34, #120; D-31)
+**display_links** (T34, #120; D-35)
 - `id`, `family_id` (cascade), `label` (1–40, trimmed), `token_hash text unique not null` (SHA-256 of the token), `created_by → profiles` (set null), `created_at`, `revoked_at`, `last_seen_at`. The link belongs to the family, not to its creator.
 
 ### Helper functions (security definer, `search_path = ''`, stable)
