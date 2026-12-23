@@ -1,7 +1,7 @@
 -- T03: the Phase 1 schema exists as docs/plan.md section 4 describes it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(54);
 
 -- Tables
 select has_table('public', 'profiles', 'profiles exists');
@@ -10,6 +10,7 @@ select has_table('public', 'family_members', 'family_members exists');
 select has_table('public', 'family_invitations', 'family_invitations exists');
 select has_table('public', 'events', 'events exists');
 select has_table('public', 'event_assignments', 'event_assignments exists');
+select has_table('public', 'display_links', 'display_links exists (T34, see 20_display_links)');
 
 -- Columns
 select columns_are('public', 'profiles',
@@ -139,8 +140,10 @@ select ok(
   and not has_any_column_privilege('anon', 'public.profiles', 'update')
   and not has_any_column_privilege('anon', 'public.families', 'update')
   and not has_any_column_privilege('anon', 'public.family_members', 'update')
-  and not has_any_column_privilege('anon', 'public.family_invitations', 'update'),
-  'anon may update no column of profiles, families, family_members or family_invitations');
+  and not has_any_column_privilege('anon', 'public.family_invitations', 'update')
+  and not has_table_privilege('anon', 'public.display_links', 'update')
+  and not has_any_column_privilege('anon', 'public.display_links', 'update'),
+  'anon may update no column of profiles, families, family_members, family_invitations or display_links');
 
 -- Triggers
 select has_trigger('auth', 'users', 'on_auth_user_created', 'auth.users has the signup trigger');
