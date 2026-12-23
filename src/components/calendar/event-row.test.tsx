@@ -145,3 +145,30 @@ describe("EventRow for an imported event (T23, #78)", () => {
     expect(screen.getByRole("button").querySelector("svg.lucide-calendar-arrow-down")).toBeNull();
   });
 });
+
+// T34: the wall display has no details to open, so its rows are plain text, not buttons.
+describe("a read-only row", () => {
+  const event = makeEvent({ id: "swim", title: "Swim", visibility: "family", calendar_type: "family", assignedMemberIds: ["m-kid1"] });
+
+  it("is not a control and cannot take focus", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" />);
+    expect(screen.queryByRole("button")).toBeNull();
+    const row = screen.getByText("Swim").closest("[data-event-row]");
+    expect(row).toHaveTextContent("Swim 3:00 PM");
+    expect(row).not.toHaveAttribute("tabindex");
+    expect(row).toHaveStyle({ backgroundColor: eventColor(event, MEMBERS) });
+  });
+
+  it("says who it is for, so the color is not the only cue", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" who="Mia, Leo" />);
+    expect(screen.getByText("Mia, Leo")).toBeInTheDocument();
+  });
+
+  it("turns to the page color with muted ink when muted, never to a lower opacity", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" muted />);
+    const row = screen.getByText("Swim").closest<HTMLElement>("[data-event-row]");
+    expect(row).toHaveClass("bg-background", "text-muted-foreground");
+    expect(row?.style.backgroundColor).toBe("");
+    expect(row?.className).not.toMatch(/opacity/);
+  });
+});

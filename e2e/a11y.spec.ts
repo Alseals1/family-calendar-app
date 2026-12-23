@@ -5,6 +5,7 @@ import {
   AUTH_COPY,
   CALENDAR_COPY,
   COLOR_NAMES,
+  DISPLAY_COPY,
   EVENT_COPY,
   FAMILY_COPY,
   INVITE_COPY,
@@ -13,6 +14,7 @@ import {
 } from "../src/lib/copy";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChild } from "./helpers/children";
+import { createDisplayLink } from "./helpers/display";
 import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { recoveryPathFor } from "./helpers/mailpit";
@@ -108,6 +110,30 @@ test("the page title survives the reset request", async ({ page }) => {
     ).toBe(1);
     await expect(page).toHaveTitle(APP_NAME);
   }
+});
+
+test("the wall display and its unavailable page have no axe violations", async ({ page }) => {
+  const adult = await registerAndConfirm(page, "a11y-display");
+  await createFamily(page, { familyName: "The Axe Display", colorName: COLOR_NAMES.blue });
+  await addChild(adult, { name: "Mia", color: "#16a34a" });
+  await addChild(adult, { name: "Leo", color: "#ea580c" });
+  await page.goto("/calendar?view=agenda");
+  await createEvent(page, { title: "Swim lesson", visibility: "family", members: ["Mia"] });
+  await createEvent(page, { title: "Piano", visibility: "family", members: ["Leo"] });
+  await createEvent(page, { title: "Bins out", visibility: "family" });
+  const link = await createDisplayLink(page, "Kitchen");
+  await scan(page, "/settings with a display link");
+
+  await page.goto(link);
+  await expect(page.getByText("Swim lesson")).toBeVisible();
+  await scan(page, "/display/<token>");
+  await page.getByRole("button", { name: /^Mia,/ }).click();
+  await expect(page.getByRole("button", { name: DISPLAY_COPY.showAll })).toBeVisible();
+  await scan(page, "/display/<token> with a person highlighted");
+
+  await page.goto("/display/not-a-token");
+  await expect(page.getByText(DISPLAY_COPY.unavailable)).toBeVisible();
+  await scan(page, "/display/<bad token>");
 });
 
 test("the calendar and its event dialogs have no axe violations", async ({ page }) => {

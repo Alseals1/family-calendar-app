@@ -1,0 +1,189 @@
+import { randomBytes } from "node:crypto";
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { addDays } from "../src/lib/calendar/week";
+import { localDateKey } from "../src/lib/calendar/month-grid";
+import { COLOR_NAMES, DISPLAY_COPY, HOME_COPY } from "../src/lib/copy";
+import { localDateTimeToUtc } from "../src/lib/dates/zoned";
+import { addChild } from "./helpers/children";
+import { createDisplayLink, revokeDisplayLink } from "./helpers/display";
+import { insertEvents, type EventVisibility, type NewEvent } from "./helpers/events";
+import { createFamily, familyWithSpouse } from "./helpers/family";
+import { registerAndConfirm } from "./helpers/users";
+
+// T34 (#120): the wall display. A tablet with no login opens a display link and sees Family events
+// only, never a Private or Shared one of either adult. Runs at 1280x800 and 390x844, plus
+// 1920x1200 for the tablet on the wall. Made-up data only.
+
+const ZONE = "America/Chicago";
+test.use({ timezoneId: ZONE });
+
+const today = () => localDateKey(new Date(), ZONE);
+
+/** An hour-long event at a local time, `day` days from today. */
+function at(title: string, visibility: EventVisibility, day: number, time: string, memberIds?: string[]): NewEvent {
+  const start = localDateTimeToUtc(addDays(today(), day), time, ZONE);
+  return { title, visibility, start, end: new Date(Date.parse(start) + 3_600_000).toISOString(), memberIds };
+}
+
+/** The tablet: a browser with no session. */
+async function openTablet(browser: Browser, testInfo: TestInfo, viewport = testInfo.project.use.viewport) {
+  const { baseURL, isMobile, hasTouch, deviceScaleFactor, colorScheme } = testInfo.project.use;
+  const context = await browser.newContext({
+    baseURL,
+    viewport,
+    isMobile,
+    hasTouch,
+    deviceScaleFactor,
+    colorScheme,
+    timezoneId: ZONE,
+  });
+  return { context, tablet: await context.newPage() };
+}
+
+const region = (page: Page, name: string) => page.getByRole("region", { name });
+
+async function expectNoSidewaysScroll(page: Page) {
+  const [scroll, client] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(scroll).toBeLessThanOrEqual(client);
+}
+
+test("a display link shows Family events only, and stops when it is revoked", async ({ page, browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const { spouseContext, adults } = await familyWithSpouse(page, browser, testInfo, "Sam");
+  await spouseContext.close();
+  const mia = await addChild(adults.owner, { name: "Mia", color: "#16a34a" });
+  const hidden = ["A private", "A shared", "B private", "B shared"];
+  await insertEvents(adults.owner, [
+    at("Pizza night", "family", 0, "12:00", [mia]),
+    at("Bins out", "family", 1, "12:00"),
+    // On the child too, so the Pulse bar would count it if it leaked.
+    at("A private", "private", 0, "12:00", [mia]),
+    at("A shared", "shared", 0, "12:00", [mia]),
+  ]);
+  await insertEvents(adults.spouse, [
+    at("Swim lesson", "family", 2, "12:00"),
+    at("B private", "private", 0, "12:00", [mia]),
+    at("B shared", "shared", 1, "12:00"),
+  ]);
+  const link = await createDisplayLink(page, "Kitchen");
+
+  const { context, tablet } = await openTablet(browser, testInfo);
+  const snapshot = tablet.waitForResponse((response) => response.url().includes("/snapshot?"));
+  const document = await tablet.goto(link);
+
+  await test.step("the tablet sees both adults' Family events", async () => {
+    await expect(region(tablet, HOME_COPY.todayHeading).getByText("Pizza night")).toBeVisible();
+    const upcoming = region(tablet, HOME_COPY.upcomingHeading);
+    await expect(upcoming.getByText("Bins out")).toBeVisible();
+    await expect(upcoming.getByText("Swim lesson")).toBeAttached();
+    await expect(tablet.getByText(DISPLAY_COPY.familyOnly)).toBeVisible();
+    await expect(tablet.getByText(/^Updated \d/)).toBeVisible();
+    await expect(tablet.getByRole("separator", { name: /^Now, / })).toBeVisible();
+  });
+
+  await test.step("no Private or Shared event of either adult, on screen or in the data", async () => {
+    for (const title of hidden) await expect(tablet.getByText(title)).toHaveCount(0);
+    await expect(tablet.getByRole("button", { name: HOME_COPY.pulseColumn("Mia", 1) })).toBeVisible();
+    const body = await (await snapshot).text();
+    expect(body).toContain("Pizza night");
+    for (const title of hidden) expect(body).not.toContain(title);
+    expect(body).not.toContain("@example.test");
+    expect(body).not.toContain("The Invite Family");
+  });
+
+  await test.step("the page and its data are not indexed, referred or cached", async () => {
+    for (const response of [document, await snapshot]) {
+      const headers = response?.headers() ?? {};
+      expect(headers["x-robots-tag"]).toBe("noindex");
+      expect(headers["referrer-policy"]).toBe("no-referrer");
+      expect(headers["cache-control"]).toContain("no-store");
+    }
+  });
+
+  await test.step("there is nothing to edit or open", async () => {
+    await expect(tablet.getByRole("navigation")).toHaveCount(0);
+    await expect(tablet.getByRole("link")).toHaveCount(0);
+    await expect(tablet.getByRole("button", { name: /Pizza night/ })).toHaveCount(0);
+  });
+
+  await test.step("tapping a person highlights their events", async () => {
+    const column = tablet.getByRole("button", { name: HOME_COPY.pulseColumn("Mia", 1) });
+    await column.click();
+    await expect(column).toHaveAttribute("aria-pressed", "true");
+    await tablet.getByRole("button", { name: DISPLAY_COPY.showAll }).click();
+    await expect(column).toHaveAttribute("aria-pressed", "false");
+  });
+
+  await test.step("a signed-in adult sees the same Family-only page", async () => {
+    await page.goto(link);
+    await expect(page.getByText("Pizza night")).toBeVisible();
+    for (const title of hidden) await expect(page.getByText(title)).toHaveCount(0);
+  });
+
+  await test.step("a revoked link stops working", async () => {
+    await page.goto("/settings");
+    await revokeDisplayLink(page, "Kitchen");
+    await tablet.reload();
+    await expect(tablet.getByText(DISPLAY_COPY.unavailable)).toBeVisible();
+    await expect(tablet.getByText("Pizza night")).toHaveCount(0);
+  });
+  await context.close();
+});
+
+test("a malformed and an unknown link show the same page, with no family data", async ({ page }) => {
+  for (const token of ["not-a-token", randomBytes(32).toString("base64url")]) {
+    await page.goto(`/display/${token}`);
+    await expect(page).toHaveURL(new RegExp(`/display/${token}$`));
+    await expect(page.getByText(DISPLAY_COPY.unavailable)).toBeVisible();
+    expect((await page.locator("main").innerText()).trim()).toBe(DISPLAY_COPY.unavailable);
+  }
+});
+
+test("the display fits the screen and keeps the now line in view", async ({ page, browser }, testInfo) => {
+  test.setTimeout(90_000);
+  const adult = await registerAndConfirm(page, "display-layout");
+  await createFamily(page, { familyName: "The Layout Family", colorName: COLOR_NAMES.blue });
+  const mia = await addChild(adult, { name: "Mia", color: "#16a34a" });
+  const hours = Array.from({ length: 12 }, (_, i) => `${String(i * 2).padStart(2, "0")}:00`);
+  await insertEvents(adult, [
+    ...hours.map((time, i) => at(`Today ${i + 1}`, "family", 0, time, i % 2 ? [mia] : [])),
+    at("Tomorrow", "family", 1, "12:00"),
+  ]);
+  const link = await createDisplayLink(page, "Kitchen");
+
+  const phone = testInfo.project.name === "phone";
+  const sizes = phone ? [{ width: 390, height: 844 }] : [{ width: 1280, height: 800 }, { width: 1920, height: 1200 }];
+  for (const viewport of sizes) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      const { context, tablet } = await openTablet(browser, testInfo, viewport);
+      // 10:30 today, so there is always a past, a now and a later. Timers still run.
+      await tablet.clock.setFixedTime(new Date(localDateTimeToUtc(today(), "10:30", ZONE)));
+      await tablet.goto(link);
+      const todayRegion = region(tablet, HOME_COPY.todayHeading);
+      const upcoming = region(tablet, HOME_COPY.upcomingHeading);
+      await expect(todayRegion.getByText("Today 6", { exact: true })).toBeAttached();
+      await expectNoSidewaysScroll(tablet);
+      const [left, right] = [await todayRegion.boundingBox(), await upcoming.boundingBox()];
+      if (!left || !right) throw new Error("A column is not on the page");
+
+      if (phone) {
+        // Stacked, and the page scrolls.
+        expect(right.y).toBeGreaterThan(left.y + left.height - 1);
+      } else {
+        expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+        const pageScrolls = await tablet.evaluate(
+          () => document.documentElement.scrollHeight > document.documentElement.clientHeight,
+        );
+        expect(pageScrolls).toBe(false);
+        await expect(tablet.getByRole("separator", { name: HOME_COPY.nowLine("10:30 AM") })).toBeInViewport({ ratio: 1 });
+        await expect(todayRegion.getByText("Today 7", { exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(tablet.getByText(DISPLAY_COPY.moreBelow)).toBeVisible();
+        await expect(tablet.getByText(DISPLAY_COPY.familyOnly)).toBeInViewport({ ratio: 1 });
+      }
+      await context.close();
+    });
+  }
+});

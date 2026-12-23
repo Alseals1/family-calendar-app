@@ -19,6 +19,7 @@ const RESTYLED_PATHS = [
   "src/components/events",
   "src/components/home",
   "src/components/members",
+  "src/components/display",
 ];
 
 function sourceFiles(dir: string): string[] {
