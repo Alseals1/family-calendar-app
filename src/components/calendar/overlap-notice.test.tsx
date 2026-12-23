@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Overlap } from "@/lib/calendar/overlaps";
 import { OVERLAP_COPY } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
@@ -45,6 +45,13 @@ function show(overlaps: Overlap[], onOpenEvent = vi.fn()) {
   return { ...view, onOpenEvent };
 }
 
+// Noon in Chicago on the fixtures' day, so no clash has ended yet. Only the clock: timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-04T18:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
 describe("OverlapNotice", () => {
   it("renders nothing when there are no overlaps", () => {
     const { container } = show([]);
@@ -69,7 +76,8 @@ describe("OverlapNotice", () => {
   it("counts the overlaps in the heading", () => {
     show([first, second]);
     expect(screen.getByRole("heading", { level: 2, name: "2 overlaps" })).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // Collapsed: the count is the total, and one row shows (#136).
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("opens an event from its title", () => {
@@ -162,5 +170,98 @@ describe("OverlapNotice", () => {
     view.unmount();
     show([first]);
     expect(screen.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+  });
+});
+
+const flute = event("flute", "Flute", "19:00", "20:00");
+const chess = event("chess", "Chess", "19:30", "20:30");
+const third = pair(flute, chess, ["m-kid1"]);
+
+describe("OverlapNotice with several overlaps (#136)", () => {
+  const toggle = () => screen.getByRole("button", { name: /^Show (all|fewer)/ });
+  const rows = () => screen.getAllByRole("listitem");
+  const dismiss = (a: string, b: string) =>
+    fireEvent.click(screen.getByRole("button", { name: OVERLAP_COPY.dismissLabel(a, b) }));
+  const heading = (name: string) => screen.getByRole("heading", { level: 2, name });
+
+  it("has no toggle for a single overlap", () => {
+    show([first]);
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+  });
+
+  it("starts collapsed to one row, with a named toggle that controls the list", () => {
+    show([first, second]);
+    expect(rows()).toHaveLength(1);
+    expect(within(rows()[0]).getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+    const button = toggle();
+    expect(button).toHaveAccessibleName("Show all 2 overlaps");
+    expect(button).toHaveTextContent(OVERLAP_COPY.showAll);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAttribute("aria-controls", screen.getByRole("list").id);
+  });
+
+  it("shows every overlap in start order and back again, keeping focus on the same toggle", () => {
+    show([first, second]);
+    const button = toggle();
+    button.focus();
+
+    fireEvent.click(button);
+    expect(rows()).toHaveLength(2);
+    expect(within(rows()[0]).getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+    expect(within(rows()[1]).getByRole("button", { name: "Piano" })).toBeInTheDocument();
+    expect(toggle()).toBe(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAccessibleName(OVERLAP_COPY.showFewerLabel);
+    expect(button).toHaveTextContent(OVERLAP_COPY.showFewer);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(button);
+    expect(rows()).toHaveLength(1);
+    expect(toggle()).toBe(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("brings in the next overlap when the row is dismissed while collapsed", () => {
+    show([first, second, third]);
+    dismiss("Swim lesson", "Art class");
+    expect(heading("2 overlaps")).toBeInTheDocument();
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
+  });
+
+  it("stays expanded after a Dismiss, and drops the toggle when one is left", () => {
+    show([first, second, third]);
+    fireEvent.click(toggle());
+    dismiss("Swim lesson", "Art class");
+    expect(rows()).toHaveLength(2);
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    dismiss("Piano", "Recital");
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+  });
+
+  it("previews the soonest overlap that has not ended", () => {
+    // 4:30 PM in Chicago: the first clash ended at 4:00.
+    vi.setSystemTime(new Date("2026-12-04T22:30:00Z"));
+    show([first, second]);
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Swim lesson" })).toBeNull();
+  });
+
+  it("starts collapsed again when mounted again", () => {
+    const view = show([first, second]);
+    fireEvent.click(toggle());
+    view.unmount();
+    show([first, second]);
+    expect(rows()).toHaveLength(1);
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the toggle a 44 px target", () => {
+    show([first, second]);
+    expect(toggle()).toHaveClass("min-h-11");
   });
 });
