@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, OVERLAP_COPY } from "../src/lib/copy";
+import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, NAV_COPY, OVERLAP_COPY } from "../src/lib/copy";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChildOnFamilyScreen } from "./helpers/children";
 import { createEvent } from "./helpers/events";
@@ -125,6 +125,52 @@ test("a dismissed warning stays dismissed after Month view, and returns when the
   await expect(details).toBeHidden();
   await expect(notice(page)).toBeVisible();
   await expect(notice(page).getByRole("button", { name: "Art class", exact: true })).toBeVisible();
+});
+
+test("a dismissed warning stays dismissed between Home and Calendar until the page reloads", async ({ page }) => {
+  await familyWithChild(page, "overlap-between-pages");
+  await createEvent(page, { title: "Swim lesson", visibility: "shared", members: ["Kai"], start: "15:00", end: "16:00" });
+  await createEvent(page, { title: "Art class", visibility: "shared", members: ["Kai"], start: "15:30", end: "16:30" });
+
+  // Moves with the app's own navigation, so nothing reloads. The event row shows the page has drawn.
+  const open = async (name: typeof NAV_COPY.home | typeof NAV_COPY.calendar) => {
+    const link = page.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Art class,/ })).toBeVisible();
+  };
+  const markPage = () => page.evaluate(() => Object.assign(window, { notReloaded: true }));
+  const stillMarked = () => page.evaluate(() => "notReloaded" in window);
+  const dismiss = () => notice(page).getByRole("button", { name: /^Dismiss/ }).click();
+
+  // Dismissed on Home: gone on the calendar and on the way back.
+  await page.goto("/home");
+  await markPage();
+  await dismiss();
+  await expect(notice(page)).toHaveCount(0);
+  for (const name of [NAV_COPY.calendar, NAV_COPY.home]) {
+    await open(name);
+    await expect(notice(page)).toHaveCount(0);
+  }
+  expect(await stillMarked()).toBe(true);
+
+  // A reload forgets it: nothing was stored.
+  await page.reload();
+  await expect(notice(page)).toBeVisible();
+
+  // Dismissed on the calendar: the same the other way round.
+  await open(NAV_COPY.calendar);
+  await markPage();
+  await dismiss();
+  await expect(notice(page)).toHaveCount(0);
+  for (const name of [NAV_COPY.home, NAV_COPY.calendar]) {
+    await open(name);
+    await expect(notice(page)).toHaveCount(0);
+  }
+  expect(await stillMarked()).toBe(true);
+  await page.reload();
+  await expect(notice(page)).toBeVisible();
 });
 
 test("two events for different children do not show a warning", async ({ page }) => {

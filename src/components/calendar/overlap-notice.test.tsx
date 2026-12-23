@@ -6,6 +6,7 @@ import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { OverlapDismissalsProvider } from "./overlap-dismissals";
 import { OverlapNotice } from "./overlap-notice";
 
 const TZ = "America/Chicago";
@@ -38,7 +39,9 @@ const first = pair(swim, art, ["m-kid1"]);
 const second = pair(piano, recital, ["m-kid1", "m-spouse"]);
 
 function show(overlaps: Overlap[], onOpenEvent = vi.fn()) {
-  const view = render(<OverlapNotice overlaps={overlaps} members={members} timeZone={TZ} onOpenEvent={onOpenEvent} />);
+  const view = render(<OverlapNotice overlaps={overlaps} members={members} timeZone={TZ} onOpenEvent={onOpenEvent} />, {
+    wrapper: OverlapDismissalsProvider,
+  });
   return { ...view, onOpenEvent };
 }
 
@@ -140,6 +143,17 @@ describe("OverlapNotice", () => {
     const button = screen.getByRole("button", { name: /^Dismiss/ });
     expect(button).toHaveTextContent(OVERLAP_COPY.dismiss);
     expect(button).toHaveAccessibleName("Dismiss overlap of Swim lesson and Art class");
+  });
+
+  it("keeps a pair dismissed when the notice is mounted again, as on a move between Home and Calendar", () => {
+    const notice = (mounted: boolean) =>
+      mounted ? <OverlapNotice overlaps={[first]} members={members} timeZone={TZ} onOpenEvent={vi.fn()} /> : null;
+    const view = render(notice(true), { wrapper: OverlapDismissalsProvider });
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
+
+    view.rerender(notice(false));
+    view.rerender(notice(true));
+    expect(screen.queryByRole("region", { name: OVERLAP_COPY.regionLabel })).toBeNull();
   });
 
   it("brings a dismissed pair back when it is rendered again from scratch (a reload)", () => {

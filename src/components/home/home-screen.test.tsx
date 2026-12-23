@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OverlapDismissalsProvider } from "@/components/calendar/overlap-dismissals";
 import { EVENT_COPY, HOME_COPY, OVERLAP_COPY } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
@@ -42,7 +43,9 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 function show(events: CalendarEvent[]) {
-  render(<HomeScreen events={events} members={members} userId={ME} membersRow={<p>members row</p>} />);
+  render(<HomeScreen events={events} members={members} userId={ME} membersRow={<p>members row</p>} />, {
+    wrapper: OverlapDismissalsProvider,
+  });
 }
 
 describe("HomeScreen", () => {
