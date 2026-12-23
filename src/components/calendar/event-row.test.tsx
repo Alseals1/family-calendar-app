@@ -190,7 +190,7 @@ describe("a read-only row", () => {
 // e2e/display.spec.ts measures what they do on screen.
 describe("a dense row", () => {
   const large = (props: { dense?: boolean }) =>
-    render(<EventRow event={makeEvent({ id: "swim", title: "Swim", repeat: "weekly" })} members={MEMBERS} time="3:00 PM – 4:00 PM" who="Mia" large {...props} />);
+    render(<EventRow event={makeEvent({ id: "swim", title: "Swim", repeat: { rule: "weekly", until: null, timeZone: CHICAGO } })} members={MEMBERS} time="3:00 PM – 4:00 PM" who="Mia" large {...props} />);
 
   it("shares one line when it fits, and clamps nothing", () => {
     const { container } = large({ dense: true });

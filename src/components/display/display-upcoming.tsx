@@ -12,7 +12,7 @@ export function DisplayUpcoming({ days, now, rows }: DisplayUpcomingProps) {
   return (
     <DisplayColumn title={HOME_COPY.upcomingHeading} tick={now.getTime()}>
       {days.length > 0 ? (
-        days.map((day) => <DaySection key={day.date} date={day.date} events={day.events} {...rows} />)
+        days.map((day) => <DaySection key={day.date} date={day.date} events={day.events} {...rows} dense />)
       ) : (
         <p className="py-2 text-muted-foreground">{HOME_COPY.noEventsUpcoming}</p>
       )}
