@@ -171,4 +171,9 @@ describe("a read-only row", () => {
     expect(row?.style.backgroundColor).toBe("");
     expect(row?.className).not.toMatch(/opacity/);
   });
+
+  it("gives a large title its own line, for reading across a room", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" who="Mia" large />);
+    expect(screen.getByText("Swim")).toHaveClass("basis-full", "text-2xl");
+  });
 });

@@ -1,10 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { addDays } from "../src/lib/calendar/week";
+import { dayLabel } from "../src/lib/calendar/labels";
 import { localDateKey } from "../src/lib/calendar/month-grid";
 import { COLOR_NAMES, DISPLAY_COPY, HOME_COPY } from "../src/lib/copy";
 import { localDateTimeToUtc } from "../src/lib/dates/zoned";
 import { addChild } from "./helpers/children";
+import { startClockAt } from "./helpers/clock";
 import { createDisplayLink, revokeDisplayLink } from "./helpers/display";
 import { insertEvents, type EventVisibility, type NewEvent } from "./helpers/events";
 import { createFamily, familyWithSpouse } from "./helpers/family";
@@ -77,7 +79,8 @@ test("a display link shows Family events only, and stops when it is revoked", as
   await test.step("the tablet sees both adults' Family events", async () => {
     await expect(region(tablet, HOME_COPY.todayHeading).getByText("Pizza night")).toBeVisible();
     const upcoming = region(tablet, HOME_COPY.upcomingHeading);
-    await expect(upcoming.getByText("Bins out")).toBeVisible();
+    await expect(upcoming.getByRole("heading", { name: dayLabel(addDays(today(), 1)) })).toBeVisible();
+    await expect(upcoming.getByText("Bins out")).toBeAttached();
     await expect(upcoming.getByText("Swim lesson")).toBeAttached();
     await expect(tablet.getByText(DISPLAY_COPY.familyOnly)).toBeVisible();
     await expect(tablet.getByText(/^Updated \d/)).toBeVisible();
@@ -159,8 +162,8 @@ test("the display fits the screen and keeps the now line in view", async ({ page
   for (const viewport of sizes) {
     await test.step(`${viewport.width}x${viewport.height}`, async () => {
       const { context, tablet } = await openTablet(browser, testInfo, viewport);
-      // 10:30 today, so there is always a past, a now and a later. Timers still run.
-      await tablet.clock.setFixedTime(new Date(localDateTimeToUtc(today(), "10:30", ZONE)));
+      // 10:30 today, so there is always a past, a now and a later.
+      await startClockAt(tablet, localDateTimeToUtc(today(), "10:30", ZONE));
       await tablet.goto(link);
       const todayRegion = region(tablet, HOME_COPY.todayHeading);
       const upcoming = region(tablet, HOME_COPY.upcomingHeading);

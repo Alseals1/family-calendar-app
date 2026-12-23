@@ -15,7 +15,14 @@ type EventRowProps = {
   time: string;
   /** The accessible name; by default the title, the time, then "Cancelled" and the repeat (T21). */
   label?: string;
-  onOpen: (eventKey: string) => void;
+  /** Opens the details. Without it the row is plain text: the wall display has nothing to open (T34). */
+  onOpen?: (eventKey: string) => void;
+  /** Who the event is for, in words, where no details view can say it. */
+  who?: string;
+  /** Another person is highlighted: the card gives up its fill (DESIGN.md, Event card, Selected). */
+  muted?: boolean;
+  /** For reading across a room (T34): a large title on its own line, with the time and `who` under it. */
+  large?: boolean;
 };
 
 /**
@@ -23,56 +30,72 @@ type EventRowProps = {
  * color (CAL-6), the title and the time in mono figures. They share one wrapping line, so the time
  * drops under the title when both do not fit. The viewer's own private event sits on the hatch with
  * a lock, and its name ends with the private label (D-28, `isOwnPrivateMark`). An imported event (T23)
- * shows CalendarArrowDown after the title and its name ends with its source. Opens the details.
+ * shows CalendarArrowDown after the title and its name ends with its source.
  */
-export function EventRow({ event, members, time, label, onOpen }: EventRowProps) {
+export function EventRow({ event, members, time, label, onOpen, who, muted = false, large = false }: EventRowProps) {
   const isPrivate = isOwnPrivateMark(event);
   // Night Calendar (D-30): an ordinary event is filled with its member color, with readable text on top.
   // Private and cancelled rows keep the bar and their own marks; their text stays muted.
   const color = eventColor(event, members);
-  const filled = !isPrivate && !event.isCancelled;
+  const filled = !isPrivate && !event.isCancelled && !muted;
   const mutedText = filled ? undefined : "text-muted-foreground";
+  const style = filled
+    ? { backgroundColor: color, color: readableTextColor(color), borderLeftColor: color }
+    : { borderLeftColor: color };
+  const className = cn(
+    "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border px-3 py-2 text-left",
+    !filled && (muted ? "bg-background text-muted-foreground" : "bg-surface"),
+    isPrivate && "bg-hatch",
+  );
+  const content = (
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+      <span className={cn("min-w-0 grow break-words font-bold", large && "basis-full text-2xl")}>
+        {event.isCancelled ? (
+          <>
+            <span className="text-sm font-semibold text-muted-foreground">{REPEAT_COPY.cancelled}</span>{" "}
+            <span className="text-muted-foreground line-through">{event.title}</span>
+          </>
+        ) : (
+          event.title
+        )}
+        {isPrivate ? (
+          <Lock aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
+        ) : null}
+        {event.repeat ? (
+          <Repeat aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
+        ) : null}
+        {event.feedId ? (
+          <CalendarArrowDown aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
+        ) : null}
+      </span>
+      {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
+          button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
+      <span className={cn("max-w-full text-sm mono-figures", mutedText)}>{time}</span>
+      {who ? <span className={cn("min-w-0 break-words text-sm font-semibold", mutedText)}>{who}</span> : null}
+    </span>
+  );
+
+  if (!onOpen) {
+    return (
+      <div data-event-row style={style} className={className}>
+        {content}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
       aria-label={label ?? CALENDAR_COPY.eventLabel(event.title, time, eventLabelParts(event))}
       onClick={() => onOpen(event.key)}
       data-visibility={isPrivate ? "private" : undefined}
-      style={
-        filled
-          ? { backgroundColor: color, color: readableTextColor(color), borderLeftColor: color }
-          : { borderLeftColor: color }
-      }
+      style={style}
       className={cn(
-        "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border px-3 py-2 text-left transition-colors duration-(--duration-fast) focus-ring",
-        filled ? "hover:brightness-95" : "bg-surface hover:bg-accent",
-        isPrivate && "bg-hatch",
+        className,
+        "transition-colors duration-(--duration-fast) focus-ring",
+        filled ? "hover:brightness-95" : "hover:bg-accent",
       )}
     >
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-        <span className="min-w-0 grow break-words font-bold">
-          {event.isCancelled ? (
-            <>
-              <span className="text-sm font-semibold text-muted-foreground">{REPEAT_COPY.cancelled}</span>{" "}
-              <span className="text-muted-foreground line-through">{event.title}</span>
-            </>
-          ) : (
-            event.title
-          )}
-          {isPrivate ? (
-            <Lock aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
-          ) : null}
-          {event.repeat ? (
-            <Repeat aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
-          ) : null}
-          {event.feedId ? (
-            <CalendarArrowDown aria-hidden="true" className={cn("ml-1.5 inline size-4 align-text-bottom", mutedText)} />
-          ) : null}
-        </span>
-        {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
-            button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
-        <span className={cn("max-w-full text-sm mono-figures", mutedText)}>{time}</span>
-      </span>
+      {content}
     </button>
   );
 }

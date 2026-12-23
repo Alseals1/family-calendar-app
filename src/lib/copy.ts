@@ -69,6 +69,12 @@ export const HOME_COPY = {
   noEventsUpcoming: "Nothing in the next 7 days.",
   emptyTitle: "Nothing planned this week",
   emptyBody: "Events for today and the next 7 days will show here.",
+  // The Family Pulse bar and the now line (shared components, first used by the wall display)
+  pulseLabel: "Today by person",
+  pulseFamily: "Family",
+  pulseYou: "You",
+  pulseColumn: (name: string, count: number) => `${name}, ${count} ${count === 1 ? "event" : "events"} today`,
+  nowLine: (time: string) => `Now, ${time}`,
 } as const;
 
 export const SHELL_COPY = {
@@ -460,6 +466,16 @@ export const DISPLAY_COPY = {
     display_link_limit: "Your family already has 3 display links. Revoke one first.",
     display_link_not_found: "This display link was already revoked.",
   },
+  // The display
+  loading: "Loading the calendar…",
+  loadFailed: "We can't load the calendar. Check the Wi-Fi and the tablet's date and time. Trying again soon.",
+  unavailable: "This display link no longer works. Ask an adult to create a new one in Settings.",
+  nothingElseToday: "Nothing else today",
+  showAll: "Show all",
+  moreBelow: "More below",
+  familyOnly: "Family events only",
+  updated: (time: string) => `Updated ${time}`,
+  offline: (time: string) => `Offline, showing ${time}`,
 } as const;
 
 export type DisplayLinkErrorKey = keyof typeof DISPLAY_COPY.errors;
