@@ -344,6 +344,85 @@ export const SETTINGS_COPY = {
   renameOwnerOnly: "Only the owner can rename the family.",
 } as const;
 
+/** Calendar subscriptions (T23, #78; D-26, D-31..D-34). */
+export const FEED_COPY = {
+  sectionTitle: "Calendar subscriptions",
+  sectionDescription:
+    "Add a school or activity calendar by its link. Its events show on the family calendar for every adult, and can't be edited here.",
+  nameLabel: "Name",
+  urlLabel: "Calendar link",
+  urlHint: "Starts with https://, http:// or webcal://. Only you can see it.",
+  addSubmit: "Add calendar",
+  addPending: "Adding…",
+  addedToast: "Calendar added",
+  nameRequired: "Enter a name.",
+  nameTooLong: "Use 80 characters or fewer.",
+  urlInvalid: "Enter a calendar link that starts with https://, http:// or webcal://.",
+  addFailed: "We could not add this calendar. Try again.",
+  tooManyFeeds: "Your family has 10 calendars. Remove one to add another.",
+  notSignedIn: "Log in again to continue.",
+  noFamily: "Set up your family first.",
+  notFound: "This calendar no longer exists.",
+  notYours: "Only the person who added this calendar can change it.",
+  refreshNow: "Refresh now",
+  refreshing: "Refreshing…",
+  refreshedToast: "Calendar refreshed",
+  refreshFailed: "We could not refresh this calendar. Try again.",
+  tooSoon: (minutes: number) =>
+    `You can refresh this calendar again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+  rename: "Rename",
+  renameLabel: (name: string) => `Rename ${name}`,
+  renameSubmit: "Save name",
+  renamePending: "Saving…",
+  renamedToast: "Calendar renamed",
+  renameFailed: "We could not rename this calendar. Try again.",
+  cancel: "Cancel",
+  remove: "Remove",
+  removeLabel: (name: string) => `Remove ${name}`,
+  removeConfirmTitle: "Remove this calendar?",
+  removeConfirmBody: (name: string) =>
+    `${name} and all of its events will be removed from the family calendar for everyone.`,
+  removeConfirm: "Remove calendar",
+  removing: "Removing…",
+  removedToast: "Calendar removed",
+  removeFailed: "We could not remove this calendar. Try again.",
+  emptyTitle: "No calendar subscriptions yet",
+  emptyBody: "Add a school or club calendar link to bring its events in.",
+  addedBy: (name: string) => `Added by ${name}`,
+  lastRefreshed: (when: string) => `Last refreshed ${when}`,
+  neverRefreshed: "Not refreshed yet",
+  /** One plain sentence per stable error key (calendar_feeds.last_error). Keys are literals so this file has no imports. */
+  errors: {
+    unreachable: "We could not reach this calendar. Check the link, or try again later.",
+    blocked_address: "This link points to a private network address, so it can't be used.",
+    too_large: "This calendar is too large to import (over 5 MB).",
+    not_a_calendar: "This link did not return a calendar file.",
+    timeout: "The calendar took too long to respond. Try again later.",
+    too_many_events: "This calendar has too many events to import (more than 2,000).",
+    http_error: "The calendar's website returned an error. Check the link, or try again later.",
+    invalid_url: "This link can't be used. Use one that starts with https://, http:// or webcal://.",
+  } satisfies Record<
+    | "unreachable"
+    | "blocked_address"
+    | "too_large"
+    | "not_a_calendar"
+    | "timeout"
+    | "too_many_events"
+    | "http_error"
+    | "invalid_url",
+    string
+  >,
+  sourceLabel: "Source",
+  importedFrom: (name: string) => `Imported from ${name}`,
+  /** The end of an imported event's accessible name (spec criterion 4). */
+  importedFromLabel: (name: string) => `imported from ${name}`,
+  importedReadOnly: "This event comes from a subscribed calendar and can't be changed here.",
+  assignHint: "Applies to every date of this event.",
+  assignSave: "Save",
+  assignPending: "Saving…",
+  assignedToast: "Assignments saved",
+} as const;
+
 export const CALENDAR_COPY = {
   previousMonth: "Previous month",
   nextMonth: "Next month",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEvent, ME, SPOUSE } from "./fixtures";
-import { canChangeVisibility, canEditEvent } from "./permissions";
+import { canChangeVisibility, canEditEvent, isImported } from "./permissions";
 
 describe("canEditEvent (EVT-8, D-03)", () => {
   it.each(["private", "shared", "family"] as const)("lets the creator edit a %s event", (visibility) => {
@@ -29,5 +29,19 @@ describe("canChangeVisibility", () => {
     const event = makeEvent({ id: "e", created_by: ME, visibility: "family" });
     expect(canChangeVisibility(event, ME)).toBe(true);
     expect(canChangeVisibility(event, SPOUSE)).toBe(false);
+  });
+});
+
+describe("imported events (T23, #78)", () => {
+  const imported = makeEvent({ id: "e", created_by: ME, visibility: "family", feedId: "feed-1", feedName: "Example School" });
+
+  it("are recognised by their feed", () => {
+    expect(isImported(imported)).toBe(true);
+    expect(isImported(makeEvent({ id: "e" }))).toBe(false);
+  });
+
+  it("are read-only for everyone, the subscriber included", () => {
+    expect(canEditEvent(imported, ME)).toBe(false);
+    expect(canEditEvent(imported, SPOUSE)).toBe(false);
   });
 });
