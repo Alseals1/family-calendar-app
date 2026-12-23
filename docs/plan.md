@@ -182,11 +182,11 @@ Read-only ICS subscriptions. Inbound only: nothing is ever sent to an outside ca
 - URL rules (`url.ts`): `webcal://` becomes `https://`; `http`/`https` only; no credentials; default ports only; at most 2048 characters.
 - SSRF guard (`safe-fetch.ts`, `address-policy.ts`): resolve the host once, refuse if any address is loopback, private, link-local, CGNAT, multicast, reserved or a mapped/NAT64 form of one, then pin the socket to the checked address. Redirects are followed by hand (at most 3), each one checked again. 10 s timeout, 5 MB cap, a fixed User-Agent, no cookies.
 - `CALENDAR_FEED_TEST_ORIGIN` lets exactly one origin past the address and port checks, and only when `NEXT_PUBLIC_SITE_URL`'s host is `localhost` or `127.0.0.1`. The integration and e2e tests use it for a feed server on 127.0.0.1.
-- Parsing (`ics.ts`, `ical.js@2.2.1`, D-33): RRULE, EXDATE and RECURRENCE-ID overrides are expanded into dated rows from 60 days ago to 400 days ahead, in the event's own time zone (IANA or the feed's VTIMEZONE), at most 2000 rows; all-day events stay on their date.
+- Parsing (`ics.ts`, `ical.js@2.2.1`, D-33): RRULE, EXDATE and RECURRENCE-ID overrides are expanded into dated rows from 60 days ago to 400 days ahead, in the event's own time zone (IANA or the feed's VTIMEZONE), at most 2000 rows; all-day events stay on their date. `STATUS:CANCELLED` events, dates and series are left out. Reading one feed stops after 2 s or 500,000 rule steps and records `timeout`.
 
 **Refresh model (D-31).** No cron and no service-role key: a refresh runs as the subscriber, through the RPCs above.
 - "Refresh now" in Settings, at most once per 5 minutes per feed (by `last_attempt_at`).
-- After Home or Calendar loads, the browser asks the server to refresh the viewer's own feeds older than 6 hours (3 at most per load) and reloads the page data if anything changed.
+- After Home or Calendar loads, the browser asks the server to refresh the viewer's own feeds older than 6 hours (3 at most per load) and reloads the page data if anything changed. It calls `POST /api/feeds/refresh-stale` (same-origin only), not a server action: Next runs a page's actions one at a time, so a slow feed would hold up the next save.
 - A failure records an error key on the feed and keeps the events from the last good refresh.
 
 ## 5. Calendar logic (pure, unit-tested)

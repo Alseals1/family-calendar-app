@@ -3,7 +3,19 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
-import { refreshStaleFeedsAction } from "@/lib/feeds/actions";
+import { FEEDS_REFRESH_STALE_PATH } from "@/lib/auth/redirects";
+
+/** A request of its own, not a server action, so it never waits in line with the user's saves. */
+async function refreshStaleFeeds(timeZone: string): Promise<boolean> {
+  const response = await fetch(FEEDS_REFRESH_STALE_PATH, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ timeZone }),
+  });
+  if (!response.ok) return false;
+  const { changed } = (await response.json()) as { changed: boolean };
+  return changed;
+}
 
 /**
  * D-31: after Home or Calendar loads, refresh the viewer's own feeds that were not tried for
@@ -18,8 +30,8 @@ export function FeedAutoRefresh() {
   useEffect(() => {
     if (!timeZone || started.current) return;
     started.current = true;
-    refreshStaleFeedsAction(timeZone).then(
-      ({ changed }) => {
+    refreshStaleFeeds(timeZone).then(
+      (changed) => {
         if (changed) router.refresh();
       },
       () => {

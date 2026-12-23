@@ -38,3 +38,9 @@ export const renameFeedSchema = z.object({ id: feedIdSchema, name: nameSchema })
 
 /** The browser's zone, used for floating feed times when the feed names none (criterion 9). */
 export const timeZoneSchema = z.string().refine(isTimeZone);
+
+/** A missing or unknown zone falls back to UTC; it only matters for floating feed times. */
+export function timeZoneOrUtc(timeZone: unknown): string {
+  const parsed = timeZoneSchema.safeParse(timeZone);
+  return parsed.success ? parsed.data : "UTC";
+}

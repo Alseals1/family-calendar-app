@@ -27,7 +27,7 @@ export type FeedDeps = {
 export const REFRESH_MIN_INTERVAL_MS = 5 * 60_000;
 /** D-31: the automatic refresh picks the viewer's feeds not tried for 6 hours. */
 export const STALE_AFTER_MS = 6 * 60 * 60_000;
-/** At most this many feeds per automatic refresh, one at a time, to stay inside a server action's time. */
+/** At most this many feeds per automatic refresh, one at a time, to stay inside one request's time. */
 export const STALE_BATCH = 3;
 
 const failure = (formError: string): FeedActionResult => ({ status: "error", formError });
