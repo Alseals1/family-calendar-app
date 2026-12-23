@@ -84,12 +84,8 @@ test("a long unbroken title wraps inside the notice and the page does not scroll
       ),
     );
     expect(spill, `the notice on ${view} is too wide`).toBeLessThanOrEqual(0);
-    // Home's own schedule rows do not wrap such a title on a phone yet (not the notice), so the
-    // whole page is checked on the week and the agenda.
-    if (view !== "/home") {
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `${view} scrolls sideways`).toBeLessThanOrEqual(0);
-    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${view} scrolls sideways`).toBeLessThanOrEqual(0);
     await expect(title).toHaveCSS("text-align", "left");
   }
 });
