@@ -68,4 +68,32 @@ describe("AddFeedForm", () => {
     expect(alert.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
     expect(screen.getByLabelText(FEED_COPY.nameLabel)).toHaveValue("Example School");
   });
+
+  it("says under the link field that a calendar the family has would show twice", async () => {
+    render(<AddFeedForm testOrigin={null} />);
+    const url = screen.getByLabelText(FEED_COPY.urlLabel);
+    expect(screen.getByText(FEED_COPY.duplicateHint)).toBeVisible();
+    expect(url).toHaveAccessibleDescription(`${FEED_COPY.urlHint} ${FEED_COPY.duplicateHint}`);
+
+    fill("Example School", "ftp://school.example.test/cal.ics");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: FEED_COPY.addSubmit }));
+    });
+    expect(url).toHaveAccessibleDescription(
+      `${FEED_COPY.urlHint} ${FEED_COPY.duplicateHint} ${FEED_COPY.urlInvalid}`,
+    );
+  });
+
+  it("shows that the link is already added, and keeps both fields", async () => {
+    const refusal = FEED_COPY.alreadyAdded("Example School");
+    vi.mocked(addFeedAction).mockResolvedValue({ status: "error", formError: refusal });
+    render(<AddFeedForm testOrigin={null} />);
+    fill("School copy", "https://school.example.test/cal.ics");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: FEED_COPY.addSubmit }));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(refusal);
+    expect(screen.getByLabelText(FEED_COPY.nameLabel)).toHaveValue("School copy");
+    expect(screen.getByLabelText(FEED_COPY.urlLabel)).toHaveValue("https://school.example.test/cal.ics");
+  });
 });

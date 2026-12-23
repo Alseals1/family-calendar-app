@@ -113,6 +113,37 @@ describe("calendar subscriptions", () => {
     expect(own.data).toEqual([{ url: `${origin}/school/secret-token/feed.ics` }]);
   });
 
+  it("refuses the same link from the same adult under another name, and adds nothing", async () => {
+    const count = async (table: "calendar_feeds" | "calendar_feed_sources") => {
+      const { count: rows, error } = await a.client.from(table).select("*", { count: "exact", head: true });
+      if (error) throw error;
+      return rows;
+    };
+    const before = [await count("calendar_feeds"), await count("calendar_feed_sources")];
+    const result = await addFeed(
+      a.client,
+      { name: "School copy", url: `${origin}/school/secret-token/feed.ics` },
+      "UTC",
+      viaTestOrigin,
+    );
+    expect(result).toEqual({ status: "error", formError: FEED_COPY.alreadyAdded("Example School") });
+    expect([await count("calendar_feeds"), await count("calendar_feed_sources")]).toEqual(before);
+    expect(await importedRows(a)).toHaveLength(4);
+  });
+
+  it("lets the other adult add the same link, and says nothing about the first one (D-32)", async () => {
+    const result = await addFeed(
+      b.client,
+      { name: "School too", url: `${origin}/school/secret-token/feed.ics` },
+      "UTC",
+      viaTestOrigin,
+    );
+    expect(result).toEqual({ status: "ok", id: expect.any(String), changed: 4 });
+    const id = result.status === "ok" ? result.id : "";
+    const removed = await b.client.from("calendar_feeds").delete().eq("id", id).select("id");
+    expect(removed.data).toEqual([{ id }]);
+  });
+
   it("refreshing the same content changes nothing", async () => {
     const before = (await importedRows(a)).map((r) => r.id);
     allowRefresh(feedId);
@@ -181,5 +212,18 @@ describe("calendar subscriptions", () => {
     const { data } = await a.client.from("calendar_feeds").delete().eq("id", feedId).select("id");
     expect(data).toEqual([{ id: feedId }]);
     expect(await importedRows(b)).toHaveLength(0);
+  });
+
+  it("accepts the link again once the feed has been removed", async () => {
+    const result = await addFeed(
+      a.client,
+      { name: "Example School", url: `${origin}/school/secret-token/feed.ics` },
+      "UTC",
+      viaTestOrigin,
+    );
+    expect(result).toMatchObject({ status: "ok" });
+    const id = result.status === "ok" ? result.id : "";
+    const removed = await a.client.from("calendar_feeds").delete().eq("id", id).select("id");
+    expect(removed.data).toEqual([{ id }]);
   });
 });

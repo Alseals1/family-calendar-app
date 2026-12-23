@@ -43,6 +43,13 @@ test("a subscribed school calendar brings read-only events in for both adults", 
     await expect(feedItem(page).getByText(FEED_COPY.addedBy(TEST_NAME))).toBeVisible();
     // axe measures a toast mid-fade as low contrast, so check the screen once it has gone.
     await expect(page.getByText(FEED_COPY.addedToast)).toBeHidden({ timeout: 10_000 });
+
+    // A: the same link under another name is refused, and nothing is added (#138).
+    await section.getByLabel(FEED_COPY.nameLabel).fill("School copy");
+    await section.getByLabel(FEED_COPY.urlLabel).fill(FEED_URL);
+    await section.getByRole("button", { name: FEED_COPY.addSubmit }).click();
+    await expect(section.getByRole("alert")).toHaveText(FEED_COPY.alreadyAdded(FEED_NAME));
+    await expect(page.getByRole("listitem").filter({ hasText: "School copy" })).toHaveCount(0);
     await expectNoA11yViolations(page, "/settings with a calendar subscription");
 
     // A: Home and the agenda show the events with the marker.
@@ -63,6 +70,7 @@ test("a subscribed school calendar brings read-only events in for both adults", 
 
     // B: sees the feed's name and who added it, but no link and no controls.
     await spouse.goto("/settings");
+    await expect(spouse.getByText(FEED_COPY.duplicateHint)).toBeVisible();
     await expect(feedItem(spouse)).toBeVisible();
     await expect(feedItem(spouse).getByText(FEED_COPY.addedBy(TEST_NAME))).toBeVisible();
     await expect(feedItem(spouse).getByRole("button")).toHaveCount(0);

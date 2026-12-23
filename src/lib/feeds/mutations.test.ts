@@ -200,6 +200,8 @@ describe("refreshFeed", () => {
 
 describe("addFeed", () => {
   const input = { name: "Example School", url: URL_SECRET };
+  const noneYet = { data: [], error: null };
+  const mine = (url: string, name: string) => ({ data: [{ url, calendar_feeds: { name } }], error: null });
 
   it("adds the feed and its source, then refreshes it once", async () => {
     const { client, payloads, rpcs } = fakeClient({
@@ -207,7 +209,7 @@ describe("addFeed", () => {
       "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
       "calendar_feed_sources.insert": [{ data: null, error: null }],
       "calendar_feeds.select": [{ data: feedRow(), error: null }],
-      "calendar_feed_sources.select": [{ data: { url: URL_SECRET }, error: null }],
+      "calendar_feed_sources.select": [noneYet, { data: { url: URL_SECRET }, error: null }],
       "rpc.refresh_calendar_feed": [{ data: 1, error: null }],
     });
     const result = await addFeed(client, input, "UTC", { now: () => NOW, fetchText: fetcher({ ok: true, text: CALENDAR }) });
@@ -224,7 +226,7 @@ describe("addFeed", () => {
       "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
       "calendar_feed_sources.insert": [{ data: null, error: null }],
       "calendar_feeds.select": [{ data: feedRow(), error: null }],
-      "calendar_feed_sources.select": [{ data: { url: URL_SECRET }, error: null }],
+      "calendar_feed_sources.select": [noneYet, { data: { url: URL_SECRET }, error: null }],
       "rpc.record_calendar_feed_error": [{ data: null, error: null }],
     });
     const result = await addFeed(client, input, "UTC", {
@@ -237,6 +239,7 @@ describe("addFeed", () => {
   it("deletes the feed again when its source cannot be stored", async () => {
     const { client, calls } = fakeClient({
       ...inFamily,
+      "calendar_feed_sources.select": [noneYet],
       "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
       "calendar_feed_sources.insert": [{ data: null, error: { code: "23514", message: `bad ${URL_SECRET}` } }],
       "calendar_feeds.delete": [{ data: null, error: null }],
@@ -250,9 +253,52 @@ describe("addFeed", () => {
   it("says when the family already has 10 feeds", async () => {
     const { client } = fakeClient({
       ...inFamily,
+      "calendar_feed_sources.select": [noneYet],
       "calendar_feeds.insert": [{ data: null, error: { code: "P0001", message: "too_many_feeds" } }],
     });
     expect(await addFeed(client, input, "UTC")).toEqual({ status: "error", formError: FEED_COPY.tooManyFeeds });
+  });
+
+  it("refuses a link the caller already added, under any name, before any insert or fetch", async () => {
+    const { client, calls, payloads } = fakeClient({
+      ...inFamily,
+      "calendar_feed_sources.select": [mine(URL_SECRET, "Example School")],
+    });
+    const fetchText = fetcher({ ok: true, text: CALENDAR });
+    const again = { name: "School copy", url: `${URL_SECRET}#copy` };
+    const result = await addFeed(client, again, "UTC", { now: () => NOW, fetchText });
+    expect(result).toEqual({ status: "error", formError: FEED_COPY.alreadyAdded("Example School") });
+    expect(payloads).toEqual([]);
+    expect(calls).toEqual(["family_members.select", "calendar_feed_sources.select"]);
+    expect(fetchText).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain("secret-token");
+  });
+
+  it("adds a link that differs from the ones the caller has", async () => {
+    const { client, payloads } = fakeClient({
+      ...inFamily,
+      "calendar_feed_sources.select": [
+        mine("https://club.example.test/other.ics", "Club"),
+        { data: { url: URL_SECRET }, error: null },
+      ],
+      "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
+      "calendar_feed_sources.insert": [{ data: null, error: null }],
+      "calendar_feeds.select": [{ data: feedRow(), error: null }],
+      "rpc.refresh_calendar_feed": [{ data: 1, error: null }],
+    });
+    const result = await addFeed(client, input, "UTC", { now: () => NOW, fetchText: fetcher({ ok: true, text: CALENDAR }) });
+    expect(result).toEqual({ status: "ok", id: FEED, changed: 1 });
+    expect(payloads.map((p) => p.key)).toEqual(["calendar_feeds.insert", "calendar_feed_sources.insert"]);
+  });
+
+  it("adds nothing when the caller's links cannot be read, and hides the database text", async () => {
+    const { client, payloads } = fakeClient({
+      ...inFamily,
+      "calendar_feed_sources.select": [{ data: null, error: { code: "57014", message: `bad ${URL_SECRET}` } }],
+    });
+    const result = await addFeed(client, input, "UTC");
+    expect(result).toEqual({ status: "error", formError: FEED_COPY.addFailed });
+    expect(payloads).toEqual([]);
   });
 });
 
