@@ -34,3 +34,6 @@ export type ReminderSettings = z.output<typeof reminderSettingsSchema>;
 export function pushEndpointSchema(testOrigin: string | null) {
   return z.string().refine((value) => isAllowedPushEndpoint(value, testOrigin), { error: REMINDER_COPY.deviceFailed });
 }
+
+/** What Postgres posts to the send route: 32 random bytes as base64url (private.new_reminder_ticket). */
+export const reminderTicketSchema = z.object({ ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });

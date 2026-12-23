@@ -10,7 +10,7 @@ function newPair() {
   ecdh.generateKeys();
   return {
     PUSH_PUBLIC_KEY: ecdh.getPublicKey().toString("base64url"),
-    PUSH_PRIVATE_KEY: ecdh.getPrivateKey().toString("base64url").padStart(43, "A"),
+    PUSH_PRIVATE_KEY: Buffer.concat([Buffer.alloc(32), ecdh.getPrivateKey()]).subarray(-32).toString("base64url"),
   };
 }
 
