@@ -4,11 +4,12 @@ import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
-// The design system in DESIGN.md (D-28, Swiss Transit): Plus Jakarta Sans for titles and body text,
-// JetBrains Mono with tabular numerals for times, no masthead rule, one visible 2 px focus ring,
-// targets of 24 px or more, no sideways scroll, the privacy hatch, and dark mode from the device.
+// The design system in DESIGN.md (D-30, Night Calendar): Michroma for page titles only, Plus Jakarta
+// Sans for every other title and body text, JetBrains Mono with tabular numerals for times, no masthead
+// rule, one visible 2 px focus ring, targets of 24 px or more, no sideways scroll, the privacy hatch,
+// and dark mode from the device.
 
-const DISPLAY_FONT = /plus jakarta sans/i;
+const DISPLAY_FONT = /michroma/i;
 const BODY_FONT = /plus jakarta sans/i;
 const MONO_FONT = /jetbrains mono/i;
 
@@ -172,7 +173,7 @@ test("calendar: period title and dialog titles are sans, today is an accent disc
   await page.goto("/calendar?view=month");
   const period = page.locator("h2[aria-live]");
   await expect(period).toBeVisible();
-  expect(await fontOf(period)).toMatch(DISPLAY_FONT);
+  expect(await fontOf(period)).toMatch(BODY_FONT);
   expect(await period.evaluate((element) => getComputedStyle(element.parentElement!).borderBottomWidth)).toBe("0px");
 
   const todayDisc = page.locator('button[aria-current="date"] span').first();
@@ -189,7 +190,7 @@ test("calendar: period title and dialog titles are sans, today is an accent disc
   expect(disc).toBe(primary);
 
   const dialog = await openNewEvent(page);
-  expect(await fontOf(dialog.getByRole("heading", { level: 2 }).first())).toMatch(DISPLAY_FONT);
+  expect(await fontOf(dialog.getByRole("heading", { level: 2 }).first())).toMatch(BODY_FONT);
 });
 
 test("times: rows and hour labels are JetBrains Mono with tabular numerals", async ({ page }) => {
