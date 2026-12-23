@@ -83,6 +83,15 @@ describe("updateSession", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it.each(["/display/some-token", "/display/some-token/snapshot"])("never redirects %s", async (path) => {
+    for (const user of [{ data: { user: null }, error: null }, signedIn]) {
+      vi.mocked(getUser).mockResolvedValueOnce(user);
+      const response = await updateSession(new NextRequest(`http://localhost:3100${path}`));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  });
+
   it("redirects a signed-out visit to /reset-password to /login", async () => {
     const response = await updateSession(new NextRequest("http://localhost:3100/reset-password"));
     expect(response.status).toBe(307);

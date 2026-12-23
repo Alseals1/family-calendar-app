@@ -46,7 +46,8 @@ function repeatOf(row: EventRow): Repeat | null {
     : null;
 }
 
-function toCalendarEvent(row: EventRow): CalendarEvent {
+/** The app's event for a database row. Also used for the wall display's rows (T34). */
+export function toCalendarEvent(row: EventRow): CalendarEvent {
   const repeat = repeatOf(row);
   const seriesId = row.series_id ?? (repeat ? row.id : null);
   const occurrenceDate = row.occurrence_date ?? null;
