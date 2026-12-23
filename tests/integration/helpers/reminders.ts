@@ -1,7 +1,7 @@
 import { createECDH, randomUUID } from "node:crypto";
 import { sendDueReminders } from "@/lib/reminders/send";
 import { anonClient, type TestUser } from "./fixtures";
-import { runLocalSql } from "./local-sql";
+import { holdLocalLock, runLocalSql } from "./local-sql";
 
 // Shared by the reminder suites (T24): this run's own push addresses, and one real send with a fake
 // push service. The stack is shared, so a send may claim other runs' devices too: only addresses
@@ -16,6 +16,15 @@ const keys = {
   publicKey: ecdh.getPublicKey().toString("base64url"),
   privateKey: Buffer.concat([Buffer.alloc(32), ecdh.getPrivateKey()]).subarray(-32).toString("base64url"),
 };
+
+/** A run may wait for the suites of other checkouts. */
+export const TURN_TIMEOUT_MS = 60_000;
+
+/**
+ * A claim takes every alert that is due, for every adult, and each alert is claimed once. So two
+ * suites that send at the same time take each other's alerts: one runs at a time.
+ */
+export const takeTurn = () => holdLocalLock("reminder sender tests");
 
 export function newTicket(): string {
   return runLocalSql("select private.new_reminder_ticket();").trim();

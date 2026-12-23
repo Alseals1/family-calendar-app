@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPendingReminders } from "@/lib/reminders/pending";
 import { anonClient, cleanup, createFamilies, createUser, type Families, type TestClient, type TestUser } from "./helpers/fixtures";
-import { addEvent, address, chooseEach, send } from "./helpers/reminders";
+import { addEvent, address, chooseEach, send, takeTurn, TURN_TIMEOUT_MS } from "./helpers/reminders";
 
 // A device follows its adult's sign-in (T24, #79, criteria 6, 10, 15 and 17), with real sessions on
 // the local stack. "The browser" here is one push address; signing in and out changes its session.
@@ -15,6 +15,7 @@ let a: TestUser;
 let b: TestUser;
 let c: TestUser;
 let families: Families;
+let endTurn: (() => void) | undefined;
 
 async function signIn(user: TestUser, secret: string): Promise<TestClient> {
   const client = anonClient();
@@ -33,6 +34,7 @@ async function openApp(client: TestClient): Promise<boolean | null> {
 const titles = async (client: TestClient) => (await getPendingReminders(client, TZ, new Date())).map((n) => n.title);
 
 beforeAll(async () => {
+  endTurn = await takeTurn();
   a = await createUser("device-a");
   b = await createUser("device-b");
   c = await createUser("device-c");
@@ -41,13 +43,14 @@ beforeAll(async () => {
   if (error) throw error;
   await chooseEach(a);
   await chooseEach(b);
-});
+}, TURN_TIMEOUT_MS);
 
 afterAll(() => {
   cleanup({
     families: families ? [families.f1, families.f2] : [],
     users: [a, b, c].filter(Boolean).map((user) => user.id),
   });
+  endTurn?.();
 });
 
 describe("a device and its adult", () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anonClient, cleanup, createFamilies, createUser, type Families, type TestUser } from "./helpers/fixtures";
-import { addEvent, address, chooseEach, newTicket, send } from "./helpers/reminders";
+import { addEvent, address, chooseEach, newTicket, send, takeTurn, TURN_TIMEOUT_MS } from "./helpers/reminders";
 
 // The sender end to end, without a push service (T24, #79): a real ticket from Postgres, traded by
 // a client with no session for the addresses to wake. Made-up people and data on the local stack.
@@ -9,8 +9,10 @@ let a: TestUser;
 let b: TestUser;
 let c: TestUser;
 let families: Families;
+let endTurn: (() => void) | undefined;
 
 beforeAll(async () => {
+  endTurn = await takeTurn();
   a = await createUser("send-a");
   b = await createUser("send-b");
   c = await createUser("send-c");
@@ -20,13 +22,14 @@ beforeAll(async () => {
     const { error } = await user.client.rpc("register_push_device", { p_endpoint: address(name), p_time_zone: "UTC" });
     if (error) throw error;
   }
-});
+}, TURN_TIMEOUT_MS);
 
 afterAll(() => {
   cleanup({
     families: families ? [families.f1, families.f2] : [],
     users: [a, b, c].filter(Boolean).map((user) => user.id),
   });
+  endTurn?.();
 });
 
 describe("the reminder sender", () => {
