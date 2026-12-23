@@ -5,7 +5,14 @@ import { CALENDAR_PATH, HOME_SCREEN_PATH, SETTINGS_PATH } from "@/lib/auth/redir
 import { fieldErrors } from "@/lib/auth/schemas";
 import { FEED_COPY } from "@/lib/copy";
 import { createClient } from "@/lib/supabase/server";
-import { addFeed, refreshFeed, removeFeed, renameFeed, type FeedActionResult } from "./mutations";
+import {
+  addFeed,
+  refreshFeed,
+  removeFeed,
+  renameFeed,
+  type AddFeedResult,
+  type FeedActionResult,
+} from "./mutations";
 import { addFeedSchemaFor, feedIdSchema, renameFeedSchema, timeZoneOrUtc } from "./schemas";
 import { testOriginFromEnv } from "./test-origin";
 
@@ -24,12 +31,13 @@ function revalidate() {
   revalidatePath(HOME_SCREEN_PATH);
 }
 
+/** Every outcome but an error saved something ("unread" added a feed too), so the pages are stale. */
 function done<T extends { status: string }>(result: T): T {
-  if (result.status === "ok") revalidate();
+  if (result.status !== "error") revalidate();
   return result;
 }
 
-export async function addFeedAction(input: unknown, timeZone: unknown): Promise<FeedFormResult> {
+export async function addFeedAction(input: unknown, timeZone: unknown): Promise<FeedFormResult | AddFeedResult> {
   const parsed = addFeedSchemaFor(testOriginFromEnv()).safeParse(input);
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed) };
   return done(await addFeed(await createClient(), parsed.data, timeZoneOrUtc(timeZone)));
