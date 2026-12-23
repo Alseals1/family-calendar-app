@@ -107,6 +107,19 @@ describe("a device and its adult", () => {
     expect(await send()).toEqual([BROWSER]);
   });
 
+  it("pauses when the adult logs out on another device, and resumes after logging in here again", async () => {
+    const laptop = await signIn(a, password);
+    // No scope, as logOut() calls it: this ends every session of the adult, not only the laptop's.
+    expect((await laptop.auth.signOut()).error).toBeNull();
+    await addEvent(a, families.f1, { title: "After the laptop", visibility: "private", minutes: 20 });
+    expect(await send()).toEqual([]);
+
+    browser = await signIn(a, password);
+    expect(await openApp(browser)).toBe(true);
+    expect(await send()).toEqual([BROWSER]);
+    expect(await titles(browser)).toHaveLength(1);
+  });
+
   it("stops when it is turned off", async () => {
     expect((await browser.rpc("remove_push_device", { p_endpoint: BROWSER })).error).toBeNull();
     await addEvent(a, families.f1, { title: "After turning off", visibility: "private", minutes: 20 });
