@@ -9,6 +9,20 @@ const nextConfig: NextConfig = {
   // a fraction of the submits. The metadata here is static, so blocking metadata costs nothing and
   // keeps <title> in the first HTML. This matches every user agent, so none gets streamed metadata.
   htmlLimitedBots: /.*/,
+  // The URL of a wall display holds its token (T34): keep it out of search engines, out of the
+  // Referer header and out of caches. `:path*` covers the page and its snapshot.
+  async headers() {
+    return [
+      {
+        source: "/display/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

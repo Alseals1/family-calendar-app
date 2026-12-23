@@ -1,4 +1,5 @@
 import { AUTH_COPY } from "@/lib/copy";
+import { DISPLAY_PREFIX } from "@/lib/display/token";
 
 export const LOGIN_PATH = "/login";
 export const REGISTER_PATH = "/register";
@@ -24,10 +25,14 @@ const SAFE_NEXT = /^\/invite\/[0-9a-f]{64}$/;
 /**
  * Paths a signed-out visitor may open. Default-deny: everything else needs a session.
  * /invite/<token> is public (and not guest-only) so the invitee can land on it either way.
+ * /display/<token> is public because a wall display has no login (T34).
  */
 export function isPublicPath(pathname: string): boolean {
   return (
-    isGuestOnlyPath(pathname) || pathname.startsWith(AUTH_PREFIX) || pathname.startsWith(INVITE_PREFIX)
+    isGuestOnlyPath(pathname) ||
+    pathname.startsWith(AUTH_PREFIX) ||
+    pathname.startsWith(INVITE_PREFIX) ||
+    pathname.startsWith(DISPLAY_PREFIX)
   );
 }
 
