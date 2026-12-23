@@ -2,22 +2,18 @@ import type { Page } from "@playwright/test";
 
 /**
  * Starts every page in this tab at `instant`; time runs on from there. Playwright's own `page.clock`
- * replaces Date with one that a subclass cannot extend, so TZDate (@date-fns/tz) loses its zone and
- * UTC dates show a day early in America. This one keeps subclasses working.
+ * swaps in another Date class, and TZDate (@date-fns/tz) copies its zoned methods from the names on
+ * `Date.prototype`, so with a swapped class it loses its zone and UTC dates show a day early in
+ * America. This one keeps the real class and prototype and only moves "now".
  */
 export async function startClockAt(page: Page, instant: string) {
   await page.addInitScript((target) => {
-    const Native = Date;
-    const shift = Date.parse(target) - Native.now();
-    class ShiftedDate extends Native {
-      constructor(...args: unknown[]) {
-        // The Date constructor's overloads cannot be spread, so the arguments are passed as one shape.
-        super(...((args.length === 0 ? [Native.now() + shift] : args) as [number]));
-      }
-      static now() {
-        return Native.now() + shift;
-      }
-    }
-    window.Date = ShiftedDate as DateConstructor;
+    const RealDate = Date;
+    const shift = Date.parse(target) - RealDate.now();
+    const now = () => RealDate.now() + shift;
+    window.Date = new Proxy(RealDate, {
+      construct: (real, args, newTarget) => Reflect.construct(real, args.length === 0 ? [now()] : args, newTarget),
+      get: (real, key) => (key === "now" ? now : Reflect.get(real, key)),
+    });
   }, instant);
 }

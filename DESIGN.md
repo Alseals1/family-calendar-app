@@ -115,6 +115,23 @@ The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product r
 - Event row: a grid of a 72 px time column (start time over duration, right-aligned mono) and a card filled with the member color, readable text on top: the title (base, 700) with a name badge (dot + name) on the right, then the visibility line (lucide icon + the exact label, `text-sm`). The title is never squeezed by the badge: the badge wraps under the title when space runs out.
 - Calendar month and week views: the grid is ruled with hairlines; date numerals and hour labels are mono with `tabular-nums`; today is an accent disc (`aria-current="date"`). Event chips use the member fill with readable text and keep the name or initial in the accessible name.
 
+## Wall display (T34, D-31)
+
+A kitchen tablet at `/display/<token>`: Family events only, read-only, always on.
+
+- Artifact type: kiosk. It is glanced at from a distance, has no keyboard and is rarely touched. Adjectives: calm, legible from across the room, private.
+- Signature: the Pulse bar over a now line that is always in view.
+- Size: `--display-root-size: clamp(1.25rem, 0.5rem + 1.25vw, 2rem)` on `html[data-wall-display]`, so every rem on the page grows: 24 px at 1280 wide, 32 px at 1920, 20 px at 390. `text-4xl` and larger stay banned. `DisplayRootSize` sets the attribute only while a display is on the page.
+- Event titles are `text-2xl` in the sans face, on their own line: 36 px at 1280 wide. On a 10" tablet (about 217 mm wide, 1280 CSS px) that is a capital about 4.4 mm high, which is 5 arc minutes at 3 m, the limit for normal eyesight. Times and names (`text-sm`, 21 px) read from about 1.7 m. This is calculated, not yet tried on the device.
+- Landscape from `lg` (1280x800 and 1920x1200): the page never scrolls. Date and clock, Pulse bar, two columns (55 / 45), footer. Each column scrolls inside itself.
+- Portrait (800x1280 and 390x844): the columns stack and the page scrolls.
+- Overflow: nobody scrolls a tablet on a wall. Each minute, unless it was touched in the last 30 s, Today returns to its last finished event with the now line under it, and Next 7 days returns to its top. "More below" (`ChevronDown` and the words) shows while rows are hidden. The move is instant.
+- Rows: the Event card without a control (not focusable, no details). Time and names sit under the title; "Family" when no one is assigned. The names are there because there is no details view, and color is never the only cue.
+- Highlight: as on the Pulse bar. "Show all" clears it, and it clears itself after 30 s.
+- Footer: `House` and "Family events only" on the left; "Updated 8:05 AM" on the right, or `WifiOff` and "Offline, showing 8:05 AM". No toasts.
+- Motion: the clock and now line change once a minute. Nothing animates continuously, which also spares the battery and limits screen burn-in. The dark palette suits a kitchen at night; it follows the device.
+- Unavailable link: one centered sentence, no family data.
+
 ## Components and states
 
 Hover only through Tailwind's `hover:` variant, never on a disabled control. One focus treatment: a 2 px `--ring` outline with a 2 px offset (inset for items that fill their container).
@@ -127,6 +144,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 | Input, select, textarea | surface, 1 px control border, `min-h-11` | none | ring | page fill, 60% opacity | error: error border plus icon and text |
 | Family Pulse column | surface, 4 px member color cap, name (`text-xs` 700), today's count (mono) | hover tint | inset ring | none | hover tint fill, 6 px cap, a check icon instead of the dot, 2 px accent rule at the bottom, `aria-pressed` |
 | Event card | member fill, readable text, `rounded-control` | darker member fill (a 6% ink overlay) | ring | none | while a person is selected: their cards keep the fill; the others turn to the page color with muted ink (never lowered opacity) |
+| Event card, read-only (`large`, wall display) | member fill, title `text-2xl`, then time and names | none | none (not a control) | none | as Event card |
 | Private event card (viewer's own) | the hatch behind the card, lock icon | as card | as card | none | as card |
 | Nav, sidebar | muted ink | hover tint, ink | inset ring | none | ink, 700, a 2 px accent rule on the left, `aria-current` |
 | Nav, tab bar | muted ink, icon over label | none | inset ring | none | ink, 800, a 3 px accent rule on top, `aria-current` |
@@ -137,6 +155,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
 | Repeat field (T21, `repeat-fields.tsx`) | native select, `min-h-11`, label above; "Ends on" date input with a `text-sm` muted hint, shown only when repeating | none | ring | none | error: FieldError with `CircleAlert` |
 | Overlap notice (T22, `overlap-notice.tsx`) | a `<section>` on surface with a 1 px border, `rounded-control`, no shadow and no side stripe; a header line with a `TriangleAlert` icon (`text-warning`, `size-4`) and a `text-sm` 700 count heading; one row per pair, separated by hairlines: the two titles as text buttons (`min-h-11`, `min-w-11`, 600, left-aligned; a long unbroken title wraps) joined by "and" and "overlap", then the shared interval in mono figures and the people with a member-color dot (`aria-hidden`), and an outline "Dismiss" button. Dismiss lasts until reload, also through Month view and between Home and Calendar (one set for both); a clash at a new time shows again | titles underline | ring | none | none |
 
+- The Pulse bar (`home/pulse-bar.tsx`) and the now line (`home/now-line.tsx`) are built (T34) and used by the wall display; Home gets them in T37. `compact` puts name and count on one line (44 px target) on a landscape screen from `lg`.
 - Pulse bar rules: one column per member plus "Family" (gray). The viewer's own column shows "You" under the name. With more than 5 columns on a phone the bar scrolls sideways inside itself; the page never does.
 - **Privacy rule (PRD section 4 wins over any mockup):** another adult's private events never appear in any form: no row, no hatch, no busy block, no count in the Pulse bar.
 - Overlays: one modal on native `<dialog>` (`ResponsiveDialog`): a bottom sheet below `sm`, a centered dialog from `sm` up. Surface, 1 px rule, `rounded-panel`, backdrop of the ink at 45% (light) or the page color at 60% (dark).
@@ -208,6 +227,7 @@ Hover only through Tailwind's `hover:` variant, never on a disabled control. One
   --warning: oklch(0.508 0.105 71.9); --warning-surface: oklch(0.96 0.045 85);
   --destructive: oklch(0.5 0.182 29.5); --destructive-surface: oklch(0.955 0.025 25);
   --icon-stroke: 2;
+  --display-root-size: clamp(1.25rem, 0.5rem + 1.25vw, 2rem);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -243,8 +263,11 @@ The values above are copied from `src/app/globals.css`; the file is the source. 
 - Known risks for Night Calendar: a dark page with a steel-blue accent drifting into a generic "dark mode dashboard" look; member fills washing out the readable text; Michroma spreading beyond the date header and page titles.
 - 2026-12-16, T23 (#78): the imported marker and the Calendar subscriptions list add no token, color, font or package. Only the refresh icon moves, and only under `motion-safe`; meaning is carried by the icon and the words "Imported from …", never by color.
 
+- Run 2026-12-23 for #120 on 20 wall display screenshots (1280x800, 1920x1200, 800x1280, 390x844, light and dark). Passed: no clipped or overlapping text, both columns and the footer fit in landscape, muted cards stay legible, every card says who it is for, no sideways scroll. Fixed: titles were too small for 3 m, the next event was below the fold at 1280x800, corner notches on filled cards, uneven Pulse columns on phones. Accepted: a row can be cut at the bottom of a column, where "More below" says so; a long name is shortened in the Pulse bar on phones (its accessible name is whole).
+
 ## Changelog
 
+- 2026-12-23: Wall display added (T34, D-31, #120): the kiosk section above, `--display-root-size`, the large read-only event card, and the first build of the Family Pulse bar and the now line. Home is unchanged.
 - 2026-12-09: Dark mode notes corrected to match the code: dark is under `prefers-color-scheme: dark`, light is in `:root`; the tokens block now copies `globals.css` in oklch.
 - 2026-12-09: Night Calendar (D-30, the owner) specified, replacing the look in Swiss Transit (D-28). Dark is the default, light is the second palette. Michroma for the Home date header and page titles, Plus Jakarta Sans for text, JetBrains Mono for times. Member colors fill event cards; the steel-blue accent is the only other chromatic hue. Contrast for every pair in both modes is computed in this file. Built in this repo, in the order in `docs/tasks.md`.
 - 2026-12-09: Rewritten for the Swiss Transit direction (D-28, the owner), replacing Wall Planner (D-17). Designed with Gemini and reviewed by Claude: timetable time column, Family Pulse bar, privacy hatch, now line, Plus Jakarta Sans and JetBrains Mono, achromatic slate with a near-black accent, light and dark mode. Built in #92, #97 to #100 (T25).

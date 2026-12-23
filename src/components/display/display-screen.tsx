@@ -60,7 +60,7 @@ export function DisplayScreen({ token }: { token: string }) {
               {DISPLAY_COPY.showAll}
             </Button>
           ) : null}
-          <p className="text-3xl font-semibold mono-figures">{formatClock(now, timeZone)}</p>
+          <p className="text-2xl font-semibold mono-figures lg:text-3xl">{formatClock(now, timeZone)}</p>
         </div>
       </div>
       <PulseBar

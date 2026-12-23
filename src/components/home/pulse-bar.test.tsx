@@ -55,9 +55,8 @@ describe("PulseBar", () => {
     expect(screen.getByRole("group")).toHaveClass("overflow-x-auto");
   });
 
-  it("puts the name and count on one line when compact, and stays a 44 px target", () => {
+  it("puts the name and count on one line on a landscape screen when compact, and stays a 44 px target", () => {
     render(<PulseBar columns={COLUMNS} selectedId={null} onSelect={vi.fn()} compact />);
-    expect(column("Alex", 2)).toHaveClass("min-h-11");
-    expect(column("Alex", 2)).not.toHaveClass("min-h-16");
+    expect(column("Alex", 2)).toHaveClass("min-h-16", "lg:landscape:min-h-11");
   });
 });

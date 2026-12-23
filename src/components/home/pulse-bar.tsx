@@ -10,7 +10,7 @@ type PulseBarProps = {
   onSelect: (id: string | null) => void;
   /** The viewer's own column says "You". Leave it out where no one is signed in. */
   viewerMemberId?: string;
-  /** Name and count on one line, for a screen whose height is scarce (the wall display). */
+  /** Name and count on one line on a wide landscape screen, where height is scarce (the wall display). */
   compact?: boolean;
 };
 
@@ -36,7 +36,8 @@ export function PulseBar({ columns, selectedId, onSelect, viewerMemberId, compac
             onClick={() => onSelect(selected ? null : column.id)}
             className={cn(
               "flex min-w-14 flex-1 flex-col border-b-2 transition-colors duration-(--duration-fast) hover:bg-accent focus-ring-inset",
-              compact ? "min-h-11" : "min-h-16",
+              "min-h-16",
+              compact && "lg:landscape:min-h-11",
               selected ? "border-b-primary bg-accent" : "border-b-transparent",
             )}
           >
@@ -46,11 +47,11 @@ export function PulseBar({ columns, selectedId, onSelect, viewerMemberId, compac
             </span>
             <span
               className={cn(
-                "flex w-full flex-1 items-center justify-center px-1 pb-1",
-                compact ? "flex-wrap gap-x-2" : "flex-col",
+                "flex w-full flex-1 flex-col items-center justify-center px-1 pb-1",
+                compact && "lg:landscape:flex-row lg:landscape:gap-2",
               )}
             >
-              <span className={cn("flex max-w-full items-center gap-1 font-bold", compact ? "text-sm" : "text-xs")}>
+              <span className={cn("flex max-w-full items-center gap-1 text-xs font-bold", compact && "lg:landscape:text-sm")}>
                 {selected ? (
                   <Check aria-hidden="true" className="size-3 shrink-0" />
                 ) : (

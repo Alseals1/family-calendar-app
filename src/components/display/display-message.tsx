@@ -6,7 +6,7 @@ export function DisplayMessage({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <DisplayRootSize />
-      <p className="max-w-prose text-center text-lg font-semibold">{children}</p>
+      <p className="max-w-prose text-center text-balance text-lg font-semibold">{children}</p>
     </main>
   );
 }

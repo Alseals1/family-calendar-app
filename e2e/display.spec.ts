@@ -168,6 +168,8 @@ test("the display fits the screen and keeps the now line in view", async ({ page
       const todayRegion = region(tablet, HOME_COPY.todayHeading);
       const upcoming = region(tablet, HOME_COPY.upcomingHeading);
       await expect(todayRegion.getByText("Today 6", { exact: true })).toBeAttached();
+      // Also proves that the moved clock keeps dates right (helpers/clock.ts).
+      await expect(upcoming.getByRole("heading", { name: dayLabel(addDays(today(), 1)) })).toBeAttached();
       await expectNoSidewaysScroll(tablet);
       const [left, right] = [await todayRegion.boundingBox(), await upcoming.boundingBox()];
       if (!left || !right) throw new Error("A column is not on the page");
