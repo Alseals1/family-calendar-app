@@ -18,7 +18,7 @@ const unavailable = () => answer({ status: "unavailable" }, 404);
 const invalid = () => answer({ status: "invalid" }, 400);
 
 /**
- * The Family events of one wall display link (T34, D-31), for `?from&to`. No session is read: the
+ * The Family events of one wall display link (T34, D-35), for `?from&to`. No session is read: the
  * token in the path is the credential, so nothing here logs it or puts the URL in an error. A
  * revoked, unknown or malformed token gets the same answer.
  */
