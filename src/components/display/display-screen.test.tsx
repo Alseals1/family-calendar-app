@@ -103,10 +103,10 @@ describe("DisplayScreen", () => {
       ...family(id, title, "2026-12-21T00:00:00Z", "2026-12-22T00:00:00Z"),
       is_all_day: true,
     });
-    const events = [allDay("a", "No school"), allDay("b", "Grandma visits"), ...DATA.events];
+    const events = [allDay("a", "Grandma visits"), allDay("b", "Library books due"), ...DATA.events];
     fetchMock.mockImplementation(ok({ ...DATA, events }));
     const { unmount } = await show();
-    for (const title of ["No school", "Grandma visits"]) {
+    for (const title of ["Grandma visits", "Library books due"]) {
       expect(row(title)).toHaveTextContent(EVENT_COPY.allDay);
       expect(today()).not.toContainElement(row(title));
       expect(row(title)!.compareDocumentPosition(today()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -117,10 +117,10 @@ describe("DisplayScreen", () => {
     unmount();
 
     // Too many to keep in view: the rest scroll with the day, and words say so once they are hidden.
-    const more = [allDay("c", "Bake sale"), allDay("d", "Library books due")];
+    const more = [allDay("c", "No school"), allDay("d", "Picture day")];
     fetchMock.mockImplementation(ok({ ...DATA, events: [...events, ...more] }));
     await show();
-    for (const title of ["Bake sale", "Library books due"]) expect(today()).toContainElement(row(title));
+    for (const title of ["No school", "Picture day"]) expect(today()).toContainElement(row(title));
     expect(screen.queryByText(DISPLAY_COPY.moreAllDay(2))).toBeNull();
     today().scrollTop = 200;
     fireEvent.scroll(today());

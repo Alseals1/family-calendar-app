@@ -152,6 +152,37 @@ test("a malformed and an unknown link show the same page, with no family data", 
   }
 });
 
+test("one all-day event stays in view on a short day, and no row is cut at the top", async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "On a phone the page scrolls");
+  test.setTimeout(90_000);
+  const adult = await registerAndConfirm(page, "display-all-day");
+  await createFamily(page, { familyName: "The Short Day Family", colorName: COLOR_NAMES.blue });
+  const times = ["08:00", "09:00", "13:00", "16:00"];
+  await insertEvents(adult, [allDayToday("No school"), ...times.map((time, i) => at(`Timed ${i + 1}`, "family", 0, time))]);
+  const link = await createDisplayLink(page, "Kitchen");
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 1920, height: 1200 }]) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      const { context, tablet } = await openTablet(browser, testInfo, viewport);
+      await startClockAt(tablet, localDateTimeToUtc(today(), "10:30", ZONE));
+      await tablet.goto(link);
+      const row = (title: string) => tablet.locator("[data-event-row]").filter({ hasText: title });
+      await expect(row("No school")).toBeInViewport({ ratio: 1 });
+      await expect(tablet.getByRole("separator", { name: HOME_COPY.nowLine("10:30 AM") })).toBeInViewport({ ratio: 1 });
+      await expect(row("Timed 3")).toBeInViewport({ ratio: 1 });
+      // A finished event is whole or out of view, never a sliver under the all-day row.
+      const cut = () =>
+        region(tablet, HOME_COPY.todayHeading).evaluate((column) => {
+          const { top } = column.getBoundingClientRect();
+          return [...column.querySelectorAll("[data-event-row]")]
+            .map((el) => el.getBoundingClientRect())
+            .filter((box) => box.top < top - 1 && box.bottom > top + 1).length;
+        });
+      await expect.poll(cut).toBe(0);
+      await context.close();
+    });
+  }
+});
+
 test("the display fits the screen and keeps all-day events and the now line in view", async ({ page, browser }, testInfo) => {
   test.setTimeout(90_000);
   const adult = await registerAndConfirm(page, "display-layout");
