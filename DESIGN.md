@@ -115,7 +115,7 @@ The design source of truth (CLAUDE.md, "Design work"). The PRD wins on product r
 - Event row: a grid of a 72 px time column (start time over duration, right-aligned mono) and a card filled with the member color, readable text on top: the title (base, 700) with a name badge (dot + name) on the right, then the visibility line (lucide icon + the exact label, `text-sm`). The title is never squeezed by the badge: the badge wraps under the title when space runs out.
 - Calendar month and week views: the grid is ruled with hairlines; date numerals and hour labels are mono with `tabular-nums`; today is an accent disc (`aria-current="date"`). Event chips use the member fill with readable text and keep the name or initial in the accessible name.
 
-## Wall display (T34, D-31)
+## Wall display (T34, D-35)
 
 A kitchen tablet at `/display/<token>`: Family events only, read-only, always on.
 
@@ -268,7 +268,7 @@ The values above are copied from `src/app/globals.css`; the file is the source. 
 ## Changelog
 
 - 2026-12-23: Wall display (#120): today's all-day events stay in view above the scrolling part of Today, in compact rows.
-- 2026-12-23: Wall display added (T34, D-31, #120): the kiosk section above, `--display-root-size`, the large read-only event card, and the first build of the Family Pulse bar and the now line. Home is unchanged.
+- 2026-12-23: Wall display added (T34, D-35, #120): the kiosk section above, `--display-root-size`, the large read-only event card, and the first build of the Family Pulse bar and the now line. Home is unchanged.
 - 2026-12-09: Dark mode notes corrected to match the code: dark is under `prefers-color-scheme: dark`, light is in `:root`; the tokens block now copies `globals.css` in oklch.
 - 2026-12-09: Night Calendar (D-30, the owner) specified, replacing the look in Swiss Transit (D-28). Dark is the default, light is the second palette. Michroma for the Home date header and page titles, Plus Jakarta Sans for text, JetBrains Mono for times. Member colors fill event cards; the steel-blue accent is the only other chromatic hue. Contrast for every pair in both modes is computed in this file. Built in this repo, in the order in `docs/tasks.md`.
 - 2026-12-09: Rewritten for the Swiss Transit direction (D-28, the owner), replacing Wall Planner (D-17). Designed with Gemini and reviewed by Claude: timetable time column, Family Pulse bar, privacy hatch, now line, Plus Jakarta Sans and JetBrains Mono, achromatic slate with a near-black accent, light and dark mode. Built in #92, #97 to #100 (T25).

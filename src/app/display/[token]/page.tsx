@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// The wall display of a display link (T34, D-31). Public: the token is the credential. No data is
+// The wall display of a display link (T34, D-35). Public: the token is the credential. No data is
 // loaded here, because "today" depends on the tablet's time zone; the screen asks ./snapshot for it.
 export default async function DisplayPage({ params }: PageProps<"/display/[token]">) {
   const { token } = await params;

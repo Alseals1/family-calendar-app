@@ -24,7 +24,7 @@ import { useMinuteClock } from "./use-minute-clock";
 const HIGHLIGHT_MS = 30_000;
 
 /**
- * The wall display (T34, D-31): today and the next 7 days of Family events, read-only, for a tablet
+ * The wall display (T34, D-35): today and the next 7 days of Family events, read-only, for a tablet
  * in the kitchen. "Today" is the tablet's, so the schedule renders once its time zone is known.
  */
 export function DisplayScreen({ token }: { token: string }) {
