@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventDays } from "@/lib/dates/ranges";
-import { DISPLAY_CREATOR, toDisplayData } from "./snapshot";
+import { DISPLAY_CREATOR, toDisplayData, toFilterMembers } from "./snapshot";
 import { displayWindow } from "./window";
 
 const TZ = "America/Chicago";
@@ -147,5 +147,13 @@ describe("toDisplayData", () => {
     ["a bad time", { members: [], assignments: [], events: [row(1, { start_time: "soon" })] }],
   ])("throws on a payload with %s", (_name, payload) => {
     expect(() => toDisplayData(payload, RANGE)).toThrow();
+  });
+});
+
+describe("toFilterMembers", () => {
+  it("gives the event rows each member's id and color, and no login", () => {
+    expect(toFilterMembers([{ id: MIA, name: "Mia", color: "#16a34a", kind: "child" }])).toEqual([
+      { id: MIA, user_id: null, calendar_color: "#16a34a" },
+    ]);
   });
 });

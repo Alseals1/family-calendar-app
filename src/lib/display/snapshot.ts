@@ -79,11 +79,5 @@ export function toDisplayData(json: unknown, range: DateRange): DisplayData {
 
 /** The members as the event rows expect them. No one has a login here. */
 export function toFilterMembers(members: DisplayMember[]): FilterMember[] {
-  return members.map((m) => ({
-    id: m.id,
-    user_id: null,
-    member_name: m.name,
-    member_type: m.kind,
-    calendar_color: m.color,
-  }));
+  return members.map((m) => ({ id: m.id, user_id: null, calendar_color: m.color }));
 }
