@@ -107,23 +107,26 @@ test("an event saves while a slow calendar is still refreshing in the background
   await createEvent(page, { title: "Warm up" });
 
   const key = `slow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  await addStaleFeed(credentials, { name: FEED_NAME, url: `${FEED_ORIGIN}/held/${key}.ics` });
+  const removeFeed = await addStaleFeed(credentials, { name: FEED_NAME, url: `${FEED_ORIGIN}/held/${key}.ics` });
+  try {
+    // Home asks for the refresh, and the feed does not answer yet.
+    let refreshed = false;
+    const answer = page.waitForResponse((r) => r.url().endsWith("/api/feeds/refresh-stale")).then((r) => {
+      refreshed = true;
+      return r;
+    });
+    const asked = page.waitForRequest((r) => r.url().endsWith("/api/feeds/refresh-stale"), { timeout: 30_000 });
+    await page.goto("/home");
+    await asked;
 
-  // Home asks for the refresh, and the feed does not answer yet.
-  let refreshed = false;
-  const answer = page.waitForResponse((r) => r.url().endsWith("/api/feeds/refresh-stale")).then((r) => {
-    refreshed = true;
-    return r;
-  });
-  const asked = page.waitForRequest((r) => r.url().endsWith("/api/feeds/refresh-stale"), { timeout: 30_000 });
-  await page.goto("/home");
-  await asked;
+    await createEvent(page, { title: "Dentist" });
+    expect(refreshed, "the event was saved before the slow calendar answered").toBe(false);
 
-  await createEvent(page, { title: "Dentist" });
-  expect(refreshed, "the event was saved before the slow calendar answered").toBe(false);
-
-  // Once the feed answers, its events show without a reload.
-  await request.get(`${FEED_ORIGIN}/release/${key}`);
-  expect(await (await answer).json()).toEqual({ changed: true });
-  await expect(eventButtons(page, "Open house")).toBeVisible();
+    // Once the feed answers, its events show without a reload.
+    await request.get(`${FEED_ORIGIN}/release/${key}`);
+    expect(await (await answer).json()).toEqual({ changed: true });
+    await expect(eventButtons(page, "Open house")).toBeVisible();
+  } finally {
+    await removeFeed();
+  }
 });
