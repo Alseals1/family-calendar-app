@@ -8,6 +8,9 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Playwright defaults to half the cores, which swamps a machine that also runs
+  // the local Supabase stack and other agents. CI keeps the default.
+  workers: process.env.CI ? undefined : 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI
