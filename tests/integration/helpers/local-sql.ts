@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 // Runs SQL as the database superuser inside the LOCAL Supabase container.
 //
@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 // only, never for assertions: every assertion goes through supabase-js with a
 // real user's JWT.
 
-const CONFIG_PATH = fileURLToPath(new URL("../../../supabase/config.toml", import.meta.url));
+// Vitest and Playwright both run from the repo root (Playwright cannot load import.meta here).
+const CONFIG_PATH = resolve(process.cwd(), "supabase/config.toml");
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 function projectId(): string {
