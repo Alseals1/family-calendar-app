@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { toDisplayData } from "@/lib/display/snapshot";
 import { anonClient, cleanup, createFamilies, createUser, type Families, type TestUser } from "./helpers/fixtures";
 import { runLocalSql } from "./helpers/local-sql";
 
@@ -88,6 +89,30 @@ describe("display links", () => {
     const titles = (data as { events: { title: string }[] }).events.map((event) => event.title);
     expect(titles).toEqual(["Pizza night"]);
     expect(JSON.stringify(data)).not.toContain("Hidden");
+  });
+
+  it("expands a weekly Family series from the real answer (T21)", async () => {
+    const { p_from, p_to } = windowNow();
+    const start = new Date(new Date(p_from).getTime() - 7 * DAY + 10 * HOUR);
+    const { error } = await b.client.from("events").insert({
+      family_id: families.f1,
+      created_by: b.id,
+      title: "Swim lesson",
+      start_time: start.toISOString(),
+      end_time: new Date(start.getTime() + HOUR).toISOString(),
+      visibility: "family",
+      calendar_type: "family",
+      repeat_rule: "weekly",
+      repeat_time_zone: "UTC",
+    });
+    expect(error).toBeNull();
+    const { data } = await anonClient().rpc("display_snapshot", { p_token: token, p_from, p_to });
+    const { members, events } = toDisplayData(data, { start: new Date(p_from), end: new Date(p_to) });
+    expect(members.map((m) => m.name)).toEqual(["Alex", "Sam", "Kid One"]);
+    expect(events.filter((e) => e.title === "Swim lesson").map((e) => e.occurrenceDate)).toEqual([
+      p_from.slice(0, 10),
+      new Date(new Date(p_from).getTime() + 7 * DAY).toISOString().slice(0, 10),
+    ]);
   });
 
   it("refuses a signed-in caller and a window far from now", async () => {

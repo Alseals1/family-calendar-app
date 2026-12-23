@@ -53,6 +53,14 @@ describe("path helpers", () => {
     expect(isPublicPath("/calendar")).toBe(false);
   });
 
+  it("treats a wall display link as public for everyone (T34)", () => {
+    expect(isPublicPath("/display/x")).toBe(true);
+    expect(isPublicPath("/display/x/snapshot")).toBe(true);
+    expect(isPublicPath("/display")).toBe(false);
+    expect(isPublicPath("/displayx")).toBe(false);
+    expect(isGuestOnlyPath("/display/x")).toBe(false);
+  });
+
   it("treats /forgot-password as public and guest-only, exactly", () => {
     expect(isPublicPath("/forgot-password")).toBe(true);
     expect(isGuestOnlyPath("/forgot-password")).toBe(true);
