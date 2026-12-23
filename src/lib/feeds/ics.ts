@@ -26,6 +26,8 @@ export const NO_TITLE = "(No title)";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
+/** A time of day and a zone offset are each under a day. */
+const PAST_MARGIN_MS = 2 * DAY_MS;
 /** A rule with a tiny step (MINUTELY from years ago) stops here instead of running forever. */
 const MAX_ITERATIONS = 50_000;
 /** All the rule steps of one feed together; past it the feed is refused as `timeout`. */
@@ -330,7 +332,7 @@ function readFeed(text: string, options: ParseOptions): ParseFeedResult {
       skipped += duplicates.length;
       if (master) {
         try {
-          skipped += expandMaster(uid, master, overrides, ctx, add, windowEnd);
+          skipped += expandMaster(uid, master, overrides, ctx, add, windowStart, windowEnd);
         } catch (error) {
           if (refusesFeed(error)) throw error;
           skipped += 1;
@@ -373,6 +375,7 @@ function expandMaster(
   overrides: Map<string, ICAL.Component>,
   ctx: Context,
   add: (uid: string, recurrenceId: string, span: Span, vevent: ICAL.Component) => boolean,
+  windowStart: number,
   windowEnd: number,
 ): number {
   const base = spanOf(master, ctx);
@@ -398,9 +401,23 @@ function expandMaster(
     }
   }
 
+  // Days an override may name, with a day either side: its key is in UTC, a date here is not.
+  const overrideDays = new Set<number>();
+  for (const key of overrides.keys()) {
+    const day = Date.parse(key.slice(0, 10));
+    for (const near of [day - DAY_MS, day, day + DAY_MS]) overrideDays.add(near);
+  }
+  // Converting a date to UTC is the slow part, so a date that cannot reach the window is dropped
+  // on its wall-clock date alone.
+  const clearlyPast = (t: ICAL.Time): boolean => {
+    const day = dateMs(t);
+    return day + length + PAST_MARGIN_MS <= windowStart && !overrideDays.has(day);
+  };
+
   let skipped = 0;
   const seen = new Set<string>();
   const occurrence = (t: ICAL.Time): "stop" | void => {
+    if (clearlyPast(t)) return;
     const startMs = toUtcMs(t, start.tzid, ctx);
     if (startMs >= windowEnd) return "stop";
     const key = recurrenceKey(t, start.tzid, ctx);

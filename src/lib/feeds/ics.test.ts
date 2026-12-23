@@ -419,3 +419,70 @@ describe("parseFeed: the limit on the work one feed can cause", () => {
     expect(new Set(events.map((e) => e.uid)).size).toBe(25);
   });
 });
+
+// The window opens 2029-11-02T12:00Z. Dates far before it are dropped early (issue #133), so these
+// guard the ones that must not be.
+describe("parseFeed: dates before the window", () => {
+  const weekly = vevent([
+    "UID:old@example.test",
+    "DTSTART;TZID=America/Denver:20150105T180000",
+    "DURATION:PT1H",
+    "RRULE:FREQ=WEEKLY;UNTIL=20291010T000000Z",
+    "SUMMARY:Old",
+  ]);
+  const movedIn = (recurrenceId: string) =>
+    vevent([
+      "UID:old@example.test",
+      recurrenceId,
+      "DTSTART;TZID=America/Denver:20300115T180000",
+      "DURATION:PT1H",
+      "SUMMARY:Moved in",
+    ]);
+
+  it.each([
+    ["an exact time", "RECURRENCE-ID;TZID=America/Denver:20150112T180000"],
+    ["only the date", "RECURRENCE-ID;VALUE=DATE:20150112"],
+  ])("imports an old date moved into the window, named by %s", (_, recurrenceId) => {
+    const { events, skipped } = parsed(calendar(weekly, movedIn(recurrenceId)));
+    expect(events).toEqual([
+      expect.objectContaining({
+        recurrenceId: "2015-01-13T01:00:00.000Z",
+        startTime: "2030-01-16T01:00:00.000Z",
+        title: "Moved in",
+      }),
+    ]);
+    expect(skipped).toBe(0);
+  });
+
+  it("keeps a long occurrence that starts before the window and overlaps it", () => {
+    const long = vevent([
+      "UID:long@example.test",
+      "DTSTART;TZID=America/Denver:20150105T180000",
+      "DURATION:P30D",
+      "RRULE:FREQ=WEEKLY;UNTIL=20291010T000000Z",
+      "SUMMARY:Long",
+    ]);
+    expect(parsed(calendar(long)).events.map((e) => e.startTime)).toEqual(["2029-10-09T00:00:00.000Z"]);
+  });
+
+  it("keeps a date in a zone far west of UTC that ends just inside the window", () => {
+    const west = vevent([
+      "UID:west@example.test",
+      "DTSTART;TZID=Etc/GMT+12:20291026T010000",
+      "DURATION:PT1H",
+      "RRULE:FREQ=WEEKLY;COUNT=2",
+      "SUMMARY:West",
+    ]);
+    expect(parsed(calendar(west)).events.map((e) => e.startTime)).toEqual(["2029-11-02T13:00:00.000Z"]);
+  });
+
+  it("drops an old RDATE and keeps one inside the window", () => {
+    const listed = vevent([
+      "UID:rdate@example.test",
+      "DTSTART:20150105T100000Z",
+      "RDATE:20150106T100000Z,20300115T100000Z",
+      "SUMMARY:Listed",
+    ]);
+    expect(parsed(calendar(listed)).events.map((e) => e.startTime)).toEqual(["2030-01-15T10:00:00.000Z"]);
+  });
+});

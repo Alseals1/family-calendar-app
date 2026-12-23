@@ -21,6 +21,9 @@ function ev(id: string, from: string, to: string, over: Partial<CalendarEvent> =
 
 const family = { calendar_type: "family", visibility: "family" } as const;
 
+/** An event from a calendar link: stored as a family event created by the adult who subscribed (D-26). */
+const imported = { ...family, feedId: "feed-1", feedName: "Example School" } as const;
+
 describe("eventPeople", () => {
   it("is the assigned members of a family event, and nobody when none is assigned", () => {
     expect(eventPeople(ev("a", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid1"] }), MEMBERS)).toEqual(["m-kid1"]);
@@ -84,6 +87,22 @@ describe("findOverlaps", () => {
     const child = ev("child", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid1"] });
     const mine = ev("mine", "10:00", "11:00");
     expect(findOverlaps([bare, bare2, child, mine], MEMBERS, WEEK, TZ)).toEqual([]);
+  });
+
+  it("never flags an imported event with nobody assigned, not even for the adult who subscribed (D-25)", () => {
+    const school = ev("school", "10:00", "11:00", { ...imported });
+    const school2 = ev("school2", "10:00", "11:00", { ...imported });
+    const child = ev("child", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid1"] });
+    const mine = ev("mine", "10:00", "11:00");
+    expect(findOverlaps([school, school2, child, mine], MEMBERS, WEEK, TZ)).toEqual([]);
+  });
+
+  it("flags an imported event assigned to a child against that child's other event, for the child only", () => {
+    const school = ev("school", "10:00", "11:00", { ...imported, assignedMemberIds: ["m-kid1"] });
+    const practice = ev("practice", "10:00", "11:00", { ...family, assignedMemberIds: ["m-kid1"] });
+    const mine = ev("mine", "10:00", "11:00");
+    const result = findOverlaps([school, practice, mine], MEMBERS, WEEK, TZ);
+    expect(result.map((o) => [o.key, o.memberIds])).toEqual([["practice|school", ["m-kid1"]]]);
   });
 
   it("counts an unassigned personal event as its creator's", () => {
