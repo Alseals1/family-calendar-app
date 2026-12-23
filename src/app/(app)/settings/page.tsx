@@ -7,9 +7,12 @@ import { FamilySection } from "@/components/settings/family-section";
 import { PreferencesForm } from "@/components/settings/preferences-form";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { WallDisplaySection } from "@/components/settings/wall-display-section";
 import { hasFamily } from "@/lib/auth/family";
 import { LOGIN_PATH, ONBOARDING_PATH } from "@/lib/auth/redirects";
 import { NAV_COPY, SETTINGS_COPY } from "@/lib/copy";
+import { listDisplayLinks } from "@/lib/display/queries";
+import { listAssignableMembers } from "@/lib/events/members";
 import { getMyFamily } from "@/lib/family/queries";
 import { listFamilyFeeds } from "@/lib/feeds/queries";
 import { testOriginFromEnv } from "@/lib/feeds/test-origin";
@@ -18,7 +21,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Account, profile, calendar preferences, calendar subscriptions (T23), family and log out (T17, UI-5).
+// Account, profile, calendar preferences, calendar subscriptions (T23), family, wall display (T34) and
+// log out (T17, UI-5).
 export default async function SettingsPage() {
   const supabase = await createClient();
   const {
@@ -31,7 +35,13 @@ export default async function SettingsPage() {
   if (!family) redirect(ONBOARDING_PATH);
   const me = family.members.find((member) => member.isMe);
   if (!me) redirect(ONBOARDING_PATH);
-  const [preferences, feeds] = await Promise.all([getMyPreferences(supabase), listFamilyFeeds(supabase)]);
+  const [preferences, feeds, displayLinks, members] = await Promise.all([
+    getMyPreferences(supabase),
+    listFamilyFeeds(supabase),
+    listDisplayLinks(supabase),
+    listAssignableMembers(supabase),
+  ]);
+  const adultNames = Object.fromEntries(members.flatMap((m) => (m.user_id ? [[m.user_id, m.member_name]] : [])));
 
   return (
     <div className="flex max-w-2xl flex-col gap-8 md:gap-10">
@@ -48,6 +58,7 @@ export default async function SettingsPage() {
         adultCount={family.members.length}
         otherAdultName={family.members.find((member) => !member.isMe)?.name}
       />
+      <WallDisplaySection links={displayLinks} creatorNames={adultNames} />
       <div>
         <LogoutButton />
       </div>
