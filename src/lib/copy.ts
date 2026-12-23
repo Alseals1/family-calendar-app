@@ -481,6 +481,13 @@ export const DISPLAY_COPY = {
 
 // T24 (#79): reminders. An event and its time, nothing else: no nagging and no guilt wording (D-43).
 export const REMINDER_COPY = {
+  // Notifications. The first line is also a literal in public/sw.js; a test compares the two.
+  fallback: "You have an event coming up",
+  privateEvent: "Private event",
+  allDay: "all day",
+  eventLine: (title: string, when: string) => `${title}, ${when}`,
+  digestTitle: (count: number) => `Today: ${count} ${count === 1 ? "event" : "events"}`,
+  digestMore: (count: number) => `${count} more`,
   modeInvalid: "Choose Off, Before each event or Morning digest.",
   leadInvalid: "Choose one of the listed times.",
   morningInvalid: "Choose 6, 7, 8 or 9 AM.",

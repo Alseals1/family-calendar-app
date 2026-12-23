@@ -15,6 +15,10 @@ export const RESET_PASSWORD_PATH = "/reset-password";
 export const RESET_LINK_ERROR_PATH = "/forgot-password?error=link";
 export const FEEDS_REFRESH_STALE_PATH = "/api/feeds/refresh-stale";
 export const REMINDERS_SEND_PATH = "/api/reminders/send";
+export const REMINDERS_PENDING_PATH = "/api/reminders/pending";
+export const REMINDERS_DEVICE_PATH = "/api/reminders/device";
+export const SERVICE_WORKER_PATH = "/sw.js";
+export const MANIFEST_PATH = "/manifest.webmanifest";
 export const RESET_DONE_PATH = "/login?reset=done";
 
 const AUTH_PREFIX = "/auth/";
@@ -28,12 +32,15 @@ const SAFE_NEXT = /^\/invite\/[0-9a-f]{64}$/;
  * /invite/<token> is public (and not guest-only) so the invitee can land on it either way.
  * /display/<token> is public because a wall display has no login (T34).
  * The reminder sender is called by Postgres, which has no session: its one-time ticket is the
- * credential (T24).
+ * credential (T24). Browsers fetch the service worker and the manifest without a session; neither
+ * holds anything personal.
  */
 export function isPublicPath(pathname: string): boolean {
   return (
     isGuestOnlyPath(pathname) ||
     pathname === REMINDERS_SEND_PATH ||
+    pathname === SERVICE_WORKER_PATH ||
+    pathname === MANIFEST_PATH ||
     pathname.startsWith(AUTH_PREFIX) ||
     pathname.startsWith(INVITE_PREFIX) ||
     pathname.startsWith(DISPLAY_PREFIX)

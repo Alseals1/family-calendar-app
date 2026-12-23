@@ -37,3 +37,11 @@ export function pushEndpointSchema(testOrigin: string | null) {
 
 /** What Postgres posts to the send route: 32 random bytes as base64url (private.new_reminder_ticket). */
 export const reminderTicketSchema = z.object({ ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+
+/** The device's own time zone, which the notification text is written in. No fallback: a wrong time is worse than the plain line. */
+export const pendingRequestSchema = z.object({ timeZone: z.string().refine(isTimeZone) });
+
+/** A device and its time zone: turning reminders on, and telling the server it is still here. */
+export function deviceSchema(testOrigin: string | null) {
+  return z.object({ endpoint: pushEndpointSchema(testOrigin), timeZone: z.string().refine(isTimeZone) });
+}
