@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { CALENDAR_COPY } from "@/lib/copy";
 import { toolbarNav } from "@/lib/calendar/view";
@@ -31,6 +31,14 @@ describe("CalendarToolbar", () => {
     render(<CalendarToolbar nav={month("2026-11")} onToday={() => {}} />);
     const heading = screen.getByRole("heading", { level: 2, name: "November 2026" });
     expect(heading).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("hands its heading to the screen as a focus target that adds no Tab stop", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
+    render(<CalendarToolbar nav={month("2026-11")} onToday={() => {}} headingRef={headingRef} />);
+    const heading = screen.getByRole("heading", { level: 2, name: "November 2026" });
+    expect(headingRef.current).toBe(heading);
+    expect(heading).toHaveAttribute("tabindex", "-1");
   });
 
   it("links to the previous month, the next month and today", () => {
