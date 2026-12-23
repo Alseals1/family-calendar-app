@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { weekdayLabels } from "../src/lib/calendar/labels";
 import { VIEW_COOKIE } from "../src/lib/calendar/view";
-import { AUTH_COPY, CALENDAR_COPY, COLOR_NAMES, FAMILY_COPY, SETTINGS_COPY } from "../src/lib/copy";
+import { AUTH_COPY, CALENDAR_COPY, COLOR_NAMES, DISPLAY_COPY, FAMILY_COPY, SETTINGS_COPY } from "../src/lib/copy";
+import { createDisplayLink, revokeDisplayLink } from "./helpers/display";
 import { createFamily } from "./helpers/family";
 import { logIn, registerAndConfirm, TEST_PASSWORD } from "./helpers/users";
 
@@ -108,4 +109,27 @@ test("the default view opens on /calendar, even without the remembered view", as
   await context.addCookies(cookies.filter((cookie) => cookie.name !== VIEW_COOKIE));
   await page.goto("/calendar");
   await expect(switcher.getByRole("link", { name: CALENDAR_COPY.views.agenda })).toHaveAttribute("aria-current", "page");
+});
+
+test("create, list and revoke wall display links, at most 3 (T34)", async ({ page }) => {
+  await newFamilyOnSettings(page, "settings-display");
+
+  const link = await createDisplayLink(page, "Kitchen");
+  expect(link).toMatch(/^http:\/\/localhost:\d+\/display\/[A-Za-z0-9_-]{43}$/);
+  const kitchen = page.getByRole("listitem", { name: "Kitchen", exact: true });
+  await expect(kitchen).toContainText(DISPLAY_COPY.lastSeen(DISPLAY_COPY.never));
+
+  // The link is shown once: a reload has no trace of it.
+  await page.reload();
+  await expect(kitchen).toBeVisible();
+  expect(await page.content()).not.toContain(link.split("/display/")[1]);
+
+  await createDisplayLink(page, "Hall");
+  await createDisplayLink(page, "Office");
+  await expect(page.getByRole("button", { name: DISPLAY_COPY.create })).toBeDisabled();
+  await expect(page.getByText(DISPLAY_COPY.limitHint)).toBeVisible();
+
+  await revokeDisplayLink(page, "Hall");
+  await expect(page.getByRole("button", { name: DISPLAY_COPY.create })).toBeEnabled();
+  await expect(kitchen).toBeVisible();
 });
