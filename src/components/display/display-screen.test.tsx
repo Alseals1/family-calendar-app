@@ -127,6 +127,29 @@ describe("DisplayScreen", () => {
     expect(screen.getByText(DISPLAY_COPY.moreAllDay(2))).toBeInTheDocument();
   });
 
+  it("never lets a cancelled all-day event take the place of one that is on", async () => {
+    const allDay = (id: string, title: string, isCancelled = false) => ({
+      ...family(id, title, "2026-12-21T00:00:00Z", "2026-12-22T00:00:00Z"),
+      is_all_day: true,
+      isCancelled,
+    });
+    const events = [
+      allDay("a", "Art camp", true),
+      allDay("b", "Book fair", true),
+      allDay("c", "No school"),
+      allDay("d", "Picture day"),
+    ];
+    fetchMock.mockImplementation(ok({ ...DATA, events: [...events, ...DATA.events] }));
+    await show();
+    for (const title of ["No school", "Picture day"]) expect(today()).not.toContainElement(row(title));
+    for (const title of ["Art camp", "Book fair"]) expect(today()).toContainElement(row(title));
+    // Apart from that, the order stays.
+    const order = (first: string, second: string) =>
+      row(first)!.compareDocumentPosition(row(second)!) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(order("No school", "Picture day")).toBeTruthy();
+    expect(order("Art camp", "Book fair")).toBeTruthy();
+  });
+
   it("says when nothing else is on today", async () => {
     fetchMock.mockImplementation(ok({ ...DATA, events: [DATA.events[0]] }));
     await show();

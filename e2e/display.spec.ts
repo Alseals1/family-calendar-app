@@ -183,6 +183,43 @@ test("one all-day event stays in view on a short day, and no row is cut at the t
   }
 });
 
+test("once nothing is left today, all-day events use the empty space", async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "On a phone the page scrolls");
+  test.setTimeout(90_000);
+  const adult = await registerAndConfirm(page, "display-evening");
+  await createFamily(page, { familyName: "The Evening Family", colorName: COLOR_NAMES.blue });
+  const titles = ["No school", "Grandma visits", "Bake sale", "Library books due", "Picture day"];
+  await insertEvents(adult, titles.map(allDayToday));
+  const link = await createDisplayLink(page, "Kitchen");
+  const openAt = async (viewport: { width: number; height: number }) => {
+    const { context, tablet } = await openTablet(browser, testInfo, viewport);
+    await startClockAt(tablet, localDateTimeToUtc(today(), "21:00", ZONE));
+    await tablet.goto(link);
+    await expect(tablet.getByText(DISPLAY_COPY.nothingElseToday)).toBeAttached();
+    const line = tablet.getByRole("separator", { name: HOME_COPY.nowLine("9:00 PM") });
+    return { context, tablet, line };
+  };
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 1920, height: 1200 }]) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      const { context, tablet, line } = await openAt(viewport);
+      for (const title of titles) {
+        await expect(tablet.locator("[data-event-row]").filter({ hasText: title })).toBeInViewport({ ratio: 1 });
+      }
+      await expect(line).toBeInViewport({ ratio: 1 });
+      await expect(tablet.getByText(/more all day/)).toHaveCount(0);
+      await context.close();
+    });
+  }
+  await test.step("after a busy day, the now line still stays in view", async () => {
+    const times = Array.from({ length: 10 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
+    await insertEvents(adult, times.map((time, i) => at(`Timed ${i + 1}`, "family", 0, time)));
+    const { context, tablet, line } = await openAt({ width: 1280, height: 800 });
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await expect(tablet.getByText(DISPLAY_COPY.moreAllDay(3))).toBeInViewport({ ratio: 1 });
+    await context.close();
+  });
+});
+
 test("the display fits the screen and keeps all-day events and the now line in view", async ({ page, browser }, testInfo) => {
   test.setTimeout(90_000);
   const adult = await registerAndConfirm(page, "display-layout");
