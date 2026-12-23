@@ -234,10 +234,10 @@ Proposals from 2026-12-09, not scheduled. Like Phase 2, each starts only when th
 - **Gate:** none
 - **Scope:** an "add event" URL that opens the event form pre-filled (title, date, time, member); documented Siri Shortcut and Android steps.
 
-### T34 · Kitchen display mode — M · **proposed**
+### T34 · Kitchen display mode — L · **owner-approved (D-35), #120**
 - **Depends on:** T26 (Swiss Transit Home)
-- **Gate:** how the display signs in (a device session or a link), permission gate
-- **Scope:** a read-only, always-on Today and Next 7 days view for a tablet or smart display, in large type; only what the signed-in adult may see, or Family events only.
+- **Gate:** revocable display link (D-35), migration and permission gate
+- **Scope:** a read-only, always-on Today and Next 7 days view for a tablet or smart display, in large type; Family events only.
 
 ### T35 · Forward an email, get draft events — L · **proposed, needs a decision**
 - **Depends on:** a new decision allowing AI features (§9 kept them out of Phase 1)
