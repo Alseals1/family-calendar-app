@@ -12,7 +12,7 @@ type WallDisplaySectionProps = {
   creatorNames: Record<string, string>;
 };
 
-/** Any adult of the family creates, lists and revokes the links a wall display opens (T34, D-31). */
+/** Any adult of the family creates, lists and revokes the links a wall display opens (T34, D-35). */
 export function WallDisplaySection({ links, creatorNames }: WallDisplaySectionProps) {
   return (
     <SettingsSection id="wall-display" title={DISPLAY_COPY.title} description={DISPLAY_COPY.intro}>
