@@ -1,7 +1,8 @@
 import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { COLOR_NAMES, FAMILY_COPY, INVITE_COPY } from "../../src/lib/copy";
+import type { Credentials } from "./api";
 import { confirmPathFor } from "./mailpit";
-import { fillRegister, registerAndConfirm, uniqueEmail } from "./users";
+import { fillRegister, registerAndConfirm, TEST_PASSWORD, uniqueEmail } from "./users";
 
 /** On /onboarding, creates a family and waits for /calendar. Keeps the prefilled name. */
 export async function createFamily(
@@ -34,6 +35,11 @@ export async function newPeerContext(browser: Browser, testInfo: TestInfo): Prom
 export async function inviteFromNewFamily(page: Page, email: string): Promise<string> {
   await registerAndConfirm(page, "inviter");
   await createFamily(page, { familyName: "The Invite Family", colorName: COLOR_NAMES.green });
+  return inviteSpouse(page, email);
+}
+
+/** An adult with a family opens /family and creates an invite link for `email`. */
+async function inviteSpouse(page: Page, email: string): Promise<string> {
   await page.goto("/family");
   await page.getByLabel(INVITE_COPY.emailLabel).fill(email);
   await page.getByRole("button", { name: INVITE_COPY.inviteSubmit }).click();
@@ -61,14 +67,17 @@ export async function familyWithSpouse(
   browser: Browser,
   testInfo: TestInfo,
   spouseName: string,
-): Promise<{ spouse: Page; spouseContext: BrowserContext }> {
+): Promise<{ spouse: Page; spouseContext: BrowserContext; adults: { owner: Credentials; spouse: Credentials } }> {
   const spouseEmail = uniqueEmail("spouse");
-  const link = await inviteFromNewFamily(page, spouseEmail);
+  const owner = await registerAndConfirm(page, "inviter");
+  await createFamily(page, { familyName: "The Invite Family", colorName: COLOR_NAMES.green });
+  const link = await inviteSpouse(page, spouseEmail);
   const spouseContext = await newPeerContext(browser, testInfo);
   const spouse = await spouseContext.newPage();
   await registerFromLink(spouse, link, spouseEmail);
   await spouse.getByLabel(FAMILY_COPY.displayNameLabel).fill(spouseName);
   await spouse.getByRole("button", { name: INVITE_COPY.acceptSubmit }).click();
   await expect(spouse).toHaveURL(/\/calendar$/);
-  return { spouse, spouseContext };
+  const adults = { owner, spouse: { email: spouseEmail, password: TEST_PASSWORD } };
+  return { spouse, spouseContext, adults };
 }

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { EVENT_COPY, VISIBILITY_LABELS } from "../../src/lib/copy";
+import { signInToApi, type Credentials } from "./api";
 
 export type EventVisibility = "private" | "shared" | "family";
 
@@ -47,4 +48,52 @@ export async function setVisibility(page: Page, title: string, visibility: Event
   await expect(edit).toBeHidden();
   await details.getByRole("button", { name: EVENT_COPY.close, exact: true }).first().click();
   await expect(details).toBeHidden();
+}
+
+export type NewEvent = {
+  title: string;
+  visibility: EventVisibility;
+  /** ISO instants. */
+  start: string;
+  end: string;
+  /** `start` and `end` are then midnights in UTC (`toAllDayRange`). */
+  allDay?: boolean;
+  memberIds?: string[];
+};
+
+/** Adds events at exact times as this adult, for tests that need a set day around "now". */
+export async function insertEvents(adult: Credentials, events: NewEvent[]) {
+  const { client, userId, familyId } = await signInToApi(adult);
+  for (const event of events) {
+    const created = await client
+      .from("events")
+      .insert({
+        family_id: familyId,
+        created_by: userId,
+        title: event.title,
+        start_time: event.start,
+        end_time: event.end,
+        is_all_day: event.allDay ?? false,
+        visibility: event.visibility,
+        calendar_type: event.visibility === "family" ? "family" : "personal",
+      })
+      .select("id")
+      .single();
+    if (created.error) throw created.error;
+    const rows = (event.memberIds ?? []).map((id) => ({
+      event_id: created.data.id,
+      family_member_id: id,
+      family_id: familyId,
+    }));
+    if (rows.length === 0) continue;
+    const assigned = await client.from("event_assignments").insert(rows);
+    if (assigned.error) throw assigned.error;
+  }
+}
+
+/** Deletes every event this adult can see, for a test that goes through several kinds of day. */
+export async function deleteAllEvents(adult: Credentials) {
+  const { client, familyId } = await signInToApi(adult);
+  const { error } = await client.from("events").delete().eq("family_id", familyId);
+  if (error) throw error;
 }

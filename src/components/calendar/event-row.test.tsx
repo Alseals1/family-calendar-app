@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { VISIBILITY_LABELS } from "@/lib/copy";
+import { REPEAT_COPY, VISIBILITY_LABELS } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { eventColor } from "@/lib/events/color";
 import { makeEvent, MEMBERS } from "@/lib/events/fixtures";
@@ -143,5 +143,45 @@ describe("EventRow for an imported event (T23, #78)", () => {
   it("draws no imported icon on an ordinary event", () => {
     render(<EventRow event={makeEvent({ id: "o", title: "Band" })} members={MEMBERS} time="3:00 PM" onOpen={vi.fn()} />);
     expect(screen.getByRole("button").querySelector("svg.lucide-calendar-arrow-down")).toBeNull();
+  });
+});
+
+// T34: the wall display has no details to open, so its rows are plain text, not buttons.
+describe("a read-only row", () => {
+  const event = makeEvent({ id: "swim", title: "Swim", visibility: "family", calendar_type: "family", assignedMemberIds: ["m-kid1"] });
+
+  it("is not a control and cannot take focus", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" />);
+    expect(screen.queryByRole("button")).toBeNull();
+    const row = screen.getByText("Swim").closest("[data-event-row]");
+    expect(row).toHaveTextContent("Swim 3:00 PM");
+    expect(row).not.toHaveAttribute("tabindex");
+    expect(row).toHaveStyle({ backgroundColor: eventColor(event, MEMBERS) });
+  });
+
+  it("says who it is for, so the color is not the only cue", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" who="Mia, Leo" />);
+    expect(screen.getByText("Mia, Leo")).toBeInTheDocument();
+  });
+
+  it.each(["weekly", "monthly"] as const)("says that it repeats %s in words, not by the icon alone", (rule) => {
+    const repeating = { ...event, repeat: { rule, until: null, timeZone: CHICAGO } };
+    render(<EventRow event={repeating} members={MEMBERS} time="3:00 PM" who="Mia" />);
+    expect(screen.getByText(REPEAT_COPY.repeatsLabel[rule])).toHaveClass("sr-only");
+    const row = screen.getByText("Swim").closest("[data-event-row]");
+    expect(row).toHaveTextContent(new RegExp(`^Swim 3:00 PM ?Mia ${REPEAT_COPY.repeatsLabel[rule]}$`));
+  });
+
+  it("turns to the page color with muted ink when muted, never to a lower opacity", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" muted />);
+    const row = screen.getByText("Swim").closest<HTMLElement>("[data-event-row]");
+    expect(row).toHaveClass("bg-background", "text-muted-foreground");
+    expect(row?.style.backgroundColor).toBe("");
+    expect(row?.className).not.toMatch(/opacity/);
+  });
+
+  it("gives a large title its own line, for reading across a room", () => {
+    render(<EventRow event={event} members={MEMBERS} time="3:00 PM" who="Mia" large />);
+    expect(screen.getByText("Swim")).toHaveClass("basis-full", "text-2xl");
   });
 });

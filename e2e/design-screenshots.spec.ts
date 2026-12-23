@@ -1,7 +1,13 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { AUTH_COPY, COLOR_NAMES } from "../src/lib/copy";
-import { createEvent, openNewEvent } from "./helpers/events";
+import { localDateKey } from "../src/lib/calendar/month-grid";
+import { addDays } from "../src/lib/calendar/week";
+import { AUTH_COPY, COLOR_NAMES, DISPLAY_COPY } from "../src/lib/copy";
+import { localDateTimeToUtc } from "../src/lib/dates/zoned";
+import { addChild } from "./helpers/children";
+import { startClockAt } from "./helpers/clock";
+import { createDisplayLink } from "./helpers/display";
+import { createEvent, insertEvents, openNewEvent, type NewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { registerAndConfirm } from "./helpers/users";
 
@@ -52,4 +58,58 @@ test("design screenshots of the main screens", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await shot(screen);
   }
+});
+
+// T34: the wall display at 10:30 on a busy day, at the sizes it is meant for.
+test.describe("wall display", () => {
+  const zone = "America/Chicago";
+  test.use({ timezoneId: zone, reducedMotion: "reduce" });
+
+  test("design screenshots of the wall display", async ({ page }) => {
+    test.setTimeout(120_000);
+    const project = test.info().project.name;
+    const adult = await registerAndConfirm(page, "shots-display");
+    await createFamily(page, { familyName: "The Screenshots", colorName: COLOR_NAMES.blue });
+    const mia = await addChild(adult, { name: "Mia", color: "#16a34a" });
+    const leo = await addChild(adult, { name: "Leo", color: "#ea580c" });
+
+    const today = localDateKey(new Date(), zone);
+    const at = (title: string, day: number, time: string, memberIds: string[] = []): NewEvent => {
+      const start = localDateTimeToUtc(addDays(today, day), time, zone);
+      const end = new Date(Date.parse(start) + 3_600_000).toISOString();
+      return { title, visibility: "family", start, end, memberIds };
+    };
+    await insertEvents(adult, [
+      at("School run", 0, "08:00", [mia, leo]),
+      at("Recycling out", 0, "09:00"),
+      at("Dentist", 0, "13:00", [leo]),
+      at("Swim lesson", 0, "16:00", [mia]),
+      at("Dinner with the grandparents at the lake house", 0, "18:30"),
+      at("Piano recital", 1, "17:00", [mia]),
+      at("Parent evening", 1, "19:00"),
+      at("Football practice", 3, "16:00", [leo]),
+      at("Food shop", 5, "10:00"),
+    ]);
+    const link = await createDisplayLink(page, "Kitchen");
+
+    const sizes = project.startsWith("phone")
+      ? [{ width: 390, height: 844 }, { width: 800, height: 1280 }]
+      : [{ width: 1280, height: 800 }, { width: 1920, height: 1200 }];
+    await startClockAt(page, localDateTimeToUtc(today, "10:30", zone));
+    for (const viewport of sizes) {
+      await page.setViewportSize(viewport);
+      await page.goto(link);
+      await expect(page.getByText("Swim lesson")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const shot = (state: string) =>
+        page.screenshot({ path: join(OUT_DIR, `display-${state}-${viewport.width}-${project}.png`) });
+      await shot("today");
+      await page.getByRole("button", { name: /^Mia,/ }).click();
+      await expect(page.getByRole("button", { name: DISPLAY_COPY.showAll })).toBeVisible();
+      await shot("highlight");
+    }
+    await page.goto("/display/not-a-token");
+    await expect(page.getByText(DISPLAY_COPY.unavailable)).toBeVisible();
+    await page.screenshot({ path: join(OUT_DIR, `display-unavailable-${project}.png`) });
+  });
 });

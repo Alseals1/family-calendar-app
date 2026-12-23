@@ -15,13 +15,28 @@ type DaySectionProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  onOpenEvent: (eventKey: string) => void;
+  /** These four go to the rows (EventList). */
+  onOpenEvent?: (eventKey: string) => void;
+  whoFor?: (event: CalendarEvent) => string;
+  isMuted?: (event: CalendarEvent) => boolean;
+  large?: boolean;
   /** When given, the section has an "add event" button for this day. */
   onAdd?: (date: DateKey) => void;
 };
 
 /** One day as a list section: a sans heading over a hairline (with a Today badge), an optional add button, and its event cards. */
-export function DaySection({ date, today, events, members, timeZone, onOpenEvent, onAdd }: DaySectionProps) {
+export function DaySection({
+  date,
+  today,
+  events,
+  members,
+  timeZone,
+  onOpenEvent,
+  whoFor,
+  isMuted,
+  large,
+  onAdd,
+}: DaySectionProps) {
   const headingId = useId();
   const label = dayLabel(date);
   const isToday = date === today;
@@ -48,7 +63,15 @@ export function DaySection({ date, today, events, members, timeZone, onOpenEvent
         ) : null}
       </div>
       {events.length > 0 ? (
-        <EventList events={events} members={members} timeZone={timeZone} onOpenEvent={onOpenEvent} />
+        <EventList
+          events={events}
+          members={members}
+          timeZone={timeZone}
+          onOpenEvent={onOpenEvent}
+          whoFor={whoFor}
+          isMuted={isMuted}
+          large={large}
+        />
       ) : (
         <p className="px-2 py-3 text-sm text-muted-foreground">{CALENDAR_COPY.noEventsDay}</p>
       )}

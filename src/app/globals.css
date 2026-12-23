@@ -163,6 +163,9 @@
 
   /* Icons: lucide, one stroke weight */
   --icon-stroke: 2;
+
+  /* The wall display is read from across a room (T34): every rem on it grows with the screen. */
+  --display-root-size: clamp(1.25rem, 0.5rem + 1.25vw, 2rem);
 }
 
 /* Dark mode, the Night Calendar look (D-30). The aliases above resolve to these values. */
@@ -241,6 +244,11 @@
 
   html {
     @apply font-sans;
+  }
+
+  /* Set by DisplayRootSize while a display is on the page. Media queries ignore it. */
+  html[data-wall-display] {
+    font-size: var(--display-root-size);
   }
 
   body {

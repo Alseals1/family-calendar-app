@@ -1,4 +1,4 @@
-import { signedInClient } from "./children";
+import { signInToApi } from "./api";
 
 /**
  * Subscribes the adult's family to `url` without the first refresh, so the feed counts as stale
@@ -9,7 +9,7 @@ export async function addStaleFeed(
   credentials: { email: string; password: string },
   { name, url }: { name: string; url: string },
 ): Promise<() => Promise<void>> {
-  const { client, userId, familyId } = await signedInClient(credentials);
+  const { client, userId, familyId } = await signInToApi(credentials);
   const owner = { family_id: familyId, created_by: userId };
   const feed = await client.from("calendar_feeds").insert({ ...owner, name }).select("id").single();
   if (feed.error) throw feed.error;

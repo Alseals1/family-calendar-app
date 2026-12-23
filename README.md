@@ -17,6 +17,19 @@ A private family calendar web app. Two adults each keep a personal calendar, cho
 - Look and feel: [DESIGN.md](DESIGN.md)
 - Rules for agents: [CLAUDE.md](CLAUDE.md)
 
+### Set up a wall display
+
+A tablet on the kitchen wall can show today and the next 7 days without anyone logging in on it. It shows **Family events only**, never Private or Shared ones, and nothing can be added or changed from it.
+
+1. In the app, open **Settings**, find **Wall display**, name the display ("Kitchen") and choose **Create display link**. Copy the link now: the app shows it only once.
+2. On an Amazon Fire HD 10, install Fully Kiosk Browser and set the link as its start URL.
+3. In Fully Kiosk Browser, turn on kiosk mode and keep the screen on. With the PLUS version you can also wake the screen on motion and turn it off at night on a schedule.
+4. For the dark palette, set the tablet itself to dark mode. The display follows the device.
+
+Any browser in kiosk mode works too, for example Chromium with `--kiosk` on a Raspberry Pi, or an old iPad with Guided Access. Keep the tablet's date and time on automatic: a clock that is days off loads nothing.
+
+**The link is a key.** Anyone who has it can see your Family events around today, and it can appear in the browser history and in the host's request logs. If a device is lost, choose **Revoke** next to its name in Settings; the display stops within 5 minutes once it is online. A tablet that is offline keeps showing its last events until then. A family can have 3 links at a time.
+
 ## Tech stack
 
 | Area | What we use |
