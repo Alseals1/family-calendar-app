@@ -122,6 +122,9 @@ All primary keys are `uuid default gen_random_uuid()`. All timestamps are `times
 - Composite FKs `(event_id, family_id) → events(id, family_id) on delete cascade` and `(family_member_id, family_id) → family_members(id, family_id) on delete cascade`, so an event can only be assigned to members of its own family. (`family_id` is an addition to the spec's columns for this reason.)
 - Unique `(event_id, family_member_id)`. Index on `family_member_id`.
 
+**display_links** (T34, #120; D-31)
+- `id`, `family_id` (cascade), `label` (1–40, trimmed), `token_hash text unique not null` (SHA-256 of the token), `created_by → profiles` (set null), `created_at`, `revoked_at`, `last_seen_at`. The link belongs to the family, not to its creator.
+
 ### Helper functions (security definer, `search_path = ''`, stable)
 - `is_family_adult(fid uuid) → bool` — the caller is an adult member of `fid`.
 - `is_family_owner(fid uuid) → bool`.
@@ -140,6 +143,7 @@ They live in the `private` schema: `authenticated` may use it and execute these 
 | family_invitations | adults of the family | via `create_invitation` RPC | revoke: adults of the family | — |
 | events | `is_family_adult(family_id) and (created_by = auth.uid() or visibility <> 'private')` | `created_by = auth.uid() and is_family_adult(family_id)` | creator; any adult of the family for `family` events (D-03) | same as update |
 | event_assignments | `exists (select 1 from events where id = event_id)` (inherits the events policy, so private assignments stay hidden) | caller can update the event | — | caller can update the event |
+| display_links | `is_family_adult(family_id)`, every column except `token_hash` (column grant) | via `create_display_link` RPC | via `revoke_display_link` RPC | — (cascade from the family) |
 | storage `avatars` | family adults | path prefix = own family id | same | same |
 
 Recurring overrides need no policies of their own: they always carry their master's `created_by`, `visibility` and `calendar_type` (trigger), so the `events` and `event_assignments` rows above cover them, and an occurrence is never more visible than its series. A direct override insert by the other adult is refused (`created_by` must be the master's); scoped edits go through the RPCs below.
@@ -156,6 +160,8 @@ Update is column-limited for `authenticated` (anon has none): profiles `full_nam
 - `edit_event_occurrence(p_event_id, p_occurrence_date, p_scope, p_title, p_description, p_location, p_start, p_end, p_is_all_day, p_visibility, p_repeat_rule, p_repeat_until, p_repeat_time_zone, p_member_ids) → uuid` (T21): edit one occurrence of a series with scope `this` (an override; visibility and repeat cannot change), `following` (the series ends the day before and a new one starts here; on the first occurrence it updates in place) or `all` (occurrences that started before now keep their values; an all-day one is past when its date is before today in the series' zone; the rest move by the same number of days; `series_ended` when none is left). Later overrides are kept when the new series still falls on their date, dropped otherwise (D-27). A series keeps the zone it was created in (`p_repeat_time_zone` is not used for it). From an occurrence with a one-off change, `following`/`all` take the series' start date, start time and length from the occurrence the rule generates unless the person changed them, and the one-off stays a one-off when it still differs. Returns the series that now holds the occurrence. Rights: the creator, or any adult for a Family series (EVT-8, D-03); only the creator changes visibility.
 - `delete_event_occurrence(p_event_id, p_occurrence_date, p_scope)` (T21): `this` cancels the occurrence (a cancelled override that stays on the calendar, D-20); `following` ends the series the day before (on the first occurrence, deletes it); `all` deletes the series with its overrides (D-27).
 - Both are security definer with `search_path = ''`, `authenticated` only, take the user from `auth.uid()`, find the event only inside the caller's family, answer `event_not_found` for another adult's private series, lock the master, and raise stable keys: `not_family_adult`, `invalid_scope`, `event_not_found`, `not_an_occurrence`, `forbidden`, `visibility_creator_only`, `scope_this_series_fields`, `occurrence_cancelled`, `series_ended`, `invalid_member`.
+- `create_display_link(p_label) → raw_token` and `revoke_display_link(p_id)` (T34): any adult of the family; at most 3 active links per family (the family row is locked). The raw token is returned once.
+- `display_snapshot(p_token, p_from, p_to) → jsonb` (T34): the only function `anon` may execute. For an active link it returns the family's `visibility = 'family'` events in the window, its members (name, colour, kind) and the assignments of those events; null for any other token. The window is at most 8 days and 1 hour and starts near now.
 
 ### Calendar feeds (T23, #78; D-26, D-31 to D-34)
 

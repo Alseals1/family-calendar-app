@@ -102,6 +102,54 @@ export type Database = {
           },
         ]
       }
+      display_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          family_id: string
+          id: string
+          label: string
+          last_seen_at: string | null
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          family_id: string
+          id?: string
+          label: string
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          family_id?: string
+          id?: string
+          label?: string
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "display_links_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_assignments: {
         Row: {
           event_id: string
@@ -415,6 +463,7 @@ export type Database = {
         Args: { color: string; display_name: string; token: string }
         Returns: string
       }
+      create_display_link: { Args: { p_label: string }; Returns: string }
       create_family: {
         Args: { color: string; display_name: string; family_name: string }
         Returns: string
@@ -423,6 +472,10 @@ export type Database = {
       delete_event_occurrence: {
         Args: { p_event_id: string; p_occurrence_date: string; p_scope: string }
         Returns: undefined
+      }
+      display_snapshot: {
+        Args: { p_from: string; p_to: string; p_token: string }
+        Returns: Json
       }
       edit_event_occurrence: {
         Args: {
@@ -460,6 +513,7 @@ export type Database = {
         Returns: number
       }
       remove_member: { Args: { member_id: string }; Returns: undefined }
+      revoke_display_link: { Args: { p_id: string }; Returns: undefined }
       set_imported_event_assignments: {
         Args: { p_event_id: string; p_member_ids: string[] }
         Returns: undefined
