@@ -423,6 +423,47 @@ export const FEED_COPY = {
   assignedToast: "Assignments saved",
 } as const;
 
+/** Wall display links in Settings, and the display itself (T34). */
+export const DISPLAY_COPY = {
+  // Settings
+  title: "Wall display",
+  intro:
+    "Show your family calendar on a kitchen tablet, without anyone logging in on it. A display shows Family events only, never Private or Shared ones.",
+  labelLabel: "Display name",
+  labelRequired: "Enter a name for the display.",
+  labelTooLong: "Use 40 characters or fewer.",
+  create: "Create display link",
+  creating: "Creating link…",
+  limitHint: "Your family has 3 display links, the most allowed. Revoke one to create another.",
+  createdTitle: "Your display link",
+  createdIntro: "Open this link on the tablet. We show it only once, so copy it now.",
+  linkLabel: "Display link",
+  linkWarning: "Anyone with this link can see your Family events. Revoke it if a device is lost.",
+  copyLink: "Copy link",
+  linkCopied: "Link copied",
+  done: "Done",
+  createdBy: (name: string, date: string) => `Created by ${name} · ${date}`,
+  lastSeen: (when: string) => `Last seen: ${when}`,
+  never: "Never",
+  formerMember: "A former member",
+  revoke: "Revoke",
+  revoking: "Revoking…",
+  revokeNamed: (label: string) => `Revoke ${label}`,
+  revokeTitle: (label: string) => `Revoke ${label}?`,
+  revokeBody: "The display stops showing your calendar. To use it again, create a new link.",
+  cancel: "Cancel",
+  revokedToast: "Display link revoked",
+  genericError: "Something went wrong with the display link. Try again.",
+  errors: {
+    no_family: "Only an adult in a family can create a display link.",
+    display_label_invalid: "Enter a name of 1 to 40 characters.",
+    display_link_limit: "Your family already has 3 display links. Revoke one first.",
+    display_link_not_found: "This display link was already revoked.",
+  },
+} as const;
+
+export type DisplayLinkErrorKey = keyof typeof DISPLAY_COPY.errors;
+
 export const CALENDAR_COPY = {
   previousMonth: "Previous month",
   nextMonth: "Next month",
