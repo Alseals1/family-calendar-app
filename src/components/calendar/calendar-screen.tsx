@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EventDialogs } from "@/components/events/event-dialogs";
 import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
 import { useEventDialogs } from "@/components/events/use-event-dialogs";
@@ -73,6 +73,7 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
   const timeZone = useBrowserTimeZone();
   const wide = useWideScreen();
   const dialogs = useEventDialogs();
+  const scheduleHeading = useRef<HTMLHeadingElement>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [selectedDate, setSelectedDate] = useState<DateKey | null>(null);
@@ -156,8 +157,15 @@ export function CalendarScreen({ view, month, date, weekStartsOn, events, member
           <CalendarToolbar
             nav={navWithFilters(toolbarNav({ view, month: monthOf(anchor), anchor, weekStartsOn }), filters)}
             onToday={() => setSelectedDate(null)}
+            headingRef={scheduleHeading}
           />
-          <OverlapNotice overlaps={overlaps} members={members} timeZone={timeZone} onOpenEvent={dialogs.openDetails} />
+          <OverlapNotice
+            overlaps={overlaps}
+            members={members}
+            timeZone={timeZone}
+            onOpenEvent={dialogs.openDetails}
+            headingRef={scheduleHeading}
+          />
           <CalendarBody
             view={view}
             anchor={anchor}

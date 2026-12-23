@@ -176,7 +176,7 @@ test("a dismissed warning stays dismissed between Home and Calendar until the pa
 // #137: a weekly clash gives several warnings with the same titles.
 test("Dismiss keeps keyboard focus in the warnings, then the schedule heading, and each button names its date", async ({ page }) => {
   await familyWithChild(page, "overlap-focus");
-  const weekly = { visibility: "shared", members: ["Kai"], repeat: "weekly" } as const;
+  const weekly = { visibility: "shared" as const, members: ["Kai"], repeat: "weekly" as const };
   await createEvent(page, { ...weekly, title: "Swim lesson", start: "15:00", end: "16:00" });
   await createEvent(page, { ...weekly, title: "Art class", start: "15:30", end: "16:30" });
 
