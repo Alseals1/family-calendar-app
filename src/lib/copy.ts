@@ -481,6 +481,55 @@ export const DISPLAY_COPY = {
   offline: (time: string) => `Offline, showing ${time}`,
 } as const;
 
+// T24 (#79): reminders. An event and its time, nothing else: no nagging and no guilt wording (D-43).
+export const REMINDER_COPY = {
+  // Notifications. The first line is also a literal in public/sw.js; a test compares the two.
+  fallback: "You have an event coming up",
+  privateEvent: "Private event",
+  allDay: "all day",
+  eventLine: (title: string, when: string) => `${title}, ${when}`,
+  digestTitle: (count: number) => `Today: ${count} ${count === 1 ? "event" : "events"}`,
+  digestMore: (count: number) => `${count} more`,
+  // Settings
+  title: "Reminders",
+  intro: "Choose how you hear about events. This setting is only yours.",
+  notSetUp: "Reminders are not set up yet.",
+  modeLabel: "How to remind you",
+  modes: {
+    off: { label: "Off", hint: "No reminders." },
+    each: { label: "Before each event", hint: "One alert per event." },
+    digest: { label: "Morning digest", hint: "One summary a day. Nothing on days without events." },
+  },
+  leadLabel: "Remind me",
+  leadTimes: { 10: "10 minutes before", 30: "30 minutes before", 60: "1 hour before", 1440: "1 day before" },
+  allDayHourLabel: "All-day events alert at",
+  digestHourLabel: "Send it at",
+  morningHour: (hour: number) => `${hour} AM`,
+  submit: "Save reminders",
+  pending: "Saving…",
+  savedToast: "Reminders saved",
+  saveFailed: "We could not save your reminders. Try again.",
+  device: {
+    title: "This device",
+    checking: "Checking this device…",
+    // Log out ends every session of the adult (logOut in lib/auth/actions.ts), so it is not only "here".
+    on: "Reminders are on for this device. Logging out on any device pauses them on all your devices until you log in there again.",
+    off: "Reminders are off for this device.",
+    blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
+    install: "On iPhone, add this app to your Home Screen, open it from there, sign in, then turn on reminders.",
+    unsupported: "This browser can't show reminders.",
+    turnOn: "Turn on for this device",
+    turningOn: "Turning on…",
+    turnOff: "Turn off on this device",
+    turningOff: "Turning off…",
+  },
+  modeInvalid: "Choose Off, Before each event or Morning digest.",
+  leadInvalid: "Choose one of the listed times.",
+  morningInvalid: "Choose 6, 7, 8 or 9 AM.",
+  timeZoneInvalid: "We could not read this device's time zone.",
+  deviceFailed: "We could not change reminders on this device. Try again.",
+} as const;
+
 export type DisplayLinkErrorKey = keyof typeof DISPLAY_COPY.errors;
 
 export const CALENDAR_COPY = {

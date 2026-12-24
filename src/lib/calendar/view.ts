@@ -49,7 +49,8 @@ export function viewCookieOptions(secure: boolean) {
   return { path: CALENDAR_PATH, maxAge: YEAR_SECONDS, sameSite: "lax" as const, secure };
 }
 
-const dayHref = (view: "week" | "agenda", date: DateKey) => `${CALENDAR_PATH}?view=${view}&date=${date}`;
+/** The week or agenda at a day. */
+export const dayHref = (view: "week" | "agenda", date: DateKey) => `${CALENDAR_PATH}?view=${view}&date=${date}`;
 const monthHref = (month: MonthKey) => `${CALENDAR_PATH}?view=month&month=${month}`;
 
 /**
