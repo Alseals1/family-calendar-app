@@ -73,8 +73,10 @@ cp .env.example .env.local
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Locally: `API_URL` from `supabase status -o env`. In production: the Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Locally: `ANON_KEY` from `supabase status -o env`. In production: the project's anon (public) key. |
-| `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. Invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase, so keep it in step with that setting. The server reads it only to decide whether `CALENDAR_FEED_TEST_ORIGIN` applies (only on `localhost` or `127.0.0.1`). |
+| `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. Invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase, so keep it in step with that setting. The server reads it to decide whether the two test-only origins below apply (only on `localhost` or `127.0.0.1`), and to name the site to the push services when it sends reminders. |
 | `CALENDAR_FEED_TEST_ORIGIN` | Test only. Leave it empty. Playwright sets it for its local calendar feed server (T23), so that one origin gets past the calendar link address and port checks. Ignored unless `NEXT_PUBLIC_SITE_URL` is local; never set it on Vercel. |
+| `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY` | The key pair that signs reminder pushes (T24). Print a pair with `npm run push:keys`, which writes no file. Leave both empty to run the app without reminders. The private key is a secret. Keep the pair: with new keys, every device has to turn reminders on again. |
+| `PUSH_TEST_ORIGIN` | Test only. Leave it empty. Lets a fake push service on that one local origin receive pushes. Ignored unless `NEXT_PUBLIC_SITE_URL` is local; never set it on Vercel. |
 
 - `.env.local` is ignored by git. Never commit it.
 - The app never uses the Supabase service-role key. It does not go in the repo, in `.env.local` or in Vercel.

@@ -18,6 +18,7 @@ npm run test:db           # pgTAP via `supabase test db` (needs `npx supabase st
 npm run test:integration  # supabase-js against local Supabase
 npm run test:e2e          # Playwright, desktop + phone
 npm run test:acceptance   # PRD §8 criteria 1–16 (tests tagged @ac-<n>), desktop + phone
+npm run push:keys         # print a new key pair for reminders (writes no file)
 ```
 
 **Before a PR, all of `lint`, `typecheck`, `test`, `test:db`, `test:integration` and `test:e2e` must pass.** Say so in the PR if one fails for a reason your change did not cause.
@@ -56,7 +57,7 @@ The project ships the `frontend-design-deslop` skill in `.claude/skills/` (MIT, 
 
 ## Supabase
 
-- Clients: `src/lib/supabase/{client,server,middleware}.ts`, and `anon.ts` (no session, server only, for the wall display's `display_snapshot` and nothing else). Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (see `.env.example`).
+- Clients: `src/lib/supabase/{client,server,middleware}.ts`, and `anon.ts` (no session, server only, for the wall display's `display_snapshot` and the reminder sender's `claim_due_reminders` and `forget_push_devices`, and nothing else). Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (see `.env.example`).
 - Use only a **local** Supabase (`npx supabase start`, needs Docker) with made-up data. Never point the app, a test or an agent at a hosted project. Never run `supabase link`, `supabase db push`, `supabase functions deploy` or any command against a remote.
 - Database changes are migration files in `supabase/migrations/`, never manual edits. Every table has RLS on, with a policy for each way the app reads or writes it.
 - The app never uses the service-role key. Never put a service-role key, secret or real personal data in code, tests, PRs or comments.

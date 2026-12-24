@@ -501,6 +501,7 @@ export type Database = {
         Args: { color: string; display_name: string; token: string }
         Returns: string
       }
+      claim_due_reminders: { Args: { p_ticket: string }; Returns: string[] }
       create_display_link: { Args: { p_label: string }; Returns: string }
       create_family: {
         Args: { color: string; display_name: string; family_name: string }
@@ -533,6 +534,10 @@ export type Database = {
           p_visibility: string
         }
         Returns: string
+      }
+      forget_push_devices: {
+        Args: { p_endpoints: string[]; p_ticket: string }
+        Returns: undefined
       }
       get_my_preferences: {
         Args: never

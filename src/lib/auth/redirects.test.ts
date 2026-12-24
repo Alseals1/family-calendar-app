@@ -61,6 +61,15 @@ describe("path helpers", () => {
     expect(isGuestOnlyPath("/display/x")).toBe(false);
   });
 
+  it("lets Postgres reach the reminder sender without a session, and nothing beside it (T24)", () => {
+    expect(isPublicPath("/api/reminders/send")).toBe(true);
+    expect(isPublicPath("/api/reminders/send/x")).toBe(false);
+    expect(isPublicPath("/api/reminders/sendx")).toBe(false);
+    expect(isPublicPath("/api/reminders/pending")).toBe(false);
+    expect(isPublicPath("/api/reminders/device")).toBe(false);
+    expect(isPublicPath("/api/reminders")).toBe(false);
+  });
+
   it("treats /forgot-password as public and guest-only, exactly", () => {
     expect(isPublicPath("/forgot-password")).toBe(true);
     expect(isGuestOnlyPath("/forgot-password")).toBe(true);
