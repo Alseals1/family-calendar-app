@@ -138,7 +138,7 @@ test("adding a calendar says when its link can't be read or has no events", asyn
   const section = page.getByRole("region", { name: FEED_COPY.sectionTitle });
   const item = section.getByRole("listitem").filter({ hasText: FEED_NAME });
   const alert = section.getByRole("alert");
-  const name = section.getByLabel(FEED_COPY.nameLabel);
+  const name = section.getByLabel(FEED_COPY.nameLabel, { exact: true });
   const link = section.getByLabel(FEED_COPY.urlLabel);
 
   async function add(path: string) {
