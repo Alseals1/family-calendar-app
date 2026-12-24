@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -51,4 +51,31 @@ export function runLocalSql(sql: string): string {
     ],
     { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
   );
+}
+
+/**
+ * Waits for a named lock on the local stack, then holds it until the returned function is called.
+ * For suites that would take each other's data: it works across test files and across checkouts that
+ * share the stack. psql holds the lock while its input is open, so it is freed even if a run dies.
+ */
+export async function holdLocalLock(name: string): Promise<() => void> {
+  assertLocalStack();
+  const psql = spawn(
+    "docker",
+    ["exec", "-i", `supabase_db_${projectId()}`, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-v", `name=${name}`, "-At"],
+    { stdio: ["pipe", "pipe", "inherit"] },
+  );
+  psql.stdin.write("select pg_advisory_lock(hashtextextended(:'name', 0));\n\\echo held\n");
+  await new Promise<void>((resolveHeld, reject) => {
+    let output = "";
+    psql.stdout.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+      if (output.includes("held")) resolveHeld();
+    });
+    psql.once("error", reject);
+    psql.once("exit", () => reject(new Error(`psql ended before it held the lock "${name}"`)));
+  });
+  return () => {
+    psql.stdin.end();
+  };
 }

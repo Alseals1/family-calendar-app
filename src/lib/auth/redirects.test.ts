@@ -70,6 +70,14 @@ describe("path helpers", () => {
     expect(isPublicPath("/api/reminders")).toBe(false);
   });
 
+  it("lets the browser fetch the service worker and the manifest without a session (T24)", () => {
+    for (const path of ["/sw.js", "/manifest.webmanifest"]) {
+      expect(isPublicPath(path)).toBe(true);
+      expect(isPublicPath(`${path}/x`)).toBe(false);
+      expect(proxyRedirect({ pathname: path, isAuthenticated: true })).toBeNull();
+    }
+  });
+
   it("treats /forgot-password as public and guest-only, exactly", () => {
     expect(isPublicPath("/forgot-password")).toBe(true);
     expect(isGuestOnlyPath("/forgot-password")).toBe(true);
