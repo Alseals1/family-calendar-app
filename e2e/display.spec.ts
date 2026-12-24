@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { addDays } from "../src/lib/calendar/week";
 import { dayLabel } from "../src/lib/calendar/labels";
 import { localDateKey } from "../src/lib/calendar/month-grid";
@@ -349,6 +349,102 @@ test("the display fits the screen and keeps all-day events and the now line in v
         await expect(tablet.getByText(DISPLAY_COPY.moreBelow)).toBeVisible();
         await expect(tablet.getByText(DISPLAY_COPY.familyOnly)).toBeInViewport({ ratio: 1 });
       }
+      await context.close();
+    });
+  }
+});
+
+/** How many of the next 7 days, from tomorrow on, show their heading and first row in full. */
+const daysInView = (page: Page) =>
+  region(page, HOME_COPY.upcomingHeading).evaluate((column) => {
+    const { top, bottom } = column.getBoundingClientRect();
+    const whole = (element: Element | null) => {
+      const box = element?.getBoundingClientRect();
+      return !!box && box.top >= top - 0.5 && box.bottom <= bottom + 0.5;
+    };
+    const days = [...column.querySelectorAll("section")];
+    const first = days.findIndex((day) => !whole(day.querySelector("h3")) || !whole(day.querySelector("[data-event-row]")));
+    return first === -1 ? days.length : first;
+  });
+
+/** What the browser draws of a title and its time. */
+const measure = (row: Locator, title: string) =>
+  row.evaluate((card, text) => {
+    const spans = [...card.querySelectorAll("span")];
+    const name = spans.find((span) => span.textContent === text)!;
+    const time = spans.find((span) => span.children.length === 0 && / [AP]M/.test(span.textContent ?? ""))!;
+    return {
+      clamp: getComputedStyle(name).webkitLineClamp,
+      cut: name.scrollHeight > name.clientHeight + 1,
+      timeBelow: time.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1,
+      timeLines: time.getBoundingClientRect().height / parseFloat(getComputedStyle(time).lineHeight),
+    };
+  }, title);
+
+// #140: the wall display's "Next 7 days" showed about 2 days; nobody scrolls a tablet on a wall.
+test("Next 7 days shows most of the week, and cuts no title", async ({ page, browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const adult = await registerAndConfirm(page, "display-week");
+  await createFamily(page, { familyName: "The Week Family", colorName: COLOR_NAMES.blue });
+  const members = [];
+  for (const [name, color] of [["Mia", "#16a34a"], ["Noah", "#dc2626"], ["Ava", "#9333ea"]]) {
+    members.push(await addChild(adult, { name, color }));
+  }
+  const link = await createDisplayLink(page, "Kitchen");
+  const long = "Grandma and Grandpa visit from Alabama";
+  const week = [1, 2, 3, 4, 5, 6, 7];
+  const titles = ["Piano", "Dentist", "Soccer", "Book club", "Library", "Swim", "Choir"];
+  const open = async (viewport: { width: number; height: number } | null | undefined) => {
+    const { context, tablet } = await openTablet(browser, testInfo, viewport);
+    await startClockAt(tablet, localDateTimeToUtc(today(), "10:30", ZONE));
+    await tablet.goto(link);
+    await expect(region(tablet, HOME_COPY.upcomingHeading)).toBeVisible();
+    return { context, tablet };
+  };
+  const phone = testInfo.project.name === "phone";
+  const sizes = [
+    { width: 1280, height: 800, days: 4 },
+    { width: 1920, height: 1200, days: 5 },
+  ];
+  const range = { start: addDays(today(), 1), end: addDays(today(), 7) };
+  const { startTime, endTime } = toAllDayRange(range.start, range.end);
+  const weekLong: NewEvent[] = [{ title: "School break", visibility: "family", start: startTime, end: endTime, allDay: true }];
+  const daily = week.map((day, i) => at(titles[i], "family", day, "10:00"));
+
+  if (!phone) {
+    for (const [name, events] of [["one timed event a day", daily], ["a week-long event", weekLong]] as const) {
+      await deleteAllEvents(adult);
+      await insertEvents(adult, events);
+      for (const size of sizes) {
+        await test.step(`${name}, ${size.width}x${size.height}`, async () => {
+          const { context, tablet } = await open(size);
+          await expect(tablet.locator("[data-event-row]")).toHaveCount(7);
+          await expect.poll(() => daysInView(tablet)).toBeGreaterThanOrEqual(size.days);
+          await expect(tablet.getByText(DISPLAY_COPY.moreBelow)).toBeVisible();
+          await expectNoSidewaysScroll(tablet);
+          await context.close();
+        });
+      }
+    }
+  }
+
+  await deleteAllEvents(adult);
+  await insertEvents(adult, [at("Piano", "family", 1, "10:00"), at(long, "family", 2, "10:00", members)]);
+  for (const size of phone ? [testInfo.project.use.viewport] : sizes) {
+    await test.step(`a long title, ${size?.width}x${size?.height}`, async () => {
+      const { context, tablet } = await open(size);
+      const row = (title: string) => tablet.locator("[data-event-row]").filter({ hasText: title });
+      const short = await measure(row("Piano"), "Piano");
+      const full = await measure(row(long), long);
+      expect(full).toMatchObject({ clamp: "none", cut: false, timeBelow: true });
+      if (phone) {
+        expect(short.timeBelow).toBe(true);
+      } else {
+        // The range stands beside a short title, in two lines and never three.
+        expect(short.timeBelow).toBe(false);
+        expect(short.timeLines).toBeLessThanOrEqual(2.1);
+      }
+      await expectNoSidewaysScroll(tablet);
       await context.close();
     });
   }
