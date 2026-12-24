@@ -192,6 +192,7 @@ Read-only ICS subscriptions. Inbound only: nothing is ever sent to an outside ca
 - Parsing (`ics.ts`, `ical.js@2.2.1`, D-33): RRULE, EXDATE and RECURRENCE-ID overrides are expanded into dated rows from 60 days ago to 400 days ahead, in the event's own time zone (IANA or the feed's VTIMEZONE), at most 2000 rows; all-day events stay on their date. Dates clearly before the window are skipped before the time zone conversion, which is the slow part. `STATUS:CANCELLED` events, dates and series are left out. Reading one feed stops after 2 s or 500,000 rule steps and records `timeout`.
 
 **Refresh model (D-31).** No cron and no service-role key: a refresh runs as the subscriber, through the RPCs above.
+- Adding a calendar refreshes it once. If that fails, the calendar is kept and `addFeed` returns `unread` with the reason, which the add form shows.
 - "Refresh now" in Settings, at most once per 5 minutes per feed (by `last_attempt_at`).
 - After Home or Calendar loads, the browser asks the server to refresh the viewer's own feeds older than 6 hours (3 at most per load) and reloads the page data if anything changed. It calls `POST /api/feeds/refresh-stale` (same-origin only), not a server action: Next runs a page's actions one at a time, so a slow feed would hold up the next save.
 - A failure records an error key on the feed and keeps the events from the last good refresh.

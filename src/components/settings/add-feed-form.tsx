@@ -15,15 +15,24 @@ import { addFeedSchemaFor } from "@/lib/feeds/schemas";
 
 type Errors = Partial<Record<"name" | "url", string>>;
 
+type AddFeedFormProps = {
+  testOrigin: string | null;
+  /** The calendars that have never been refreshed. */
+  unreadFeedIds: string[];
+};
+
 /**
  * Adds a calendar subscription: a name and the link. The shared schema checks both here and in the
- * action; a refused value stays in its field. `testOrigin` is null except on a local test site.
+ * action; a refused value stays in its field, and a saved calendar clears the form. A calendar that
+ * was saved but could not be read says so here, for as long as it stays in `unreadFeedIds`.
+ * `testOrigin` is null except on a local test site.
  */
-export function AddFeedForm({ testOrigin }: { testOrigin: string | null }) {
+export function AddFeedForm({ testOrigin, unreadFeedIds }: AddFeedFormProps) {
   const id = useId();
   const timeZone = useBrowserTimeZone();
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
+  const [unread, setUnread] = useState<{ id: string; reason: string }>();
   const [pending, startTransition] = useTransition();
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,6 +41,7 @@ export function AddFeedForm({ testOrigin }: { testOrigin: string | null }) {
     const data = new FormData(form);
     const parsed = addFeedSchemaFor(testOrigin).safeParse({ name: data.get("name"), url: data.get("url") });
     setFormError(undefined);
+    setUnread(undefined);
     if (!parsed.success) {
       setErrors(fieldErrors(parsed));
       return;
@@ -40,8 +50,16 @@ export function AddFeedForm({ testOrigin }: { testOrigin: string | null }) {
     startTransition(async () => {
       const result = await addFeedAction(parsed.data, timeZone);
       if (result.status === "ok") {
-        toast.success(FEED_COPY.addedToast);
         form.reset();
+        // A new calendar had no events, so none changed means none came in.
+        if (result.changed === 0) toast.warning(FEED_COPY.addedNoEventsToast, { duration: 10_000 });
+        else toast.success(FEED_COPY.addedToast);
+        return;
+      }
+      if (result.status === "unread") {
+        // Saved, so a link left in the field would only invite a second copy.
+        form.reset();
+        setUnread({ id: result.id, reason: result.reason });
         return;
       }
       if ("fieldErrors" in result) setErrors(result.fieldErrors);
@@ -49,6 +67,8 @@ export function AddFeedForm({ testOrigin }: { testOrigin: string | null }) {
     });
   }
 
+  const message =
+    formError ?? (unread && unreadFeedIds.includes(unread.id) ? FEED_COPY.addedUnread(unread.reason) : undefined);
   const nameId = `${id}-name`;
   const urlId = `${id}-url`;
   return (
@@ -81,10 +101,10 @@ export function AddFeedForm({ testOrigin }: { testOrigin: string | null }) {
         </p>
         <FieldError id={`${urlId}-error`} message={errors.url} />
       </div>
-      {formError ? (
+      {message ? (
         <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>{formError}</span>
+          <span>{message}</span>
         </p>
       ) : null}
       <Button type="submit" className="self-start" disabled={pending} aria-busy={pending || undefined}>

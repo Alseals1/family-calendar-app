@@ -361,6 +361,11 @@ export const FEED_COPY = {
   addSubmit: "Add calendar",
   addPending: "Adding…",
   addedToast: "Calendar added",
+  addedNoEventsToast:
+    "Calendar added, but no events came in. We look for events from the past 60 days to about a year ahead.",
+  /** The calendar is saved, but its first refresh failed. `reason` is a full sentence. */
+  addedUnread: (reason: string) =>
+    `The calendar was saved, but we could not read it. ${reason} If the link is wrong, remove the calendar and add the right link.`,
   nameRequired: "Enter a name.",
   nameTooLong: "Use 80 characters or fewer.",
   urlInvalid: "Enter a calendar link that starts with https://, http:// or webcal://.",
