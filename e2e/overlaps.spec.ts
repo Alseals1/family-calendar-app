@@ -140,11 +140,14 @@ test("several overlaps collapse to one row, and today's first event stays on scr
   await expect(rows).toHaveCount(1);
   await expect(toggle).toBeFocused();
 
-  // Dismissing the row brings the next clash in: the other child's, the same day.
-  await rows.getByRole("button", { name: /^Dismiss/ }).click();
+  // Dismissing the row brings the next clash in: the other child's, the same day. Keyboard focus
+  // goes to its Dismiss button (#137).
+  await rows.getByRole("button", { name: /^Dismiss/ }).focus();
+  await page.keyboard.press("Enter");
   await expect(heading("3 overlaps")).toBeVisible();
   await expect(rows).toHaveCount(1);
   await expect(rows.getByRole("button", { name: "Piano", exact: true })).toBeVisible();
+  await expect(rows.getByRole("button", { name: /^Dismiss/ })).toBeFocused();
 
   // The open state does not follow to the calendar; the dismissal does.
   await toggle.click();

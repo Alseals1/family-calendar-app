@@ -292,6 +292,41 @@ describe("OverlapNotice with several overlaps (#136)", () => {
     expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
   });
 
+  it("moves focus to the warning that replaces the dismissed row while collapsed", () => {
+    show([first, second, third]);
+    dismissButton(first).focus();
+    // The next warning is behind "Show all" at this moment. It takes focus as it comes into view,
+    // and focus never passes through the page body on the way.
+    const lost = vi.fn();
+    const onFocusOut = (e: FocusEvent) => {
+      if (!e.relatedTarget) lost();
+    };
+    document.addEventListener("focusout", onFocusOut);
+    fireEvent.click(dismissButton(first));
+    document.removeEventListener("focusout", onFocusOut);
+    expect(dismissButton(second)).toHaveFocus();
+    expect(lost).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("moves focus to the last warning when the toggle goes with the dismissed row", () => {
+    show([first, second]);
+    fireEvent.click(dismissButton(first));
+    expect(dismissButton(second)).toHaveFocus();
+  });
+
+  it("moves focus to the row that comes into view, even when it is earlier in the list", () => {
+    // 4:30 PM in Chicago: the first clash has ended, so the second is the row shown. Once it goes,
+    // the third is next, and after that only the ended one is left.
+    vi.setSystemTime(new Date("2026-12-04T22:30:00Z"));
+    show([first, second, third]);
+    fireEvent.click(dismissButton(second));
+    expect(dismissButton(third)).toHaveFocus();
+    expect(rows()).toHaveLength(1);
+    fireEvent.click(dismissButton(third));
+    expect(dismissButton(first)).toHaveFocus();
+  });
+
   it("stays expanded after a Dismiss, and drops the toggle when one is left", () => {
     show([first, second, third]);
     fireEvent.click(toggle());
