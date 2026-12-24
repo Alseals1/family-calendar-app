@@ -581,6 +581,11 @@ export const OVERLAP_COPY = {
   dismiss: "Dismiss",
   /** Starts with the visible word (WCAG 2.5.3). `when`, as the row shows it, tells the repeats of a clash apart. */
   dismissLabel: (a: string, b: string, when: string) => `Dismiss overlap of ${a} and ${b}, ${when}`,
+  // The toggle of a collapsed notice. Each label starts with the visible words (WCAG 2.5.3).
+  showAll: "Show all",
+  showAllLabel: (n: number) => `Show all ${n} overlaps`,
+  showFewer: "Show fewer",
+  showFewerLabel: "Show fewer overlaps",
 } as const;
 
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.

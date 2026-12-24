@@ -5,6 +5,7 @@ import { CALENDAR_COPY } from "@/lib/copy";
 import type { DateKey } from "@/lib/dates/all-day";
 import type { FilterMember } from "@/lib/events/scope-filter";
 import type { CalendarEvent } from "@/lib/events/schema";
+import { cn } from "@/lib/utils";
 import { EventList } from "./event-list";
 
 type DaySectionProps = {
@@ -15,11 +16,12 @@ type DaySectionProps = {
   events: CalendarEvent[];
   members: FilterMember[];
   timeZone: string;
-  /** These four go to the rows (EventList). */
+  /** These five go to the rows (EventList); `dense` also tightens the heading. */
   onOpenEvent?: (eventKey: string) => void;
   whoFor?: (event: CalendarEvent) => string;
   isMuted?: (event: CalendarEvent) => boolean;
   large?: boolean;
+  dense?: boolean;
   /** When given, the section has an "add event" button for this day. */
   onAdd?: (date: DateKey) => void;
 };
@@ -35,15 +37,25 @@ export function DaySection({
   whoFor,
   isMuted,
   large,
+  dense,
   onAdd,
 }: DaySectionProps) {
   const headingId = useId();
   const label = dayLabel(date);
   const isToday = date === today;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <div className="flex min-h-11 items-center gap-2 border-b border-border pl-2">
-        <h3 id={headingId} aria-current={isToday ? "date" : undefined} className="min-w-0 text-lg font-bold">
+    <section aria-labelledby={headingId} className={cn("flex flex-col gap-2", dense && "lg:landscape:gap-0.5")}>
+      <div
+        className={cn(
+          "flex min-h-11 items-center gap-2 border-b border-border pl-2",
+          dense && "lg:landscape:min-h-0 lg:landscape:pb-0.5",
+        )}
+      >
+        <h3
+          id={headingId}
+          aria-current={isToday ? "date" : undefined}
+          className={cn("min-w-0 text-lg font-bold", dense && "lg:landscape:leading-none")}
+        >
           {label}
         </h3>
         {isToday ? (
@@ -71,6 +83,7 @@ export function DaySection({
           whoFor={whoFor}
           isMuted={isMuted}
           large={large}
+          dense={dense}
         />
       ) : (
         <p className="px-2 py-3 text-sm text-muted-foreground">{CALENDAR_COPY.noEventsDay}</p>

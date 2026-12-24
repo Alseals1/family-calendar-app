@@ -89,6 +89,15 @@ describe("DisplayScreen", () => {
     expect(within(upcoming()).getByText("Mia")).toBeInTheDocument();
   });
 
+  it("makes the rows of the next 7 days dense on a landscape screen, not today's", async () => {
+    await show();
+    expect(row("Swim lesson")).toHaveClass("lg:landscape:py-0.5");
+    expect(row("Swim lesson")!.innerHTML).toContain("lg:landscape:max-w-[11ch]");
+    for (const title of ["School run", "Pizza night"]) {
+      expect(row(title)!.outerHTML).not.toContain("lg:landscape:");
+    }
+  });
+
   it("puts the now line between what is over and what is next, and moves it each minute", async () => {
     await show();
     const line = screen.getByRole("separator", { name: HOME_COPY.nowLine("2:00 PM") });

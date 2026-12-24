@@ -25,6 +25,11 @@ type EventRowProps = {
   large?: boolean;
   /** With `large`, on a landscape wall display: one line for title, time and `who`; a long title takes two. */
   compact?: boolean;
+  /**
+   * With `large`, on a landscape wall display: one line when title, time and `who` fit; otherwise the
+   * title has its own lines. Nothing is clamped.
+   */
+  dense?: boolean;
 };
 
 /**
@@ -44,6 +49,7 @@ export function EventRow({
   muted = false,
   large = false,
   compact = false,
+  dense = false,
 }: EventRowProps) {
   const isPrivate = isOwnPrivateMark(event);
   // Night Calendar (D-30): an ordinary event is filled with its member color, with readable text on top.
@@ -58,11 +64,38 @@ export function EventRow({
     "flex min-h-11 w-full items-center gap-3 rounded-control border border-l-4 border-border px-3 py-2 text-left",
     !filled && (muted ? "bg-background text-muted-foreground" : "bg-surface"),
     isPrivate && "bg-hatch",
-    compact && "lg:landscape:min-h-0 lg:landscape:py-0.5",
+    (compact || dense) && "lg:landscape:min-h-0 lg:landscape:py-0.5",
     // At this size a grey rule around a fill shows as a notch at the corners; the fill runs under a clear one.
     filled && large && "border-y-transparent border-r-transparent",
   );
   const { repeats } = eventLabelParts(event);
+  const timeAndWho = (
+    <>
+      <span
+        className={cn(
+          "max-w-full text-sm mono-figures",
+          compact && "lg:landscape:shrink-0",
+          // 11ch holds "10:00 AM –" with its letter spacing, so a range breaks into two lines, not three.
+          dense && "lg:landscape:max-w-[11ch] lg:landscape:shrink-0 lg:landscape:leading-none",
+          mutedText,
+        )}
+      >
+        {time}
+      </span>
+      {who ? (
+        <span
+          className={cn(
+            "min-w-0 break-words text-sm font-semibold",
+            compact && "lg:landscape:max-w-1/3",
+            dense && "lg:landscape:leading-tight",
+            mutedText,
+          )}
+        >
+          {who}
+        </span>
+      ) : null}
+    </>
+  );
   const content = (
     <span className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-3", compact && "lg:landscape:flex-nowrap")}>
       <span
@@ -70,6 +103,7 @@ export function EventRow({
           "min-w-0 grow break-words font-bold",
           large && "basis-full text-2xl",
           compact && "lg:landscape:line-clamp-2 lg:landscape:basis-0 lg:landscape:pb-0.5",
+          dense && "lg:landscape:basis-auto lg:landscape:pb-0.5",
         )}
       >
         {event.isCancelled ? (
@@ -92,12 +126,14 @@ export function EventRow({
       </span>
       {/* A space between the wrapped items is not drawn, but it keeps the title and time apart in the
           button's text, which a "label in name" check (WCAG 2.5.3) compares with the name. */}{" "}
-      <span className={cn("max-w-full text-sm mono-figures", compact && "lg:landscape:shrink-0", mutedText)}>{time}</span>
-      {who ? (
-        <span className={cn("min-w-0 break-words text-sm font-semibold", compact && "lg:landscape:max-w-1/3", mutedText)}>
-          {who}
+      {dense ? (
+        // The time and `who` move under a long title together.
+        <span className="contents lg:landscape:flex lg:landscape:min-w-0 lg:landscape:max-w-full lg:landscape:items-center lg:landscape:gap-x-3">
+          {timeAndWho}
         </span>
-      ) : null}
+      ) : (
+        timeAndWho
+      )}
       {/* A button says this in its name; a read-only row has none, and the icon alone is not enough. */}
       {!onOpen && repeats ? <span className="sr-only"> {repeats}</span> : null}
     </span>
