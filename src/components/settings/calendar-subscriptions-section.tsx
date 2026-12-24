@@ -31,7 +31,10 @@ export function CalendarSubscriptionsSection({ feeds, userId, testOrigin }: Cale
           ))}
         </ul>
       )}
-      <AddFeedForm testOrigin={testOrigin} />
+      <AddFeedForm
+        testOrigin={testOrigin}
+        unreadFeedIds={feeds.filter((feed) => feed.lastRefreshedAt === null).map((feed) => feed.id)}
+      />
     </SettingsSection>
   );
 }

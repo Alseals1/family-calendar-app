@@ -19,6 +19,9 @@ type Client = SupabaseClient<Database>;
 
 export type FeedActionResult = { status: "ok"; id: string; changed: number } | { status: "error"; formError: string };
 
+/** Adding also has a middle outcome: the feed is saved, but its first refresh failed. */
+export type AddFeedResult = FeedActionResult | { status: "unread"; id: string; reason: string };
+
 export type FeedDeps = {
   now?: () => Date;
   fetchText?: (url: string) => Promise<SafeFetchResult>;
@@ -144,7 +147,7 @@ export async function addFeed(
   input: AddFeedInput,
   timeZone: string,
   deps: FeedDeps = {},
-): Promise<FeedActionResult> {
+): Promise<AddFeedResult> {
   const uid = await userId(supabase);
   if (!uid) return failure(FEED_COPY.notSignedIn);
   const familyId = await myFamilyId(supabase, uid);
@@ -181,7 +184,8 @@ export async function addFeed(
 
   // A failed first refresh keeps the feed: its error shows on it, and Refresh now retries.
   const refreshed = await refreshFeed(supabase, feed.id, timeZone, deps);
-  return { status: "ok", id: feed.id, changed: refreshed.status === "ok" ? refreshed.changed : 0 };
+  if (refreshed.status === "error") return { status: "unread", id: feed.id, reason: refreshed.formError };
+  return refreshed;
 }
 
 /** Renames one of the caller's feeds (column grant: name only; RLS: creator only). */

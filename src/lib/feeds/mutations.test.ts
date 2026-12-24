@@ -203,6 +203,16 @@ describe("addFeed", () => {
   const noneYet = { data: [], error: null };
   const mine = (url: string, name: string) => ({ data: [{ url, calendar_feeds: { name } }], error: null });
 
+  /** The calls for adding a feed and reading it back for its first refresh, plus how that ends. */
+  const firstRefresh = (end: Record<string, Result[]>) => ({
+    ...inFamily,
+    "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
+    "calendar_feed_sources.insert": [{ data: null, error: null }],
+    "calendar_feeds.select": [{ data: feedRow(), error: null }],
+    "calendar_feed_sources.select": [noneYet, { data: { url: URL_SECRET }, error: null }],
+    ...end,
+  });
+
   it("adds the feed and its source, then refreshes it once", async () => {
     const { client, payloads, rpcs } = fakeClient({
       ...inFamily,
@@ -221,18 +231,38 @@ describe("addFeed", () => {
   });
 
   it("keeps the new feed when its first refresh fails (the error shows on the feed)", async () => {
-    const { client } = fakeClient({
-      ...inFamily,
-      "calendar_feeds.insert": [{ data: { id: FEED }, error: null }],
-      "calendar_feed_sources.insert": [{ data: null, error: null }],
-      "calendar_feeds.select": [{ data: feedRow(), error: null }],
-      "calendar_feed_sources.select": [noneYet, { data: { url: URL_SECRET }, error: null }],
-      "rpc.record_calendar_feed_error": [{ data: null, error: null }],
-    });
+    const { client, calls } = fakeClient(firstRefresh({ "rpc.record_calendar_feed_error": [{ data: null, error: null }] }));
     const result = await addFeed(client, input, "UTC", {
       now: () => NOW,
       fetchText: fetcher({ ok: false, error: "unreachable" }),
     });
+    expect(result).toEqual({ status: "unread", id: FEED, reason: FEED_COPY.errors.unreachable });
+    expect(calls).not.toContain("calendar_feeds.delete");
+    expect(JSON.stringify(result)).not.toContain("secret-token");
+  });
+
+  it("says unread when the first refresh finds no calendar at the link", async () => {
+    const { client } = fakeClient(firstRefresh({ "rpc.record_calendar_feed_error": [{ data: null, error: null }] }));
+    const result = await addFeed(client, input, "UTC", {
+      now: () => NOW,
+      fetchText: fetcher({ ok: true, text: "<html>Sign in</html>" }),
+    });
+    expect(result).toEqual({ status: "unread", id: FEED, reason: FEED_COPY.errors.not_a_calendar });
+  });
+
+  it("says unread, without the database text, when the first store is refused", async () => {
+    const { client } = fakeClient(
+      firstRefresh({ "rpc.refresh_calendar_feed": [{ data: null, error: { code: "P0001", message: "invalid_event" } }] }),
+    );
+    const result = await addFeed(client, input, "UTC", { now: () => NOW, fetchText: fetcher({ ok: true, text: CALENDAR }) });
+    expect(result).toEqual({ status: "unread", id: FEED, reason: FEED_COPY.refreshFailed });
+    expect(JSON.stringify(result)).not.toContain("invalid_event");
+  });
+
+  it("reports 0 changed for a calendar that has no events", async () => {
+    const { client } = fakeClient(firstRefresh({ "rpc.refresh_calendar_feed": [{ data: 0, error: null }] }));
+    const empty = ["BEGIN:VCALENDAR", "VERSION:2.0", "END:VCALENDAR"].join("\r\n");
+    const result = await addFeed(client, input, "UTC", { now: () => NOW, fetchText: fetcher({ ok: true, text: empty }) });
     expect(result).toEqual({ status: "ok", id: FEED, changed: 0 });
   });
 
