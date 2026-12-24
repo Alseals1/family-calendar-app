@@ -1,21 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { REMINDERS_DEVICE_PATH } from "@/lib/auth/redirects";
+import { refreshDevice } from "@/lib/reminders/browser-device";
 
 async function syncDevice(): Promise<void> {
   if (!("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") return;
-  const registration = await navigator.serviceWorker.getRegistration("/");
-  const subscription = await registration?.pushManager?.getSubscription();
-  if (!subscription) return;
-  await fetch(REMINDERS_DEVICE_PATH, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      endpoint: subscription.endpoint,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }),
-  });
+  await refreshDevice();
 }
 
 /**

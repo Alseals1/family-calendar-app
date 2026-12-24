@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 // Port 3100, never reused: several agents share one machine, and reusing
@@ -8,6 +9,15 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 // through the test-only CALENDAR_FEED_TEST_ORIGIN, and only because the site URL is local.
 const feedPort = Number(process.env.E2E_FEED_PORT ?? 3199);
 export const FEED_ORIGIN = `http://127.0.0.1:${feedPort}`;
+
+// T24 (#79): a new key pair for each run, so Settings offers reminders. Nothing is ever sent: the
+// local database has no app address (private.reminder_config), and no test posts to a push service.
+const pushKeys = createECDH("prime256v1");
+pushKeys.generateKeys();
+const PUSH_ENV = {
+  PUSH_PUBLIC_KEY: pushKeys.getPublicKey().toString("base64url"),
+  PUSH_PRIVATE_KEY: Buffer.concat([Buffer.alloc(32), pushKeys.getPrivateKey()]).subarray(-32).toString("base64url"),
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -74,7 +84,7 @@ export default defineConfig({
       url: `http://localhost:${port}`,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { CALENDAR_FEED_TEST_ORIGIN: FEED_ORIGIN },
+      env: { CALENDAR_FEED_TEST_ORIGIN: FEED_ORIGIN, ...PUSH_ENV },
     },
     {
       command: `node e2e/helpers/feed-server.mjs ${feedPort}`,
