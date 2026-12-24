@@ -454,6 +454,44 @@ export type Database = {
         }
         Relationships: []
       }
+      reminder_settings: {
+        Row: {
+          created_at: string
+          lead_minutes: number
+          mode: string
+          morning_hour: number
+          time_zone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          lead_minutes?: number
+          mode?: string
+          morning_hour?: number
+          time_zone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          lead_minutes?: number
+          mode?: string
+          morning_hour?: number
+          time_zone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -463,6 +501,7 @@ export type Database = {
         Args: { color: string; display_name: string; token: string }
         Returns: string
       }
+      claim_due_reminders: { Args: { p_ticket: string }; Returns: string[] }
       create_display_link: { Args: { p_label: string }; Returns: string }
       create_family: {
         Args: { color: string; display_name: string; family_name: string }
@@ -496,6 +535,10 @@ export type Database = {
         }
         Returns: string
       }
+      forget_push_devices: {
+        Args: { p_endpoints: string[]; p_ticket: string }
+        Returns: undefined
+      }
       get_my_preferences: {
         Args: never
         Returns: {
@@ -512,11 +555,30 @@ export type Database = {
         Args: { p_events: Json; p_feed_id: string; p_fetched_at: string }
         Returns: number
       }
+      refresh_push_device: {
+        Args: { p_endpoint: string; p_time_zone: string }
+        Returns: boolean
+      }
+      register_push_device: {
+        Args: { p_endpoint: string; p_time_zone: string }
+        Returns: undefined
+      }
       remove_member: { Args: { member_id: string }; Returns: undefined }
+      remove_push_device: { Args: { p_endpoint: string }; Returns: undefined }
       revoke_display_link: { Args: { p_id: string }; Returns: undefined }
       set_imported_event_assignments: {
         Args: { p_event_id: string; p_member_ids: string[] }
         Returns: undefined
+      }
+      take_my_reminders: {
+        Args: never
+        Returns: {
+          due_at: string
+          kind: string
+          local_date: string
+          occurrence_date: string
+          root_event_id: string
+        }[]
       }
     }
     Enums: {

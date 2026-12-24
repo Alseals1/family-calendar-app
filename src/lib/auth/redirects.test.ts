@@ -61,6 +61,23 @@ describe("path helpers", () => {
     expect(isGuestOnlyPath("/display/x")).toBe(false);
   });
 
+  it("lets Postgres reach the reminder sender without a session, and nothing beside it (T24)", () => {
+    expect(isPublicPath("/api/reminders/send")).toBe(true);
+    expect(isPublicPath("/api/reminders/send/x")).toBe(false);
+    expect(isPublicPath("/api/reminders/sendx")).toBe(false);
+    expect(isPublicPath("/api/reminders/pending")).toBe(false);
+    expect(isPublicPath("/api/reminders/device")).toBe(false);
+    expect(isPublicPath("/api/reminders")).toBe(false);
+  });
+
+  it("lets the browser fetch the service worker and the manifest without a session (T24)", () => {
+    for (const path of ["/sw.js", "/manifest.webmanifest"]) {
+      expect(isPublicPath(path)).toBe(true);
+      expect(isPublicPath(`${path}/x`)).toBe(false);
+      expect(proxyRedirect({ pathname: path, isAuthenticated: true })).toBeNull();
+    }
+  });
+
   it("treats /forgot-password as public and guest-only, exactly", () => {
     expect(isPublicPath("/forgot-password")).toBe(true);
     expect(isGuestOnlyPath("/forgot-password")).toBe(true);

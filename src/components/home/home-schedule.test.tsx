@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { dayLabel } from "@/lib/calendar/labels";
 import { EVENT_COPY, HOME_COPY } from "@/lib/copy";
@@ -45,6 +46,25 @@ describe("HomeSchedule", () => {
     expect(within(tomorrow).getByRole("button", { name: /^Soccer,/ })).toBeInTheDocument();
     expect(within(upcoming).queryByRole("button", { name: /^Dentist,/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Too far,/ })).toBeNull();
+  });
+
+  it("hands the Today heading to the screen as a focus target that adds no Tab stop", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
+    render(
+      <HomeSchedule
+        today={TODAY}
+        timeZone={CHICAGO}
+        events={[timed("a", TODAY, "Dentist")]}
+        members={MEMBERS}
+        onOpenEvent={vi.fn()}
+        onAdd={vi.fn()}
+        headingRef={headingRef}
+      />,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: HOME_COPY.todayHeading });
+    expect(headingRef.current).toBe(heading);
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("heading", { level: 2, name: HOME_COPY.upcomingHeading })).not.toHaveAttribute("tabindex");
   });
 
   it("names the day under the Today heading, in text", () => {
