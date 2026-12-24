@@ -185,3 +185,39 @@ describe("a read-only row", () => {
     expect(screen.getByText("Swim")).toHaveClass("basis-full", "text-2xl");
   });
 });
+
+// #140: "Next 7 days" on a landscape wall display. jsdom has no layout, so these hold the classes;
+// e2e/display.spec.ts measures what they do on screen.
+describe("a dense row", () => {
+  const large = (props: { dense?: boolean }) =>
+    render(<EventRow event={makeEvent({ id: "swim", title: "Swim", repeat: { rule: "weekly", until: null, timeZone: CHICAGO } })} members={MEMBERS} time="3:00 PM – 4:00 PM" who="Mia" large {...props} />);
+
+  it("shares one line when it fits, and clamps nothing", () => {
+    const { container } = large({ dense: true });
+    const card = container.querySelector("[data-event-row]")!;
+    const title = screen.getByText("Swim", { exact: true });
+    const time = screen.getByText("3:00 PM – 4:00 PM");
+    expect(card).toHaveClass("lg:landscape:min-h-0", "lg:landscape:py-0.5");
+    expect(title).toHaveClass("lg:landscape:basis-auto", "lg:landscape:pb-0.5", "text-2xl");
+    expect(title.parentElement).not.toHaveClass("lg:landscape:flex-nowrap");
+    expect(time).toHaveClass("lg:landscape:max-w-[11ch]", "lg:landscape:shrink-0", "lg:landscape:leading-none", "text-sm");
+    expect(screen.getByText("Mia")).toHaveClass("lg:landscape:leading-tight", "text-sm");
+    expect(container.innerHTML).not.toContain("line-clamp");
+  });
+
+  it("wraps the time and who together, and reads in the same order", () => {
+    const { container } = large({ dense: true });
+    const group = screen.getByText("Mia").parentElement!;
+    expect(group).toBe(screen.getByText("3:00 PM – 4:00 PM").parentElement);
+    expect(group).toHaveClass("contents", "lg:landscape:flex", "lg:landscape:max-w-full", "lg:landscape:gap-x-3");
+    expect(container.textContent).toMatch(/^Swim 3:00 PM – 4:00 PMMia \S/);
+  });
+
+  it("adds no wrapper and no landscape class without dense", () => {
+    const { container } = large({});
+    const title = screen.getByText("Swim", { exact: true });
+    expect(screen.getByText("3:00 PM – 4:00 PM").parentElement).toBe(title.parentElement);
+    expect(screen.getByText("Mia").parentElement).toBe(title.parentElement);
+    expect(container.innerHTML).not.toContain("lg:landscape:");
+  });
+});

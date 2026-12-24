@@ -86,3 +86,8 @@ export function findOverlaps(
   }
   return found.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.key.localeCompare(b.key));
 }
+
+/** The one overlap a collapsed notice shows: the first that has not ended by `now`, else the first. */
+export function previewOverlap(overlaps: Overlap[], now: Date): Overlap | undefined {
+  return overlaps.find((overlap) => Date.parse(overlap.end) > now.getTime()) ?? overlaps[0];
+}

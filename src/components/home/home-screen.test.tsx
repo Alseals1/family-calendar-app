@@ -134,5 +134,18 @@ describe("HomeScreen", () => {
       fireEvent.click(within(region()!).getByRole("button", { name: "Art class" }));
       expect(screen.getByRole("dialog", { name: EVENT_COPY.detailsTitle })).toBeInTheDocument();
     });
+
+    it("previews the clash that has not ended, not this morning's (#136)", () => {
+      show([
+        at("a", "08:00", "09:00", { title: "Early swim", assignedMemberIds: [MIA] }),
+        at("b", "08:30", "09:30", { title: "Early art", assignedMemberIds: [MIA] }),
+        at("c", "15:00", "16:00", { title: "Swim lesson", assignedMemberIds: [MIA] }),
+        at("d", "15:30", "16:30", { title: "Art class", assignedMemberIds: [MIA] }),
+      ]);
+      const warning = within(region()!);
+      expect(warning.getByRole("heading", { level: 2, name: "2 overlaps" })).toBeInTheDocument();
+      expect(warning.getByRole("button", { name: "Swim lesson" })).toBeInTheDocument();
+      expect(warning.queryByRole("button", { name: "Early swim" })).toBeNull();
+    });
   });
 });

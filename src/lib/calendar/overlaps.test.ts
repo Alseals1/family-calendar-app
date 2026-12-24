@@ -4,7 +4,7 @@ import { localDateTimeToUtc } from "@/lib/dates/zoned";
 import { makeEvent, MEMBERS, SPOUSE } from "@/lib/events/fixtures";
 import { expandOccurrences } from "@/lib/events/recurrence";
 import type { CalendarEvent } from "@/lib/events/schema";
-import { eventPeople, findOverlaps } from "./overlaps";
+import { eventPeople, findOverlaps, previewOverlap } from "./overlaps";
 
 const TZ = "America/Chicago";
 const WEEK = rangeDays("2026-06-01", 7);
@@ -195,5 +195,37 @@ describe("findOverlaps", () => {
   it("finds each pair among three overlapping events once", () => {
     const events = [ev("a", "10:00", "12:00"), ev("b", "10:30", "11:30"), ev("c", "11:00", "13:00")];
     expect(findOverlaps(events, MEMBERS, WEEK, TZ).map((o) => o.key)).toEqual(["a|b", "a|c", "b|c"]);
+  });
+});
+
+describe("previewOverlap", () => {
+  // Two clashes on one day: 10:30 to 11:00, then 15:30 to 16:00 (Chicago).
+  const [morning, afternoon] = findOverlaps(
+    [ev("a", "10:00", "11:00"), ev("b", "10:30", "11:30"), ev("c", "15:00", "16:00"), ev("d", "15:30", "16:30")],
+    MEMBERS,
+    WEEK,
+    TZ,
+  );
+  const at = (time: string) => new Date(localDateTimeToUtc("2026-06-03", time, TZ));
+
+  it("is the first overlap when none has ended", () => {
+    expect(previewOverlap([morning, afternoon], at("08:00"))).toBe(morning);
+  });
+
+  it("skips an ended one for the next", () => {
+    expect(previewOverlap([morning, afternoon], at("12:00"))).toBe(afternoon);
+  });
+
+  it("counts one still running as not ended, and one ending exactly now as ended", () => {
+    expect(previewOverlap([morning, afternoon], at("10:45"))).toBe(morning);
+    expect(previewOverlap([morning, afternoon], at("11:00"))).toBe(afternoon);
+  });
+
+  it("is the first when all have ended", () => {
+    expect(previewOverlap([morning, afternoon], at("23:00"))).toBe(morning);
+  });
+
+  it("is nothing for an empty list", () => {
+    expect(previewOverlap([], at("08:00"))).toBeUndefined();
   });
 });
