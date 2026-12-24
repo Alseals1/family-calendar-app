@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { EVENT_COPY, VISIBILITY_LABELS } from "../../src/lib/copy";
+import { EVENT_COPY, REPEAT_COPY, VISIBILITY_LABELS } from "../../src/lib/copy";
 import { signInToApi, type Credentials } from "./api";
 
 export type EventVisibility = "private" | "shared" | "family";
@@ -14,7 +14,7 @@ export async function openNewEvent(page: Page): Promise<Locator> {
 
 /**
  * Creates an event for today and waits for the dialog to close. `start` and `end` are "HH:MM"
- * (24-hour); leave them out for the form's defaults.
+ * (24-hour); leave them out for the form's defaults. `repeat` makes it a series from today.
  */
 export async function createEvent(
   page: Page,
@@ -24,13 +24,22 @@ export async function createEvent(
     members = [],
     start,
     end,
-  }: { title: string; visibility?: EventVisibility; members?: string[]; start?: string; end?: string },
+    repeat,
+  }: {
+    title: string;
+    visibility?: EventVisibility;
+    members?: string[];
+    start?: string;
+    end?: string;
+    repeat?: "weekly" | "monthly";
+  },
 ) {
   const dialog = await openNewEvent(page);
   await dialog.getByLabel(EVENT_COPY.titleLabel).fill(title);
   // Start first: changing it may move the end, so the end is set after.
   if (start) await dialog.getByLabel(EVENT_COPY.startTimeLabel).fill(start);
   if (end) await dialog.getByLabel(EVENT_COPY.endTimeLabel).fill(end);
+  if (repeat) await dialog.getByLabel(REPEAT_COPY.fieldLabel, { exact: true }).selectOption(repeat);
   if (visibility) await dialog.getByRole("radio", { name: VISIBILITY_LABELS[visibility] }).check({ force: true });
   for (const member of members) await dialog.getByRole("checkbox", { name: member }).check({ force: true });
   await dialog.getByRole("button", { name: EVENT_COPY.save }).click();

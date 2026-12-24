@@ -1,6 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
+import { useRef, type KeyboardEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import type { Overlap } from "@/lib/calendar/overlaps";
 import { OVERLAP_COPY } from "@/lib/copy";
@@ -14,6 +15,8 @@ type OverlapNoticeProps = {
   members: AssignableMember[];
   timeZone: string;
   onOpenEvent: (eventKey: string) => void;
+  /** The screen's schedule heading, which takes focus when the last warning is dismissed. */
+  headingRef: RefObject<HTMLElement | null>;
 };
 
 // A title may be a pasted link with nowhere to break, so the text is allowed to wrap anywhere it must:
@@ -32,15 +35,25 @@ function TitleButton({ event, onOpen }: { event: CalendarEvent; onOpen: (eventKe
 /** What a dismissal names: the pair and when they clash, so a moved event warns again. */
 const dismissalKey = (overlap: Overlap) => `${overlap.key}|${overlap.start}|${overlap.end}`;
 
+// Focus moves to another Dismiss button, so a held Enter would run down the list. Only the first
+// press counts. A held Tab still moves through the page.
+function ignoreHeldEnter(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+}
+
 /**
  * The overlap warning (T22, D-25, DESIGN.md "Overlap notice"): a list of the pairs of events the
  * viewer can see that overlap in time and share a person. Each title opens that event; Dismiss hides
  * one pair's clash until the page reloads, on Home and Calendar alike (`OverlapDismissalsProvider`).
  * It only formats what `findOverlaps` found in the rows the view already draws. With nothing to show it
  * renders nothing.
+ *
+ * Dismiss never drops focus to the page: it moves to the next row's Dismiss button, else the previous
+ * row's, else the schedule heading.
  */
-export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent }: OverlapNoticeProps) {
+export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent, headingRef }: OverlapNoticeProps) {
   const { dismissed, dismiss } = useOverlapDismissals();
+  const dismissButtons = useRef(new Map<string, HTMLButtonElement>());
   const shown = overlaps.filter((overlap) => !dismissed.has(dismissalKey(overlap)));
   if (shown.length === 0) return null;
 
@@ -51,7 +64,8 @@ export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent }: Over
         <h2 className="text-sm font-bold text-foreground">{OVERLAP_COPY.heading(shown.length)}</h2>
       </div>
       <ul className="divide-y divide-border">
-        {shown.map((overlap) => {
+        {shown.map((overlap, index) => {
+          const when = formatOverlapWhen(overlap.start, overlap.end, timeZone);
           const people = overlap.memberIds.flatMap((id) => members.find((m) => m.id === id) ?? []);
           return (
             <li key={overlap.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2">
@@ -63,7 +77,7 @@ export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent }: Over
                   <span>{OVERLAP_COPY.overlap}</span>
                 </p>
                 <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                  <span className="mono-figures">{formatOverlapWhen(overlap.start, overlap.end, timeZone)}</span>
+                  <span className="mono-figures">{when}</span>
                   <span className="inline-flex flex-wrap items-center gap-x-1.5">
                     {people.map((member) => (
                       <span
@@ -78,9 +92,23 @@ export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent }: Over
                 </p>
               </div>
               <Button
+                ref={(button) => {
+                  if (!button) return;
+                  dismissButtons.current.set(overlap.key, button);
+                  return () => {
+                    dismissButtons.current.delete(overlap.key);
+                  };
+                }}
                 variant="outline"
-                aria-label={OVERLAP_COPY.dismissLabel(overlap.first.title, overlap.second.title)}
-                onClick={() => dismiss(dismissalKey(overlap))}
+                aria-label={OVERLAP_COPY.dismissLabel(overlap.first.title, overlap.second.title, when)}
+                onKeyDown={ignoreHeldEnter}
+                onClick={() => {
+                  // Focus moves before the row goes, so it never passes through the page body.
+                  const neighbour = shown[index + 1] ?? shown[index - 1];
+                  const target = neighbour ? dismissButtons.current.get(neighbour.key) : headingRef.current;
+                  target?.focus();
+                  dismiss(dismissalKey(overlap));
+                }}
               >
                 {OVERLAP_COPY.dismiss}
               </Button>

@@ -576,8 +576,8 @@ export const OVERLAP_COPY = {
   people: (names: string[]) =>
     `For ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("")}`,
   dismiss: "Dismiss",
-  /** Starts with the visible word (WCAG 2.5.3). */
-  dismissLabel: (a: string, b: string) => `Dismiss overlap of ${a} and ${b}`,
+  /** Starts with the visible word (WCAG 2.5.3). `when`, as the row shows it, tells the repeats of a clash apart. */
+  dismissLabel: (a: string, b: string, when: string) => `Dismiss overlap of ${a} and ${b}, ${when}`,
 } as const;
 
 // Keys are literals, not an import from the events schema, so this file stays free of cycles.
