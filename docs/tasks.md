@@ -176,10 +176,10 @@ These are research proposals (from #76–#79), not Phase 1. They start only when
 - **Scope:** read-only ICS subscribe; imported events are marked and de-duplicated on the event UID; a last-refreshed time is shown.
 - **Built:** a 3-part stack (schema and RPCs; fetch and parse with `ical.js@2.2.1`; UI). Decisions D-31 to D-34. Refresh is on demand plus a browser refresh of the viewer's stale feeds (no cron); the SSRF guard is in `src/lib/feeds/safe-fetch.ts`.
 
-### T24 · Reminder controls and a morning digest — L · **proposed (#79), scope open (D-21)**
-- **Depends on:** T22 (not a hard dependency); D-21 decided by the owner
-- **Gate:** background sender and service-role question (permission gate), web push
-- **Scope:** per-person frequency; optional morning digest; one alert per event per adult; no nagging, no guilt wording.
+### T24 · Reminder controls and a morning digest — L · **in progress (#79)**
+- **Depends on:** T22 (not a hard dependency); D-21 and D-36 to D-43 (all Decided)
+- **Gate:** three migrations, the `pg_cron` and `pg_net` extensions, permissions; production push keys and the app address are set by a person
+- **Scope:** push reminders, chosen by each adult: Off (default), before each event, or a morning digest; one alert per event per adult; no nagging, no guilt wording. Email reminders are a separate issue (#148).
 
 ### T25 · Swiss Transit design system, light and dark (D-28) — L · **owner-approved**
 - **Depends on:** the `design/swiss-transit` docs PR (D-28, DESIGN.md) merged into `dev`

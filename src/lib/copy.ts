@@ -479,6 +479,15 @@ export const DISPLAY_COPY = {
   offline: (time: string) => `Offline, showing ${time}`,
 } as const;
 
+// T24 (#79): reminders. An event and its time, nothing else: no nagging and no guilt wording (D-43).
+export const REMINDER_COPY = {
+  modeInvalid: "Choose Off, Before each event or Morning digest.",
+  leadInvalid: "Choose one of the listed times.",
+  morningInvalid: "Choose 6, 7, 8 or 9 AM.",
+  timeZoneInvalid: "We could not read this device's time zone.",
+  deviceFailed: "We could not change reminders on this device. Try again.",
+} as const;
+
 export type DisplayLinkErrorKey = keyof typeof DISPLAY_COPY.errors;
 
 export const CALENDAR_COPY = {
