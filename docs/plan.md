@@ -143,6 +143,7 @@ They live in the `private` schema: `authenticated` may use it and execute these 
 | family_invitations | adults of the family | via `create_invitation` RPC | revoke: adults of the family | — |
 | events | `is_family_adult(family_id) and (created_by = auth.uid() or visibility <> 'private')` | `created_by = auth.uid() and is_family_adult(family_id)` | creator; any adult of the family for `family` events (D-03) | same as update |
 | event_assignments | `exists (select 1 from events where id = event_id)` (inherits the events policy, so private assignments stay hidden) | caller can update the event | — | caller can update the event |
+| reminder_settings | own row | own row | own row | — (cascade from the profile) |
 | display_links | `is_family_adult(family_id)`, every column except `token_hash` (column grant) | via `create_display_link` RPC | via `revoke_display_link` RPC | — (cascade from the family) |
 | storage `avatars` | family adults | path prefix = own family id | same | same |
 
@@ -161,7 +162,7 @@ Update is column-limited for `authenticated` (anon has none): profiles `full_nam
 - `delete_event_occurrence(p_event_id, p_occurrence_date, p_scope)` (T21): `this` cancels the occurrence (a cancelled override that stays on the calendar, D-20); `following` ends the series the day before (on the first occurrence, deletes it); `all` deletes the series with its overrides (D-27).
 - Both are security definer with `search_path = ''`, `authenticated` only, take the user from `auth.uid()`, find the event only inside the caller's family, answer `event_not_found` for another adult's private series, lock the master, and raise stable keys: `not_family_adult`, `invalid_scope`, `event_not_found`, `not_an_occurrence`, `forbidden`, `visibility_creator_only`, `scope_this_series_fields`, `occurrence_cancelled`, `series_ended`, `invalid_member`.
 - `create_display_link(p_label) → raw_token` and `revoke_display_link(p_id)` (T34): any adult of the family; at most 3 active links per family (the family row is locked). The raw token is returned once.
-- `display_snapshot(p_token, p_from, p_to) → jsonb` (T34): the only function `anon` may execute. For an active link it returns the family's `visibility = 'family'` events in the window, its members (name, colour, kind) and the assignments of those events; null for any other token. The window is at most 8 days and 1 hour and starts near now.
+- `display_snapshot(p_token, p_from, p_to) → jsonb` (T34): one of the three functions `anon` may execute (the other two belong to the reminder sender, below). For an active link it returns the family's `visibility = 'family'` events in the window, its members (name, colour, kind) and the assignments of those events; null for any other token. The window is at most 8 days and 1 hour and starts near now.
 
 ### Calendar feeds (T23, #78; D-26, D-31 to D-34)
 
@@ -195,6 +196,48 @@ Read-only ICS subscriptions. Inbound only: nothing is ever sent to an outside ca
 - "Refresh now" in Settings, at most once per 5 minutes per feed (by `last_attempt_at`).
 - After Home or Calendar loads, the browser asks the server to refresh the viewer's own feeds older than 6 hours (3 at most per load) and reloads the page data if anything changed. It calls `POST /api/feeds/refresh-stale` (same-origin only), not a server action: Next runs a page's actions one at a time, so a slow feed would hold up the next save.
 - A failure records an error key on the feed and keeps the events from the last good refresh.
+
+### Reminders (T24, #79; D-21, D-36 to D-43)
+
+One alert per event per adult, or one morning digest, as a push to the adult's own devices. Off until the adult turns it on. No service-role key, no paid plan, no new package, no email (that is #148).
+
+**The path of one alert**
+1. `pg_cron` runs `private.reminder_tick()` every 5 minutes (job `send-reminders`). It asks `private.due_reminders(now())` whether anything is due.
+2. If so, it makes a one-time ticket (32 random bytes, stored only as a SHA-256, valid 5 minutes) and `pg_net` posts it, and nothing else, to `/api/reminders/send`.
+3. The route (`src/lib/reminders/send.ts`) trades the ticket for push addresses with `claim_due_reminders`. The claim writes the alert log **before** it answers, so a crash loses an alert and never repeats one. Without push keys the route answers 503 before it claims.
+4. The route posts an **empty** push, signed with VAPID (`vapid.ts`, `node:crypto`), to each address. It never retries. Addresses that answer 404 or 410 are deleted with `forget_push_devices`.
+5. `public/sw.js` wakes on the device and asks `/api/reminders/pending` for its text, with the adult's own cookies. `take_my_reminders()` returns ids and dates, the event is read under RLS like any other read, and `notifications.ts` writes the text. An event the adult can no longer see gives no text. Signed out, offline or slow: the plain line "You have an event coming up".
+
+So the sender never learns a title, a time, a count or a person (D-37), and the push services see only that a device was woken.
+
+**Tables** (migrations `20261223231500`, `20261223234500`, `20261223235500`)
+- `public.reminder_settings`: one row per adult: `mode` (`off`, `each`, `digest`), `lead_minutes` (10, 30, 60, 1440), `morning_hour` (6 to 9), `time_zone` (IANA, checked by a trigger). RLS: own row only for select, insert and update; no delete; anon has nothing. No row means Off.
+- `private.push_devices`: `user_id`, `session_id` (one device per sign-in session), `endpoint` (known push services only, by constraint), `last_alert_id` (what this device has already shown), `last_ticket_id`, `seen_at`. At most 10 per adult. A device is live only while its `auth.sessions` row exists, so signing out stops the wake-ups with no extra step. Log out ends **every** session of the adult (`logOut()` calls `signOut()` with the default scope), so logging out on one device pauses reminders on all of them. Each one resumes when the adult logs in there again.
+- `private.reminder_alerts`: the log that makes "once" true. Unique on (adult, event or series, date) and on (adult, digest day). `is_carried` marks a copy made when a series was edited: it counts as sent but is not shown.
+- `private.reminder_tickets`, and `private.reminder_config` (one row; `app_url` null = sending off, the state everywhere until a person sets it).
+
+The private tables have RLS on, no policy and no grant: only the functions below reach them.
+
+**Who is due** (`private.adult_occurrences`, `private.due_reminders`)
+- Because these run for every adult at once, RLS does not apply inside them, so they repeat its rule: never another adult's private event. `22_reminders_due.test.sql` proves who is **not** alerted.
+- Whose event it is follows the overlap notice (D-25, D-41). `alerts-adult.ts` is the same rule in TypeScript, for the text; both are tested with the same cases.
+- Repeating events, overrides, cancelled and moved dates, daylight saving and stale feeds (7 days) follow D-42. An alert is due from its time until 30 minutes after it, so a short outage delays it and a long one drops it.
+- `edit_event_occurrence` calls `private.carry_reminder_alerts` as its last step, so a date that has alerted does not alert again under its new series.
+
+**RPCs** (security definer, `search_path = ''`)
+
+| Function | Who | What |
+| --- | --- | --- |
+| `claim_due_reminders(p_ticket) → setof text` | `anon`, with a ticket | logs what is due and returns push addresses; nothing for a bad, used or old ticket |
+| `forget_push_devices(p_ticket, p_endpoints)` | `anon`, with a claimed ticket | deletes addresses that this ticket woke; once per ticket |
+| `register_push_device(p_endpoint, p_time_zone)` | `authenticated` | turn on; the caller must be in a family (`no_family`) |
+| `refresh_push_device(p_endpoint, p_time_zone) → boolean` | `authenticated` | the app opened: move the caller's own device to this session. Never takes over another adult's device |
+| `remove_push_device(p_endpoint)` | `authenticated` | turn off; own devices only |
+| `take_my_reminders()` | `authenticated` | what this device has not shown yet, at most 5 hours old |
+
+**Routes.** `send` has no session (public path; the ticket is the credential). `pending` and `device` need a session and a same-origin request. `/sw.js` and `/manifest.webmanifest` are public files with nothing personal in them.
+
+**Where the server may post** (`endpoint-policy.ts`): `https` on the default port of Apple, Google, Mozilla and Microsoft push hosts, with no redirects. A push address comes from a browser, so it is untrusted. `PUSH_TEST_ORIGIN` allows one local origin, under the same guard as `CALENDAR_FEED_TEST_ORIGIN`.
 
 ## 5. Calendar logic (pure, unit-tested)
 - `getVisibleRange(view, anchorDate, weekStartsOn)` → the start/end of the month grid, week, or agenda window (agenda = 30 days from anchor).
@@ -236,6 +279,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 # Resend SMTP credentials are set in the Supabase dashboard (production only), never in this app.
 CALENDAR_FEED_TEST_ORIGIN=   # test only (T23); ignored unless the site URL's host is localhost or 127.0.0.1
+PUSH_PUBLIC_KEY=             # reminders (T24); print a pair with `npm run push:keys`; empty = no reminders
+PUSH_PRIVATE_KEY=            # secret; server only
+PUSH_TEST_ORIGIN=            # test only (T24); same guard as CALENDAR_FEED_TEST_ORIGIN
 ```
 
 | Environment | Supabase | App |
@@ -249,6 +295,7 @@ CALENDAR_FEED_TEST_ORIGIN=   # test only (T23); ignored unless the site URL's ho
 2. **Hosted Supabase project** (only needed for deploy, not for building): owner creates it and shares the project URL and anon key. The service-role key is never shared with the app.
 3. **Resend account** (D-02): owner creates a free Resend account and verifies a sending domain or uses Resend's test sender; the SMTP settings go into the hosted Supabase project, not the repo.
 4. **Vercel project**: owner connects the GitHub repo and sets env vars.
+5. **Reminders in production** (T24): owner makes the push key pair, sets both values in Vercel, and sets `private.reminder_config.app_url` last. The steps are in the README, "Turn on reminders in production". No account and no cost.
 
 ## 9. Risks
 | Risk | Mitigation |

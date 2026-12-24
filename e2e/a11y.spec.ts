@@ -9,6 +9,7 @@ import {
   EVENT_COPY,
   FAMILY_COPY,
   INVITE_COPY,
+  REMINDER_COPY,
   REPEAT_COPY,
   VISIBILITY_LABELS,
 } from "../src/lib/copy";
@@ -18,6 +19,7 @@ import { createDisplayLink } from "./helpers/display";
 import { createEvent, openNewEvent } from "./helpers/events";
 import { createFamily } from "./helpers/family";
 import { recoveryPathFor } from "./helpers/mailpit";
+import { fakePush } from "./helpers/reminders";
 import { registerAndConfirm } from "./helpers/users";
 
 // T18 / NFR-4: axe, with WCAG 2.2 A and AA rules and zero violations allowed, on every screen and
@@ -277,4 +279,26 @@ test("home, family and settings have no axe violations", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await scan(page, "/settings");
+});
+
+test("the Reminders section has no axe violations in any state", async ({ page }) => {
+  await fakePush(page, { permission: "default" });
+  await registerAndConfirm(page, "a11y-reminders");
+  await createFamily(page, { familyName: "The Reminder Axe", colorName: COLOR_NAMES.teal });
+  await page.goto("/settings");
+  const section = page.getByRole("region", { name: REMINDER_COPY.title });
+  await expect(section.getByText(REMINDER_COPY.device.off)).toBeVisible();
+  await scan(page, "/settings with reminders off");
+
+  await section.getByRole("radio", { name: REMINDER_COPY.modes.each.label }).check();
+  await section.getByRole("button", { name: REMINDER_COPY.device.turnOn }).click();
+  await expect(section.getByText(REMINDER_COPY.device.on)).toBeVisible();
+  await scan(page, "/settings with reminders before each event, on for this device");
+
+  await section.getByRole("radio", { name: REMINDER_COPY.modes.digest.label }).check();
+  await page.evaluate(() => localStorage.setItem("e2e-permission", "denied"));
+  await scan(page, "/settings with a morning digest");
+  await page.reload();
+  await expect(section.getByText(REMINDER_COPY.device.blocked)).toBeVisible();
+  await scan(page, "/settings with notifications blocked");
 });

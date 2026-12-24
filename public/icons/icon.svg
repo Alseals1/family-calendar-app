@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The Family Pulse: four people, one day. Inside the maskable safe circle (radius 205). The PNGs in this folder and src/app/apple-icon.png are exported from this file. -->
+  <rect width="512" height="512" fill="#08080b"/>
+  <rect x="126" y="226" width="44" height="160" rx="22" fill="#2563eb"/>
+  <rect x="198" y="126" width="44" height="260" rx="22" fill="#16a34a"/>
+  <rect x="270" y="186" width="44" height="200" rx="22" fill="#ea580c"/>
+  <rect x="342" y="266" width="44" height="120" rx="22" fill="#9333ea"/>
+</svg>
