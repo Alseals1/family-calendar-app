@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp, TriangleAlert } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent, type Ref, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { previewOverlap, type Overlap } from "@/lib/calendar/overlaps";
 import { OVERLAP_COPY } from "@/lib/copy";
@@ -105,12 +106,15 @@ function OverlapRow({
  * the notice stays mounted.
  *
  * Dismiss never drops focus to the page: it moves to the next row's Dismiss button, else the previous
- * row's, else the schedule heading.
+ * row's, else the schedule heading. Collapsed, it moves to the Dismiss button of the row that takes
+ * the dismissed one's place.
  */
 export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent, headingRef }: OverlapNoticeProps) {
   const { dismissed, dismiss } = useOverlapDismissals();
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
+  // The key of a row drawn ahead of time in a collapsed list, so that it can take focus.
+  const [incomingKey, setIncomingKey] = useState<string | null>(null);
   const dismissButtons = useRef(new Map<string, HTMLButtonElement>());
   const shown = overlaps.filter((overlap) => !dismissed.has(dismissalKey(overlap)));
   if (shown.length === 0) return null;
@@ -118,16 +122,22 @@ export function OverlapNotice({ overlaps, members, timeZone, onOpenEvent, headin
   const canCollapse = shown.length > 1;
   // The notice only renders in the browser (the time zone is known), so the clock is the viewer's.
   const preview = previewOverlap(shown, new Date());
-  const listed = canCollapse && !expanded ? shown.filter((overlap) => overlap === preview) : shown;
+  const collapsed = canCollapse && !expanded;
+  const listed = collapsed ? shown.filter((overlap) => overlap === preview || overlap.key === incomingKey) : shown;
   const Chevron = expanded ? ChevronUp : ChevronDown;
 
   function dismissRow(overlap: Overlap) {
     // Focus moves before the row goes, so it never passes through the page body.
     const index = shown.indexOf(overlap);
-    const neighbour = shown[index + 1] ?? shown[index - 1];
+    const neighbour = collapsed
+      ? previewOverlap(shown.filter((other) => other !== overlap), new Date())
+      : (shown[index + 1] ?? shown[index - 1]);
+    // Collapsed, that row is not on the page yet: draw it now, not after this click.
+    if (collapsed && neighbour) flushSync(() => setIncomingKey(neighbour.key));
     const target = neighbour ? dismissButtons.current.get(neighbour.key) : headingRef.current;
     target?.focus();
     dismiss(dismissalKey(overlap));
+    setIncomingKey(null);
   }
 
   return (
