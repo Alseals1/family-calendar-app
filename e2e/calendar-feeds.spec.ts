@@ -45,7 +45,7 @@ test("a subscribed school calendar brings read-only events in for both adults", 
     await expect(page.getByText(FEED_COPY.addedToast)).toBeHidden({ timeout: 10_000 });
 
     // A: the same link under another name is refused, and nothing is added (#138).
-    await section.getByLabel(FEED_COPY.nameLabel).fill("School copy");
+    await section.getByLabel(FEED_COPY.nameLabel, { exact: true }).fill("School copy");
     await section.getByLabel(FEED_COPY.urlLabel).fill(FEED_URL);
     await section.getByRole("button", { name: FEED_COPY.addSubmit }).click();
     await expect(section.getByRole("alert")).toHaveText(FEED_COPY.alreadyAdded(FEED_NAME));
