@@ -117,6 +117,15 @@ describe("HomeScreen", () => {
       expect(screen.queryByText("Secret A")).toBeNull();
     });
 
+    it("moves focus to the Today heading when the only warning is dismissed", () => {
+      show([
+        at("a", "15:00", "16:00", { title: "Swim lesson", assignedMemberIds: [MIA] }),
+        at("b", "15:30", "16:30", { title: "Art class", assignedMemberIds: [MIA] }),
+      ]);
+      fireEvent.click(within(region()!).getByRole("button", { name: /^Dismiss/ }));
+      expect(screen.getByRole("heading", { level: 2, name: HOME_COPY.todayHeading })).toHaveFocus();
+    });
+
     it("opens the details dialog from a title in the warning", () => {
       show([
         at("a", "15:00", "16:00", { title: "Swim lesson", assignedMemberIds: [MIA] }),

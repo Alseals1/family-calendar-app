@@ -3,7 +3,7 @@ import { addDays } from "../src/lib/calendar/week";
 import { localDateKey } from "../src/lib/calendar/month-grid";
 import { toAllDayRange } from "../src/lib/dates/all-day";
 import { localDateTimeToUtc } from "../src/lib/dates/zoned";
-import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, NAV_COPY, OVERLAP_COPY } from "../src/lib/copy";
+import { CALENDAR_COPY, COLOR_NAMES, EVENT_COPY, HOME_COPY, NAV_COPY, OVERLAP_COPY } from "../src/lib/copy";
 import { expectNoA11yViolations } from "./helpers/axe";
 import { addChild, addChildOnFamilyScreen } from "./helpers/children";
 import { createEvent, insertEvents, type NewEvent } from "./helpers/events";
@@ -185,12 +185,8 @@ test("a long unbroken title wraps inside the notice and the page does not scroll
       ),
     );
     expect(spill, `the notice on ${view} is too wide`).toBeLessThanOrEqual(0);
-    // Home's own schedule rows do not wrap such a title on a phone yet (not the notice), so the
-    // whole page is checked on the week and the agenda.
-    if (view !== "/home") {
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `${view} scrolls sideways`).toBeLessThanOrEqual(0);
-    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${view} scrolls sideways`).toBeLessThanOrEqual(0);
     await expect(title).toHaveCSS("text-align", "left");
   }
 });
@@ -272,6 +268,69 @@ test("a dismissed warning stays dismissed between Home and Calendar until the pa
   expect(await stillMarked()).toBe(true);
   await page.reload();
   await expect(notice(page)).toBeVisible();
+});
+
+// #137: a weekly clash gives several warnings with the same titles.
+test("Dismiss keeps keyboard focus in the warnings, then the schedule heading, and each button names its date", async ({ page }) => {
+  await familyWithChild(page, "overlap-focus");
+  const weekly = { visibility: "shared" as const, members: ["Kai"], repeat: "weekly" as const };
+  await createEvent(page, { ...weekly, title: "Swim lesson", start: "15:00", end: "16:00" });
+  await createEvent(page, { ...weekly, title: "Art class", start: "15:30", end: "16:30" });
+
+  const buttons = notice(page).getByRole("button", { name: /^Dismiss/ });
+  const periodTitle = page.getByRole("heading", { level: 2 }).filter({ hasText: /\d{4}$/ });
+  const screens = [
+    { view: "/calendar?view=agenda", count: 5, heading: periodTitle },
+    { view: "/calendar?view=week", count: 1, heading: periodTitle },
+    { view: "/home", count: 2, heading: page.getByRole("heading", { level: 2, name: HOME_COPY.todayHeading, exact: true }) },
+  ];
+  // Two or more warnings start collapsed (#136), so the rows beyond the first need the toggle.
+  const showAllRows = async (count: number) => {
+    if (count > 1) await notice(page).getByRole("button", { name: /^Show all/ }).click();
+  };
+  const namesOf = () => buttons.evaluateAll((all) => all.map((button) => button.getAttribute("aria-label")));
+
+  for (const { view, count, heading } of screens) {
+    await page.goto(view);
+    await showAllRows(count);
+    await expect(buttons).toHaveCount(count);
+    const names = await namesOf();
+    expect(new Set(names).size, `Dismiss names on ${view} repeat`).toBe(count);
+
+    // The last row hands focus back to the row before it. A reload then brings it back.
+    if (count > 2) {
+      await buttons.nth(count - 1).focus();
+      await page.keyboard.press("Enter");
+      await expect(buttons).toHaveCount(count - 1);
+      await expect(buttons.nth(count - 2)).toBeFocused();
+      await page.reload();
+      await showAllRows(count);
+      await expect(buttons).toHaveCount(count);
+    }
+
+    await buttons.first().focus();
+    for (let left = count - 1; left > 0; left -= 1) {
+      await page.keyboard.press("Enter");
+      await expect(buttons).toHaveCount(left);
+      await expect(buttons.first()).toBeFocused();
+    }
+    await page.keyboard.press("Enter");
+    await expect(notice(page)).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS("outline-style", "solid");
+  }
+
+  // Holding Enter down dismisses one warning, not the whole list.
+  await page.goto("/calendar?view=agenda");
+  await buttons.first().focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  // Collapsed, one row shows, so the count is in the heading.
+  await expect(notice(page).getByRole("heading", { level: 2, name: "4 overlaps" })).toBeVisible();
+  await expect(buttons).toHaveCount(1);
+  await expect(buttons.first()).toBeFocused();
 });
 
 test("two events for different children do not show a warning", async ({ page }) => {

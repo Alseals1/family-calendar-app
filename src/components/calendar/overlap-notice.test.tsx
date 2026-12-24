@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Overlap } from "@/lib/calendar/overlaps";
 import { OVERLAP_COPY } from "@/lib/copy";
 import { localDateTimeToUtc } from "@/lib/dates/zoned";
+import { formatOverlapWhen } from "@/lib/events/format";
 import { makeEvent, ME, SPOUSE } from "@/lib/events/fixtures";
 import type { AssignableMember } from "@/lib/events/members";
 import type { CalendarEvent } from "@/lib/events/schema";
@@ -18,12 +20,12 @@ const members: AssignableMember[] = [
   { id: "m-kid1", user_id: null, member_name: "Mia", member_type: "child", calendar_color: "#16a34a" },
 ];
 
-function event(id: string, title: string, from: string, to: string): CalendarEvent {
+function event(id: string, title: string, from: string, to: string, date = "2026-12-04"): CalendarEvent {
   return makeEvent({
     id,
     title,
-    start_time: localDateTimeToUtc("2026-12-04", from, TZ),
-    end_time: localDateTimeToUtc("2026-12-04", to, TZ),
+    start_time: localDateTimeToUtc(date, from, TZ),
+    end_time: localDateTimeToUtc(date, to, TZ),
   });
 }
 
@@ -37,11 +39,29 @@ const piano = event("piano", "Piano", "17:00", "18:00");
 const recital = event("recital", "Recital", "17:30", "18:30");
 const first = pair(swim, art, ["m-kid1"]);
 const second = pair(piano, recital, ["m-kid1", "m-spouse"]);
+const chess = event("chess", "Chess", "19:00", "20:00");
+const choir = event("choir", "Choir", "19:30", "20:30");
+const third = pair(chess, choir, ["m-kid1"]);
+
+const whenOf = (overlap: Overlap) => formatOverlapWhen(overlap.start, overlap.end, TZ);
+const nameOf = (overlap: Overlap) => OVERLAP_COPY.dismissLabel(overlap.first.title, overlap.second.title, whenOf(overlap));
+const dismissButton = (overlap: Overlap) => screen.getByRole("button", { name: nameOf(overlap) });
+
+/** The notice beside a stand-in for the screen's schedule heading, which takes focus after the last one. */
+function Screen({ overlaps, onOpenEvent }: { overlaps: Overlap[]; onOpenEvent: (eventKey: string) => void }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  return (
+    <>
+      <OverlapNotice overlaps={overlaps} members={members} timeZone={TZ} onOpenEvent={onOpenEvent} headingRef={headingRef} />
+      <h2 ref={headingRef} tabIndex={-1}>
+        Schedule
+      </h2>
+    </>
+  );
+}
 
 function show(overlaps: Overlap[], onOpenEvent = vi.fn()) {
-  const view = render(<OverlapNotice overlaps={overlaps} members={members} timeZone={TZ} onOpenEvent={onOpenEvent} />, {
-    wrapper: OverlapDismissalsProvider,
-  });
+  const view = render(<Screen overlaps={overlaps} onOpenEvent={onOpenEvent} />, { wrapper: OverlapDismissalsProvider });
   return { ...view, onOpenEvent };
 }
 
@@ -52,10 +72,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const showAllRows = () => fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+const queryRegion = () => screen.queryByRole("region", { name: OVERLAP_COPY.regionLabel });
+
 describe("OverlapNotice", () => {
   it("renders nothing when there are no overlaps", () => {
-    const { container } = show([]);
-    expect(container).toBeEmptyDOMElement();
+    show([]);
+    expect(queryRegion()).toBeNull();
   });
 
   it("names both events, the overlap time and the shared person", () => {
@@ -111,8 +134,8 @@ describe("OverlapNotice", () => {
 
   it("dismisses only that pair", () => {
     show([first, second]);
-    const dismiss = screen.getByRole("button", { name: OVERLAP_COPY.dismissLabel("Swim lesson", "Art class") });
-    fireEvent.click(dismiss);
+    showAllRows();
+    fireEvent.click(dismissButton(first));
     expect(screen.queryByRole("button", { name: "Swim lesson" })).toBeNull();
     expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "1 overlap" })).toBeInTheDocument();
@@ -121,8 +144,7 @@ describe("OverlapNotice", () => {
   it("shows a dismissed pair again when the two events now clash at a different time", () => {
     const view = show([first]);
     fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
-    const rerender = (overlap: Overlap) =>
-      view.rerender(<OverlapNotice overlaps={[overlap]} members={members} timeZone={TZ} onOpenEvent={view.onOpenEvent} />);
+    const rerender = (overlap: Overlap) => view.rerender(<Screen overlaps={[overlap]} onOpenEvent={view.onOpenEvent} />);
 
     // The same events at the same time (a fresh list from the server) stay dismissed.
     rerender({ ...first });
@@ -141,21 +163,65 @@ describe("OverlapNotice", () => {
   });
 
   it("removes the whole region once the last pair is dismissed", () => {
-    const { container } = show([first]);
+    show([first]);
     fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
-    expect(container).toBeEmptyDOMElement();
+    expect(queryRegion()).toBeNull();
   });
 
   it("starts the Dismiss accessible name with its visible word (WCAG 2.5.3)", () => {
     show([first]);
     const button = screen.getByRole("button", { name: /^Dismiss/ });
     expect(button).toHaveTextContent(OVERLAP_COPY.dismiss);
-    expect(button).toHaveAccessibleName("Dismiss overlap of Swim lesson and Art class");
+    expect(button).toHaveAccessibleName("Dismiss overlap of Swim lesson and Art class, Fri, Dec 4 · 3:30 PM – 4:00 PM");
+  });
+
+  it("tells the repeats of one clash apart by their date and time", () => {
+    const later = pair(
+      event("swim-2", "Swim lesson", "15:00", "16:00", "2026-12-11"),
+      event("art-2", "Art class", "15:30", "16:30", "2026-12-11"),
+      ["m-kid1"],
+    );
+    show([first, later]);
+    showAllRows();
+    const names = screen.getAllByRole("button", { name: /^Dismiss/ }).map((button) => button.getAttribute("aria-label"));
+    expect(new Set(names).size).toBe(2);
+    expect(names[0]).toContain(whenOf(first));
+    expect(names[1]).toContain(whenOf(later));
+  });
+
+  describe("focus after Dismiss (#137)", () => {
+    it("moves to the next warning's Dismiss button", () => {
+      show([first, second, third]);
+      showAllRows();
+      fireEvent.click(dismissButton(second));
+      expect(dismissButton(third)).toHaveFocus();
+    });
+
+    it("moves to the previous warning's Dismiss button when the last row goes", () => {
+      show([first, second]);
+      showAllRows();
+      fireEvent.click(dismissButton(second));
+      expect(dismissButton(first)).toHaveFocus();
+    });
+
+    it("moves to the schedule heading when no warning is left", () => {
+      show([first]);
+      fireEvent.click(dismissButton(first));
+      expect(screen.getByRole("heading", { name: "Schedule" })).toHaveFocus();
+    });
+
+    it("ignores a held Enter after the first press, but not a held Tab", () => {
+      show([first]);
+      const button = dismissButton(first);
+      // fireEvent returns false when the event's default was prevented.
+      expect(fireEvent.keyDown(button, { key: "Enter" })).toBe(true);
+      expect(fireEvent.keyDown(button, { key: "Tab", repeat: true })).toBe(true);
+      expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(false);
+    });
   });
 
   it("keeps a pair dismissed when the notice is mounted again, as on a move between Home and Calendar", () => {
-    const notice = (mounted: boolean) =>
-      mounted ? <OverlapNotice overlaps={[first]} members={members} timeZone={TZ} onOpenEvent={vi.fn()} /> : null;
+    const notice = (mounted: boolean) => (mounted ? <Screen overlaps={[first]} onOpenEvent={vi.fn()} /> : null);
     const view = render(notice(true), { wrapper: OverlapDismissalsProvider });
     fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
 
@@ -173,15 +239,10 @@ describe("OverlapNotice", () => {
   });
 });
 
-const flute = event("flute", "Flute", "19:00", "20:00");
-const chess = event("chess", "Chess", "19:30", "20:30");
-const third = pair(flute, chess, ["m-kid1"]);
-
 describe("OverlapNotice with several overlaps (#136)", () => {
   const toggle = () => screen.getByRole("button", { name: /^Show (all|fewer)/ });
   const rows = () => screen.getAllByRole("listitem");
-  const dismiss = (a: string, b: string) =>
-    fireEvent.click(screen.getByRole("button", { name: OVERLAP_COPY.dismissLabel(a, b) }));
+  const dismiss = (overlap: Overlap) => fireEvent.click(dismissButton(overlap));
   const heading = (name: string) => screen.getByRole("heading", { level: 2, name });
 
   it("has no toggle for a single overlap", () => {
@@ -225,7 +286,7 @@ describe("OverlapNotice with several overlaps (#136)", () => {
 
   it("brings in the next overlap when the row is dismissed while collapsed", () => {
     show([first, second, third]);
-    dismiss("Swim lesson", "Art class");
+    dismiss(first);
     expect(heading("2 overlaps")).toBeInTheDocument();
     expect(rows()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Piano" })).toBeInTheDocument();
@@ -234,10 +295,10 @@ describe("OverlapNotice with several overlaps (#136)", () => {
   it("stays expanded after a Dismiss, and drops the toggle when one is left", () => {
     show([first, second, third]);
     fireEvent.click(toggle());
-    dismiss("Swim lesson", "Art class");
+    dismiss(first);
     expect(rows()).toHaveLength(2);
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    dismiss("Piano", "Recital");
+    dismiss(second);
     expect(rows()).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
   });

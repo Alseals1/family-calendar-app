@@ -73,8 +73,10 @@ cp .env.example .env.local
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Locally: `API_URL` from `supabase status -o env`. In production: the Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Locally: `ANON_KEY` from `supabase status -o env`. In production: the project's anon (public) key. |
-| `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. Invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase, so keep it in step with that setting. The server reads it only to decide whether `CALENDAR_FEED_TEST_ORIGIN` applies (only on `localhost` or `127.0.0.1`). |
+| `NEXT_PUBLIC_SITE_URL` | The app's public address: `http://localhost:3000` locally, the production URL on Vercel. Invite links use the address in the browser, and the links in auth emails use the Site URL setting in Supabase, so keep it in step with that setting. The server reads it to decide whether the two test-only origins below apply (only on `localhost` or `127.0.0.1`), and to name the site to the push services when it sends reminders. |
 | `CALENDAR_FEED_TEST_ORIGIN` | Test only. Leave it empty. Playwright sets it for its local calendar feed server (T23), so that one origin gets past the calendar link address and port checks. Ignored unless `NEXT_PUBLIC_SITE_URL` is local; never set it on Vercel. |
+| `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY` | The key pair that signs reminder pushes (T24). Print a pair with `npm run push:keys`, which writes no file. Leave both empty to run the app without reminders. The private key is a secret. Keep the pair: with new keys, every device has to turn reminders on again. |
+| `PUSH_TEST_ORIGIN` | Test only. Leave it empty. Lets a fake push service on that one local origin receive pushes. Ignored unless `NEXT_PUBLIC_SITE_URL` is local; never set it on Vercel. |
 
 - `.env.local` is ignored by git. Never commit it.
 - The app never uses the Supabase service-role key. It does not go in the repo, in `.env.local` or in Vercel.
@@ -135,6 +137,21 @@ A first run, with the stack started and `.env.local` filled in:
 3. Create a family, then copy the invite link from the Family page (`/family`).
 4. Open the invite link in a second browser profile, register a second made-up account, and join as the second adult.
 
+### Try reminders locally
+
+Sending is off on the local stack, and the tests never switch it on. To see a real alert on your own machine:
+
+1. Put the two lines from `npm run push:keys` in `.env.local`, then start the app with `npm run dev`.
+2. In Settings, choose "Before each event" and turn reminders on for the device. The browser gets its push address from its maker's push service, so this step needs the internet.
+3. In Studio's SQL editor, let the database reach the app from inside Docker:
+
+   ```sql
+   update private.reminder_config set app_url = 'http://host.docker.internal:3000';
+   ```
+
+4. Create an event that starts just inside the time you chose. The alert comes within 5 minutes.
+5. Set `app_url` back to `null` when you are done, because other checkouts may share the stack.
+
 ## Testing
 
 | Command | What it does |
@@ -178,7 +195,22 @@ A first run, with the stack started and `.env.local` filled in:
    3. Create a private event, and check that the other adult cannot see it.
    4. Create a family event, and check that both adults can.
 
+### Turn on reminders in production
+
+Reminders (T24) stay off until a person does these steps, in this order, once the release with reminders is on `main`.
+
+1. **Apply the migrations** as in step 2 above. If `pg_cron` or `pg_net` is refused, enable it in the Supabase dashboard under Database → Extensions, then apply again.
+2. **Make the push keys.** Run `npm run push:keys` on your own machine, and add both values in Vercel for the Production environment as `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY`. Redeploy. The private key is a secret. Keep the pair: with new keys, every device has to turn reminders on again.
+3. **Switch sending on.** Do this last. In the Supabase SQL editor, with your own address and no slash at the end:
+
+   ```sql
+   update private.reminder_config set app_url = 'https://<your-domain>';
+   ```
+
+   To switch sending off again, set `app_url` to `null`.
+4. **Check on a real iPhone.** Add the app to the Home Screen, open it from there, sign in, and turn reminders on in Settings. Then check one event alert, one morning digest, that the lock screen shows no title for a private event, and that after you sign out no new alert arrives.
+
 **Free-tier notes**
 
-- A Supabase Free project can pause after about 7 days with no activity, so regular use keeps it awake. Visiting the app does not wake a paused project: API requests fail until you restore it from the Supabase dashboard ("Restore project"). There are no backups you can restore yourself on the Free plan.
+- A Supabase Free project can pause after about 7 days with no activity, so regular use keeps it awake. A paused project sends no reminders. Visiting the app does not wake a paused project: API requests fail until you restore it from the Supabase dashboard ("Restore project"). There are no backups you can restore yourself on the Free plan.
 - Vercel Hobby is for personal, non-commercial use.

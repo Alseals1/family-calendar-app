@@ -9,7 +9,7 @@ export type Credentials = { email: string; password: string };
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
-function supabaseEnv(): { url: string; anonKey: string } {
+export function supabaseEnv(): { url: string; anonKey: string } {
   let url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   let anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {

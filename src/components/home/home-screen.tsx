@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { OverlapNotice } from "@/components/calendar/overlap-notice";
 import { EventDialogs } from "@/components/events/event-dialogs";
 import { useBrowserTimeZone } from "@/components/events/use-browser-time-zone";
@@ -35,6 +35,7 @@ type HomeScreenProps = {
 export function HomeScreen({ events, members, userId, membersRow }: HomeScreenProps) {
   const timeZone = useBrowserTimeZone();
   const dialogs = useEventDialogs();
+  const scheduleHeading = useRef<HTMLHeadingElement>(null);
   // When a dialog opened: the defaults for a new event are "now", so take it at open, not at render.
   const [openedAt, setOpenedAt] = useState(() => new Date());
   // Second line of defence: another adult's private event is never drawn, whatever the server sent.
@@ -69,7 +70,13 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
       {timeZone && today ? (
         <>
           <HomeDate dateKey={today} />
-          <OverlapNotice overlaps={overlaps} members={members} timeZone={timeZone} onOpenEvent={dialogs.openDetails} />
+          <OverlapNotice
+            overlaps={overlaps}
+            members={members}
+            timeZone={timeZone}
+            onOpenEvent={dialogs.openDetails}
+            headingRef={scheduleHeading}
+          />
           <HomeSchedule
             today={today}
             timeZone={timeZone}
@@ -77,6 +84,7 @@ export function HomeScreen({ events, members, userId, membersRow }: HomeScreenPr
             members={members}
             onOpenEvent={dialogs.openDetails}
             onAdd={openCreate}
+            headingRef={scheduleHeading}
           />
           <EventDialogs
             dialogs={dialogs}

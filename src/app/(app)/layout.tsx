@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { OverlapDismissalsProvider } from "@/components/calendar/overlap-dismissals";
 import { AppNav } from "@/components/layout/app-nav";
+import { ReminderSync } from "@/components/reminders/reminder-sync";
 
 export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: Readonly<{ children: ReactNode }
         </div>
       </main>
       <AppNav variant="tabbar" />
+      <ReminderSync />
     </div>
   );
 }
