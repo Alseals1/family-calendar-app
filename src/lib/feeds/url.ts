@@ -10,6 +10,25 @@ export function normalizeFeedUrl(raw: string): string {
   return WEBCAL.test(trimmed) ? trimmed.replace(WEBCAL, "https://") : trimmed;
 }
 
+function comparable(raw: string): string {
+  const normalized = normalizeFeedUrl(raw);
+  try {
+    const url = new URL(normalized);
+    url.hash = "";
+    return url.href;
+  } catch {
+    return normalized;
+  }
+}
+
+/**
+ * Whether two links fetch the same feed: webcal is https, and the URL parser handles host case and
+ * default ports. Any other difference (path case, query, http against https) is another link.
+ */
+export function isSameFeedUrl(a: string, b: string): boolean {
+  return comparable(a) === comparable(b);
+}
+
 export type FeedUrlResult = { ok: true; url: URL } | { ok: false; error: "invalid_url" };
 
 const INVALID: FeedUrlResult = { ok: false, error: "invalid_url" };

@@ -3,7 +3,7 @@ import type { Database } from "@/types/database";
 import { isFeedErrorKey, type FeedErrorKey } from "./errors";
 
 // Reads for the Settings list. Never selects the URL: calendar_feed_sources is read only by
-// refreshFeed, for the subscriber (D-32).
+// refreshFeed and addFeed's duplicate check, for the subscriber (D-32).
 
 export type FeedSummary = {
   id: string;

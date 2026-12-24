@@ -71,6 +71,7 @@ export function AddFeedForm({ testOrigin, unreadFeedIds }: AddFeedFormProps) {
     formError ?? (unread && unreadFeedIds.includes(unread.id) ? FEED_COPY.addedUnread(unread.reason) : undefined);
   const nameId = `${id}-name`;
   const urlId = `${id}-url`;
+  const urlHints = `${urlId}-hint ${urlId}-duplicate-hint`;
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
@@ -94,17 +95,20 @@ export function AddFeedForm({ testOrigin, unreadFeedIds }: AddFeedFormProps) {
           autoComplete="off"
           spellCheck={false}
           aria-invalid={errors.url ? true : undefined}
-          aria-describedby={errors.url ? `${urlId}-hint ${urlId}-error` : `${urlId}-hint`}
+          aria-describedby={errors.url ? `${urlHints} ${urlId}-error` : urlHints}
         />
         <p id={`${urlId}-hint`} className="text-sm text-muted-foreground">
           {FEED_COPY.urlHint}
+        </p>
+        <p id={`${urlId}-duplicate-hint`} className="text-sm text-muted-foreground">
+          {FEED_COPY.duplicateHint}
         </p>
         <FieldError id={`${urlId}-error`} message={errors.url} />
       </div>
       {message ? (
         <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>{message}</span>
+          <span className="min-w-0 break-words">{message}</span>
         </p>
       ) : null}
       <Button type="submit" className="self-start" disabled={pending} aria-busy={pending || undefined}>

@@ -6,13 +6,14 @@ import type { FeedErrorKey } from "./errors";
 import { parseFeed, type ImportedEventInput } from "./ics";
 import { safeFetchText, testOriginFromEnv, type SafeFetchResult } from "./safe-fetch";
 import type { AddFeedInput } from "./schemas";
+import { isSameFeedUrl } from "./url";
 
 // Writes for calendar subscriptions (T23, #78; D-31, D-32, D-34). Like the events mutations they
 // take the Supabase client, so the actions pass the request's client and the integration test a
 // signed-in local user. RLS is the guard; the checks here give clear messages.
 //
-// The feed URL is read only inside refreshFeed, handed to the fetcher, and never returned,
-// logged or put in an error.
+// The feed URL is read only inside refreshFeed, which hands it to the fetcher, and addFeed, which
+// only compares it with the new link. It is never returned, logged or put in an error.
 
 type Client = SupabaseClient<Database>;
 
@@ -151,6 +152,17 @@ export async function addFeed(
   if (!uid) return failure(FEED_COPY.notSignedIn);
   const familyId = await myFamilyId(supabase, uid);
   if (!familyId) return failure(FEED_COPY.noFamily);
+
+  // Only the caller's own links: another adult's are never compared (D-32). Compared here, not in a
+  // query filter, because filters travel in the request URL and could be logged.
+  const { data: mine, error: mineError } = await supabase
+    .from("calendar_feed_sources")
+    .select("url, calendar_feeds(name)")
+    .eq("created_by", uid)
+    .eq("family_id", familyId);
+  if (mineError || !mine) return failure(FEED_COPY.addFailed);
+  const same = mine.find((row) => isSameFeedUrl(row.url, input.url));
+  if (same) return failure(FEED_COPY.alreadyAdded(same.calendar_feeds.name));
 
   const { data: feed, error } = await supabase
     .from("calendar_feeds")
