@@ -42,8 +42,9 @@ export function HomeSchedule({ today, timeZone, events, members, onOpenEvent, on
   }
 
   return (
+    // min-w-0 lets a long unbroken title wrap instead of widening the page.
     <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-      <section aria-labelledby={todayId} className="flex flex-col gap-2">
+      <section aria-labelledby={todayId} className="flex min-w-0 flex-col gap-2">
         <h2 ref={headingRef} tabIndex={-1} id={todayId} className={SECTION_HEADING_CLASS}>
           {HOME_COPY.todayHeading}
         </h2>
@@ -54,7 +55,7 @@ export function HomeSchedule({ today, timeZone, events, members, onOpenEvent, on
           <p className="py-3 text-muted-foreground">{HOME_COPY.noEventsToday}</p>
         )}
       </section>
-      <section aria-labelledby={upcomingId} className="flex flex-col gap-6">
+      <section aria-labelledby={upcomingId} className="flex min-w-0 flex-col gap-6">
         <h2 id={upcomingId} className={SECTION_HEADING_CLASS}>
           {HOME_COPY.upcomingHeading}
         </h2>
